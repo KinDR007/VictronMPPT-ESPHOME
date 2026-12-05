@@ -197,6 +197,10 @@ void VictronComponent::loop() {
     this->data_timed_out_ = true;
     for (auto *sensor : this->timeout_sensors_)
       sensor->publish_state(NAN);
+#if ESPHOME_VERSION_CODE >= VERSION_CODE(2025, 7, 0)
+    for (auto *sensor : this->timeout_binary_sensors_)
+      sensor->invalidate_state();
+#endif
   }
   if ((state_ > 0 || hex_length_ > 0) && (now - last_rx_ >= 200)) {
     // No data in the middle of a block: discard the incomplete block

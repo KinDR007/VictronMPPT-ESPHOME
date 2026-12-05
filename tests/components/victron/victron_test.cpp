@@ -1668,6 +1668,22 @@ TEST_F(VictronDataTimeoutTest, NothingPublishedBeforeTheFirstBlock) {
   EXPECT_FALSE(this->bat_v_.has_state());
 }
 
+// invalidate_state() exists since ESPHome 2025.7.0; the unit tests run on a current version
+TEST_F(VictronDataTimeoutTest, BinarySensorsBecomeUnknownWithoutData) {
+  binary_sensor::BinarySensor load;
+  this->v_.set_load_state_binary_sensor(&load);
+  this->v_.add_timeout_binary_sensor(&load);
+  feed(this->v_, encode_frame(Frame{{"PID", "0xA053"}, {"LOAD", "ON"}}));
+  ASSERT_TRUE(load.has_state());
+  EXPECT_TRUE(load.state);
+  this->wait_(120000);
+  EXPECT_FALSE(load.has_state());
+  // The same value as before the timeout is published again
+  feed(this->v_, encode_frame(Frame{{"PID", "0xA053"}, {"LOAD", "ON"}}));
+  EXPECT_TRUE(load.has_state());
+  EXPECT_TRUE(load.state);
+}
+
 TEST_F(VictronDataTimeoutTest, ZeroDisables) {
   this->v_.set_data_timeout(0);
   this->block_("12800");

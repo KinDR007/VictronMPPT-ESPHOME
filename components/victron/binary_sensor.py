@@ -69,5 +69,6 @@ def to_code(config):
             conf = config[key]
             sens = yield binary_sensor.new_binary_sensor(conf)
             cg.add(getattr(hub, f"set_{key}_binary_sensor")(sens))
+            cg.add(hub.add_timeout_binary_sensor(sens))
     if count > 0:
         cg.add(hub.reserve_staged_binaries(count))

@@ -79,11 +79,15 @@ Every block sent by the victron device ends with a checksum. By default (`valida
 
 ## Timeout
 
-When the device stops sending, e.g. a Phoenix Inverter that is switched off or a removed cable, the sensors would keep their last values. After `timeout` (default `120s`) without a valid block the component logs `No valid block for 120 s, sensors set to unknown` and publishes all Text-mode sensors as unknown. The next valid block publishes current values again.
+When the device stops sending, e.g. a Phoenix Inverter that is switched off or a removed cable, the sensors would keep their last values. After `timeout` (default `120s`) without a valid block the component logs `No valid block for 120 s, sensors set to unknown` and sets the Text-mode sensors and binary sensors to unknown. The next valid block publishes current values again.
 
 - Throttled blocks count as valid: a `throttle` longer than `timeout` does not make the sensors unknown.
 - Blocks dropped because of a checksum error do not count.
-- Binary sensors and text sensors keep their last state, ESPHome 2024.6 offers no way to make them unknown.
+- Binary sensors become unknown with ESPHome 2025.7.0 or newer; older versions keep their last state. ESPHome 2025.11.0 to 2025.11.4 do not pass the unknown state of binary sensors to Home Assistant.
+- Text sensors keep their last state: ESPHome has no way to make them unknown.
+
+!!! note "Binary sensors and automations"
+    Becoming unknown does not run `on_state`, `on_press` or `on_release`, and MQTT keeps the last value. When data returns, these automations and MQTT get the first value only with `trigger_on_initial_state: true` on the binary sensor; the native API always gets it.
 - Register entities of [HEX-mode](hex-mode.md) are not affected.
 
 ```yaml
