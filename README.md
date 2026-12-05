@@ -267,6 +267,8 @@ victron:
   id: victron0
   uart_id: uart_0
   protocol: hex
+  hex:
+    device_family: mppt  # mppt, bmv, inverter, orion or charger
 
 number:
   - platform: victron
@@ -274,6 +276,13 @@ number:
     name: "Max charge current"
     max_value: 15
 ```
+
+> [!WARNING]
+> Many settings are stored in the device flash. The component writes only on a change, skips unchanged values and writes each flash setting at most once per `min_write_interval` (default 60 s). Do not drive settings from fast changing values.
+
+- [HEX-mode](docs/hex-mode.md): quick start, how it works, register entities, actions, lambdas, device notes
+- [HEX presets](docs/hex-presets.md): all register presets per product family
+- Documentation site: [kindr007.github.io/VictronMPPT-ESPHOME](https://kindr007.github.io/VictronMPPT-ESPHOME/)
 
 ## Entities
 

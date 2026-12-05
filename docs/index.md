@@ -8,7 +8,7 @@ hide:
 
 # VictronMPPT-ESPHOME
 
-ESPHome component to monitor a Victron device _(MPPT, SmartShunt, BMV, Phoenix Inverter ... )_ via VE.Direct / UART TTL.
+ESPHome component to monitor a Victron device _(MPPT, SmartShunt, BMV, Phoenix Inverter ... )_ via VE.Direct / UART TTL, and to change its settings over VE.Direct HEX-mode.
 
 [Get started](wiring.md){ .md-button .md-button--primary }
 [Examples](examples/index.md){ .md-button }
@@ -57,6 +57,14 @@ ESPHome component to monitor a Victron device _(MPPT, SmartShunt, BMV, Phoenix I
     Ready-to-use configurations for MPPT, SmartShunt, Phoenix, Orion XS and more.
 
     [:octicons-arrow-right-24: Examples](examples/index.md)
+
+-   :material-cog-transfer:{ .lg .middle } **HEX-mode (settings)**
+
+    ---
+
+    Read any register and change settings such as the charge current or the charger mode from Home Assistant.
+
+    [:octicons-arrow-right-24: HEX-mode](hex-mode.md)
 
 -   :material-format-list-bulleted:{ .lg .middle } **Entities**
 

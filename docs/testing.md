@@ -45,6 +45,12 @@ With `protocol: hex` the configuration log also shows `Protocol: HEX`, and after
 | `Register 0x.... is not supported by the device` | The register does not exist on this product or firmware |
 | `Write to NVM register ... rejected: last write ...` | A setting was changed again within `min_write_interval`, see [HEX-mode](hex-mode.md) |
 
+To check HEX-mode step by step:
+
+1. Set `logger: level: VERBOSE` and look for `HEX TX :154` followed by `HEX RX :5...`: the device answers the ping.
+2. Add one read-only register entity (e.g. a temperature preset) and check that it gets a value after `hex.update_interval`.
+3. Change a setting once from Home Assistant and look for `Writing NVM register ...` and the new state of the entity. Read the setting on the device (VictronConnect) to confirm it.
+
 See [Troubleshooting](troubleshooting.md) for more.
 
 ## 3. Inspect the raw VE.Direct traffic
@@ -59,7 +65,7 @@ An example of a recorded SmartSolar MPPT session is available in [`docs/smartsol
 
 ## 4. Test without a Victron device
 
-The repository contains fake devices in `tests/fake-*.yaml`. Each one turns a spare ESP8266 into an emulator that sends the VE.Direct traffic of a device on its TX pin every few seconds.
+The repository contains fake devices in `tests/fake-*.yaml`. Each one turns a spare ESP8266 into an emulator that sends the VE.Direct traffic of a device on its TX pin every few seconds. The emulators send Text-mode only and do not answer HEX requests; with `protocol: hex` the ESP under test logs `No answer to HEX ping` while its Text-mode entities work.
 
 ``` mermaid
 flowchart LR
