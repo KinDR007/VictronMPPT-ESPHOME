@@ -1,0 +1,28 @@
+# Small, stable profile for the simulator tests (independent of the device profiles)
+device: test-device
+name: Test Device
+product_id: 0xA053
+firmware: 0x0116
+source: tests/hex/fixtures
+
+text:
+  mode: suspend
+  suspend_ms: 3000
+  period_ms: 1000
+  blocks:
+    - - [PID, "0xA053"]
+      - [V, "12450"]
+
+hex:
+  async_window_ms: 120000
+  registers:
+    - {id: 0x0100, name: product_id, type: un32, access: r, value: 0xFFA05300}
+    - {id: 0x010A, name: serial_number, type: string, access: r, value: HQ1942K7LJ8}
+    - {id: 0x0200, name: device_mode, type: un8, access: rw, value: 1, nvm: true, min: 0, max: 4}
+    - {id: 0x0201, name: device_state, type: un8, access: r, value: 5, async: true}
+    - {id: 0xEDD5, name: charger_voltage, type: un16, scale: 0.01, unit: V, access: r, value: 1245, async: true}
+    - {id: 0xEDF0, name: battery_maximum_current, type: un16, scale: 0.1, unit: A, access: rw,
+       value: 150, min: 0, max: 150}
+    - {id: 0xEDEC, name: battery_temperature, type: sn16, scale: 0.01, unit: K, access: r, value: -1}
+    - {id: 0x1030, name: clear_history, type: un8, access: w, value: 0}
+    - {id: 0x0104, name: group_id, type: bytes, access: rw, value: "0A0B"}

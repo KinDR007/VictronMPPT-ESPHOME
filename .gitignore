@@ -20,10 +20,9 @@ site/
 .venv-docs/
 docs/entities.md
 
-# Local VE.Direct HEX research and v2 work, not committed yet
+# Local VE.Direct HEX research notes and developer environments
 research/
 docs/v2/
-tools/
-tests/hex/
 .venv-hex/
 .esphome-dev/
+.pytest_cache/

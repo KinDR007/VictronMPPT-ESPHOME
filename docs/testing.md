@@ -65,7 +65,7 @@ An example of a recorded SmartSolar MPPT session is available in [`docs/smartsol
 
 ## 4. Test without a Victron device
 
-The repository contains fake devices in `tests/fake-*.yaml`. Each one turns a spare ESP8266 into an emulator that sends the VE.Direct traffic of a device on its TX pin every few seconds. The emulators send Text-mode only and do not answer HEX requests; with `protocol: hex` the ESP under test logs `No answer to HEX ping` while its Text-mode entities work.
+The repository contains fake devices in `tests/fake-*.yaml`. Each one turns a spare ESP8266 into an emulator that sends the VE.Direct traffic of a device on its TX pin every few seconds. These emulators send Text-mode only and do not answer HEX requests. For HEX-mode use the emulators `tests/hex/fake-hex-*.yaml`: they also answer HEX requests and need both directions (emulator GPIO4 TX → RX of the ESP under test, ESP TX → emulator GPIO5 RX), see the [HEX tools README](https://github.com/KinDR007/VictronMPPT-ESPHOME/blob/main/tools/vedirect_hex/README.md#esphome-emulators).
 
 ``` mermaid
 flowchart LR
@@ -131,6 +131,17 @@ The CI runs on every pull request. The same checks can be run locally.
     cd esphome
     pip3 install -e . -r requirements_test.txt
     script/cpp_unit_test.py victron
+    ```
+
+=== "HEX-mode tools"
+
+    The VE.Direct HEX simulator, the emulators and the preset generator live in `tools/vedirect_hex` (see its [README](https://github.com/KinDR007/VictronMPPT-ESPHOME/blob/main/tools/vedirect_hex/README.md)):
+
+    ```bash
+    tools/hex-dev.sh setup   # once
+    tools/hex-dev.sh test    # simulator, protocol and catalogue tests
+    tools/hex-dev.sh cpp     # C++ unit tests in an ESPHome dev checkout
+    tools/hex-dev.sh e2e     # the component on the host against the simulator
     ```
 
 === "Compile an example"

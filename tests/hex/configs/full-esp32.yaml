@@ -1,0 +1,12 @@
+substitutions:
+  tx_pin: GPIO17
+  rx_pin: GPIO16
+esphome:
+  name: hex-full-esp32
+esp32:
+  board: esp32dev
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+packages:
+  common: !include full-common.yaml
