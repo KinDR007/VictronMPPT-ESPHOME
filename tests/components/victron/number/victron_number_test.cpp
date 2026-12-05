@@ -47,6 +47,20 @@ TEST_F(VictronNumberTest, RoundsToRawSteps) {
   EXPECT_EQ(sent_(), hex::encode_set(0xEDF0, raw, 2));
 }
 
+TEST_F(VictronNumberTest, OffsetIsAppliedBothWays) {
+  // A Kelvin register shown in degrees Celsius
+  this->number_.set_scale(0.01f);
+  this->number_.set_offset(-273.15f);
+  this->number_.traits.set_min_value(-40);
+  this->number_.traits.set_max_value(60);
+  answer_poll_(0xEDF0, {0x83, 0x72});  // 29315 = 20.00 degC
+  EXPECT_NEAR(this->number_.state, 20.0f, 0.001f);
+  this->number_.make_call().set_value(25.0f).perform();
+  run_();
+  const uint8_t raw[2] = {0x77, 0x74};  // 29815 = 25.00 degC
+  EXPECT_EQ(sent_(), hex::encode_set(0xEDF0, raw, 2));
+}
+
 TEST_F(VictronNumberTest, RejectedWriteShowsOldValue) {
   answer_poll_(0xEDF0, {0x96, 0x00});
   int published = 0;

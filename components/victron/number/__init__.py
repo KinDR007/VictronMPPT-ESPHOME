@@ -5,6 +5,7 @@ from esphome.const import (
     CONF_MAX_VALUE,
     CONF_MIN_VALUE,
     CONF_MODE,
+    CONF_OFFSET,
     CONF_STEP,
     CONF_TYPE,
     CONF_UNIT_OF_MEASUREMENT,
@@ -32,8 +33,9 @@ def _validate_range(config):
         raise cv.Invalid("min_value must not be greater than max_value")
     low, high = TYPE_RANGES[config[CONF_TYPE]]
     scale = config[CONF_SCALE]
+    offset = config[CONF_OFFSET]
     for key in (CONF_MIN_VALUE, CONF_MAX_VALUE):
-        raw = round(config[key] / scale)
+        raw = round((config[key] - offset) / scale)
         if not low <= raw <= high:
             raise cv.Invalid(
                 f"{key} {config[key]} does not fit type {config[CONF_TYPE]} with scale {scale}",
@@ -70,4 +72,6 @@ async def to_code(config):
         step=config.get(CONF_STEP, config[CONF_SCALE]),
     )
     cg.add(var.set_scale(config[CONF_SCALE]))
+    if config[CONF_OFFSET]:
+        cg.add(var.set_offset(config[CONF_OFFSET]))
     await setup_binding(var, config)

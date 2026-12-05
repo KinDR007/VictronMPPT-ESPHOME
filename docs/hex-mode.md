@@ -185,10 +185,11 @@ Options of all register entities:
 
 | Option | Type | Description |
 | --- | --- | --- |
-| `preset` | string | Name of a [preset](hex-presets.md); fills `register`, `type`, `scale`, `nvm`, the unit, enum options and number limits. Options you set yourself win. |
+| `preset` | string | Name of a [preset](hex-presets.md); fills `register`, `type`, `scale`, `offset`, `nvm`, the unit, enum options and number limits. Options you set yourself win. |
 | `register` | hex | Register id, e.g. `0xEDF0`. Required without `preset`. |
 | `type` | `un8`, `sn8`, `un16`, `sn16`, `un24`, `un32`, `sn32`, `string` | Register type from the Victron documents. Required without `preset`. `string` only for `text_sensor`. |
-| `scale` | float | Value = raw value × scale (`sensor`, `number`). Default 1. |
+| `scale` | float | Value = raw value × scale + offset (`sensor`, `number`). Default 1. |
+| `offset` | float | Added after scaling (`sensor`, `number`). Default 0. Presets of registers in Kelvin set `-273.15` and the unit °C. |
 | `nvm` | boolean | The register is stored in device flash; writes are limited by `min_write_interval`. Default `false`, presets set it. |
 | `update_interval` | time or `never` | Overrides `hex.update_interval`. `never`: only asynchronous messages and write confirmations update the entity. |
 
@@ -198,7 +199,7 @@ Presets also set a device class for V, A, W, °C and kWh (kWh sensors count as `
 
 ### Raw and physical values
 
-Registers hold integers. `scale` converts them: a charge current register with `scale: 0.1` holds 150 for 15.0 A.
+Registers hold integers. `scale` and `offset` convert them: a charge current register with `scale: 0.1` holds 150 for 15.0 A; a battery temperature register in Kelvin with `scale: 0.01` and `offset: -273.15` holds 29315 for 20.0 °C.
 
 | Where | Unit |
 | --- | --- |

@@ -10,6 +10,7 @@ from esphome.const import (
     CONF_DEVICE_CLASS,
     CONF_MAX_VALUE,
     CONF_MIN_VALUE,
+    CONF_OFFSET,
     CONF_OPTIONS,
     CONF_PRESET,
     CONF_PROTOCOL,
@@ -143,6 +144,8 @@ def resolve_preset(
         config.setdefault(CONF_NVM, preset.get("nvm", False))
         if scale and "scale" in preset:
             config.setdefault(CONF_SCALE, preset["scale"])
+        if scale and "offset" in preset:
+            config.setdefault(CONF_OFFSET, preset["offset"])
         if unit and "unit" in preset:
             config.setdefault(CONF_UNIT_OF_MEASUREMENT, preset["unit"])
             if (device_class := DEVICE_CLASSES.get(preset["unit"])) is not None:
@@ -154,9 +157,14 @@ def resolve_preset(
             config.setdefault(CONF_OPTIONS, preset["options"])
         if limits:
             step = preset.get("scale", 1)
+            offset = preset.get("offset", 0)
             low, high = TYPE_RANGES[preset["type"]]
-            config.setdefault(CONF_MIN_VALUE, round(preset.get("min", low) * step, 6))
-            config.setdefault(CONF_MAX_VALUE, round(preset.get("max", high) * step, 6))
+            config.setdefault(
+                CONF_MIN_VALUE, round(preset.get("min", low) * step + offset, 6)
+            )
+            config.setdefault(
+                CONF_MAX_VALUE, round(preset.get("max", high) * step + offset, 6)
+            )
             config.setdefault(CONF_STEP, step)
         # Write-only registers cannot be read back
         if interval and preset["access"] == "w":
@@ -188,6 +196,7 @@ def register_keys(*, scale: bool = False, numeric: bool = False) -> dict:
     }
     if scale:
         keys[cv.Optional(CONF_SCALE, default=1.0)] = cv.float_
+        keys[cv.Optional(CONF_OFFSET, default=0.0)] = cv.float_
     return keys
 
 

@@ -68,11 +68,14 @@ class HexBinding {
 class HexSensor final : public sensor::Sensor, public HexBinding {
  public:
   void set_scale(float scale) { this->scale_ = scale; }
+  // physical = raw * scale + offset, e.g. Kelvin registers shown in degrees Celsius
+  void set_offset(float offset) { this->offset_ = offset; }
 
  protected:
   void publish_value() override;
   void publish_unavailable() override { this->publish_state(NAN); }
   float scale_{1.0f};
+  float offset_{0.0f};
 };
 
 class HexTextSensor final : public text_sensor::TextSensor, public HexBinding {

@@ -47,7 +47,7 @@ void HexSensor::publish_value() {
     this->publish_state(NAN);
     return;
   }
-  this->publish_state(static_cast<float>(this->raw_) * this->scale_);
+  this->publish_state(static_cast<float>(this->raw_) * this->scale_ + this->offset_);
 }
 
 void HexTextSensor::publish_value() {

@@ -3,8 +3,9 @@
 Generated from tools/vedirect_hex/profiles by
 `python -m tools.vedirect_hex gen-catalogue`. Do not edit by hand.
 
-Keys: register, type, access (r, rw, w), optional scale, unit, nvm, min and
-max (raw limits) and options ({raw: label}). See docs/hex-mode.md.
+Keys: register, type, access (r, rw, w), optional scale, offset (physical =
+raw * scale + offset), unit, nvm, min and max (raw limits) and options
+({raw: label}). See docs/hex-mode.md.
 """
 
 # mppt: smartsolar-mppt-150-70-rev3, smartsolar-mppt-75-15
@@ -131,7 +132,8 @@ PRESETS = {
             "type": "un16",
             "access": "r",
             "scale": 0.01,
-            "unit": "K",
+            "unit": "°C",
+            "offset": -273.15,
         },
         "battery_temperature_compensation": {
             "register": 0xEDF2,
@@ -610,7 +612,8 @@ PRESETS = {
             "type": "un16",
             "access": "rw",
             "scale": 0.01,
-            "unit": "K",
+            "unit": "°C",
+            "offset": -273.15,
             "nvm": True,
             "min": 0,
             "max": 37200,
@@ -620,7 +623,8 @@ PRESETS = {
             "type": "un16",
             "access": "rw",
             "scale": 0.01,
-            "unit": "K",
+            "unit": "°C",
+            "offset": -273.15,
             "nvm": True,
             "min": 0,
             "max": 37200,
@@ -690,7 +694,8 @@ PRESETS = {
             "type": "un16",
             "access": "rw",
             "scale": 0.01,
-            "unit": "K",
+            "unit": "°C",
+            "offset": -273.15,
             "nvm": True,
             "min": 0,
             "max": 37200,
@@ -700,7 +705,8 @@ PRESETS = {
             "type": "un16",
             "access": "rw",
             "scale": 0.01,
-            "unit": "K",
+            "unit": "°C",
+            "offset": -273.15,
             "nvm": True,
             "min": 0,
             "max": 37200,
@@ -1008,7 +1014,8 @@ PRESETS = {
             "type": "un16",
             "access": "rw",
             "scale": 0.01,
-            "unit": "K",
+            "unit": "°C",
+            "offset": -273.15,
             "nvm": True,
             "min": 0,
             "max": 37200,
@@ -1018,7 +1025,8 @@ PRESETS = {
             "type": "un16",
             "access": "rw",
             "scale": 0.01,
-            "unit": "K",
+            "unit": "°C",
+            "offset": -273.15,
             "nvm": True,
             "min": 0,
             "max": 37200,
@@ -1086,7 +1094,8 @@ PRESETS = {
             "type": "un16",
             "access": "rw",
             "scale": 0.01,
-            "unit": "K",
+            "unit": "°C",
+            "offset": -273.15,
             "nvm": True,
             "min": 0,
             "max": 37200,
@@ -1096,7 +1105,8 @@ PRESETS = {
             "type": "un16",
             "access": "rw",
             "scale": 0.01,
-            "unit": "K",
+            "unit": "°C",
+            "offset": -273.15,
             "nvm": True,
             "min": 0,
             "max": 37200,
@@ -1712,7 +1722,8 @@ PRESETS = {
             "type": "un16",
             "access": "r",
             "scale": 0.01,
-            "unit": "K",
+            "unit": "°C",
+            "offset": -273.15,
         },
         "battery_temperature_compensation": {
             "register": 0xEDF2,
@@ -1884,7 +1895,8 @@ PRESETS = {
             "type": "un16",
             "access": "r",
             "scale": 0.01,
-            "unit": "K",
+            "unit": "°C",
+            "offset": -273.15,
         },
         "firmware_version": {"register": 0x0102, "type": "un32", "access": "r"},
         "group_id": {"register": 0x0104, "type": "un8", "access": "r"},
