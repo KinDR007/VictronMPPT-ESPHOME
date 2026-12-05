@@ -11,6 +11,9 @@
 ??? question "Some entities stay `unknown`"
     Every device type sends only a subset of the fields. Flash the [debug configuration](examples/debug.md) to see which fields your device sends, and compare them with the VE.Direct labels on the [Entities](entities.md) page.
 
+??? question "`No valid block for 120 s, sensors set to unknown`"
+    The device sent no valid block for the [`timeout`](configuration.md#timeout). This is expected when the device is switched off. Otherwise check the wiring and look for `Dropping block due to checksum mismatch` warnings. Set `timeout: 0s` to keep the last values instead.
+
 ??? question "Values update too often"
     Use the hub option [`throttle`](configuration.md#throttle) to publish whole blocks less often, or the ESPHome [sensor filters](https://esphome.io/components/sensor/#sensor-filters) for single entities.
 

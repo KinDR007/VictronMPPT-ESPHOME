@@ -487,5 +487,6 @@ def to_code(config):
             conf = config[key]
             sens = yield sensor.new_sensor(conf)
             cg.add(getattr(hub, f"set_{key}_sensor")(sens))
+            cg.add(hub.add_timeout_sensor(sens))
     if count > 0:
         cg.add(hub.reserve_staged_numerics(count))

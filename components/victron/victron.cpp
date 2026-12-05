@@ -58,8 +58,10 @@ void VictronComponent::dump_config() {  // NOLINT(google-readability-function-si
   ESP_LOGCONFIG(TAG,
                 "Victron:\n"
                 "  Throttle: %" PRIu32 " ms (effective: %" PRIu32 " ms per block type)\n"
-                "  Validate checksum: %s",
-                this->throttle_, std::max<uint32_t>(periods, 1) * BLOCK_PERIOD_MS, YESNO(this->validate_checksum_));
+                "  Validate checksum: %s\n"
+                "  Data timeout: %" PRIu32 " ms",
+                this->throttle_, std::max<uint32_t>(periods, 1) * BLOCK_PERIOD_MS, YESNO(this->validate_checksum_),
+                this->data_timeout_);
   if (this->hex_mode_) {
     ESP_LOGCONFIG(TAG,
                   "  Protocol: HEX\n"
@@ -188,6 +190,14 @@ void VictronComponent::clear_staged_() {
 
 void VictronComponent::loop() {
   const uint32_t now = this->get_millis();
+  if (this->data_timeout_ > 0 && this->received_block_ && !this->data_timed_out_ &&
+      now - this->last_valid_block_ >= this->data_timeout_) {
+    // The device stopped sending (switched off, cable removed): do not keep the last values
+    ESP_LOGW(TAG, "No valid block for %" PRIu32 " s, sensors set to unknown", this->data_timeout_ / 1000);
+    this->data_timed_out_ = true;
+    for (auto *sensor : this->timeout_sensors_)
+      sensor->publish_state(NAN);
+  }
   if ((state_ > 0 || hex_length_ > 0) && (now - last_rx_ >= 200)) {
     // No data in the middle of a block: discard the incomplete block
     ESP_LOGW(TAG, "Discarding incomplete block: no data received for 200 ms");
@@ -264,6 +274,12 @@ void VictronComponent::loop() {
         this->publish_block_ = false;
         // The checksum is used as end of block indicator.
         // The modulo-256 sum of all bytes in the block should be 0.
+        if (!this->validate_checksum_ || checksum_ == 0) {
+          // Throttled blocks count as well: the device is still sending
+          this->last_valid_block_ = now;
+          this->received_block_ = true;
+          this->data_timed_out_ = false;
+        }
         if (this->validate_checksum_) {
           if (checksum_ != 0) {
             ESP_LOGW(TAG, "Dropping block due to checksum mismatch (calculated %u)", checksum_);

@@ -27,6 +27,9 @@ class VictronComponent : public uart::UARTDevice, public Component {
     this->throttle_threshold_ = periods == 0 ? 0 : periods * BLOCK_PERIOD_MS - BLOCK_PERIOD_MS / 2;
   }
   void set_validate_checksum(bool validate_checksum) { this->validate_checksum_ = validate_checksum; }
+  // Text-mode sensors become unknown when no valid block arrived for this long; 0 disables
+  void set_data_timeout(uint32_t timeout) { this->data_timeout_ = timeout; }
+  void add_timeout_sensor(sensor::Sensor *sensor) { this->timeout_sensors_.push_back(sensor); }
 
   // VE.Direct HEX-mode, see docs/hex-mode.md
   void set_hex_mode(bool hex_mode) { this->hex_mode_ = hex_mode; }
@@ -391,6 +394,11 @@ class VictronComponent : public uart::UARTDevice, public Component {
   std::string label_;
   std::string value_;
   uint32_t last_rx_{0};
+  uint32_t data_timeout_{0};
+  uint32_t last_valid_block_{0};
+  bool received_block_{false};
+  bool data_timed_out_{false};
+  std::vector<sensor::Sensor *> timeout_sensors_;
   uint32_t throttle_{0};
   uint32_t throttle_threshold_{0};
 

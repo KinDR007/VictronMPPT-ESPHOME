@@ -1601,4 +1601,78 @@ TEST_F(VictronThrottleTest, WithoutValidationBlocksSpreadOverTheSecond) {
   EXPECT_EQ(this->h6_history_.size(), 3u);
 }
 
+// ── Data timeout (issue #107) ────────────────────────────────────────────────
+
+class VictronDataTimeoutTest : public ::testing::Test {
+ protected:
+  void SetUp() override {
+    this->v_.fake_clock = true;
+    this->v_.clock = 1000;
+    this->v_.set_data_timeout(120000);
+    this->v_.set_battery_voltage_sensor(&this->bat_v_);
+    this->v_.add_timeout_sensor(&this->bat_v_);
+  }
+  void block_(const char *voltage) { feed(this->v_, encode_frame(Frame{{"PID", "0xA053"}, {"V", voltage}})); }
+  void wait_(uint32_t ms) {
+    this->v_.clock += ms;
+    this->v_.loop();
+  }
+
+  TestableVictron v_;
+  sensor::Sensor bat_v_;
+};
+
+TEST_F(VictronDataTimeoutTest, SensorsBecomeUnknownWithoutData) {
+  this->block_("12800");
+  EXPECT_NEAR(this->bat_v_.state, 12.8f, 0.001f);
+  this->wait_(119000);
+  EXPECT_NEAR(this->bat_v_.state, 12.8f, 0.001f);
+  this->wait_(1000);
+  EXPECT_TRUE(std::isnan(this->bat_v_.state));
+}
+
+TEST_F(VictronDataTimeoutTest, NewDataRestoresValuesAndRestartsTimer) {
+  this->block_("12800");
+  this->wait_(120000);
+  ASSERT_TRUE(std::isnan(this->bat_v_.state));
+  this->block_("13100");
+  EXPECT_NEAR(this->bat_v_.state, 13.1f, 0.001f);
+  this->wait_(119000);
+  EXPECT_NEAR(this->bat_v_.state, 13.1f, 0.001f);
+  this->wait_(1000);
+  EXPECT_TRUE(std::isnan(this->bat_v_.state));
+}
+
+TEST_F(VictronDataTimeoutTest, ThrottledBlocksKeepValues) {
+  this->v_.set_throttle(600000);
+  this->block_("12800");
+  for (int i = 0; i < 5; i++) {
+    this->wait_(60000);
+    this->block_("13500");  // throttled, not published
+  }
+  EXPECT_NEAR(this->bat_v_.state, 12.8f, 0.001f);
+}
+
+TEST_F(VictronDataTimeoutTest, CorruptedBlocksDoNotCount) {
+  this->block_("12800");
+  this->wait_(60000);
+  auto bytes = encode_frame(Frame{{"PID", "0xA053"}, {"V", "12900"}});
+  bytes.back() ^= 0x01;  // wrong checksum
+  feed(this->v_, bytes);
+  this->wait_(60000);
+  EXPECT_TRUE(std::isnan(this->bat_v_.state));
+}
+
+TEST_F(VictronDataTimeoutTest, NothingPublishedBeforeTheFirstBlock) {
+  this->wait_(300000);
+  EXPECT_FALSE(this->bat_v_.has_state());
+}
+
+TEST_F(VictronDataTimeoutTest, ZeroDisables) {
+  this->v_.set_data_timeout(0);
+  this->block_("12800");
+  this->wait_(600000);
+  EXPECT_NEAR(this->bat_v_.state, 12.8f, 0.001f);
+}
+
 }  // namespace esphome::victron::testing

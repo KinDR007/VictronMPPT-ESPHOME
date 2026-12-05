@@ -29,6 +29,7 @@ victron:
 | `uart_id` | ID | the only UART | UART bus the device is connected to. Optional with a single UART. |
 | `throttle` | time | `1s` | Publish each block type at most once per interval, see [Throttle](#throttle). |
 | `validate_checksum` | boolean | `true` | Drop blocks with a checksum mismatch, see [Checksum validation](#checksum-validation). |
+| `timeout` | time | `120s` | Set the sensors to unknown when the device sends no valid block for this long, see [Timeout](#timeout). `0s` disables it. |
 | `protocol` | `text` or `hex` | `text` | `hex` also reads and writes registers, see [HEX-mode](hex-mode.md). |
 | `hex` | mapping | | Options of HEX-mode, see [HEX-mode](hex-mode.md#hub). |
 
@@ -75,6 +76,22 @@ The victron device sends its data once per second. Devices with many fields (e.g
 ## Checksum validation
 
 Every block sent by the victron device ends with a checksum. By default (`validate_checksum: true`) a block with a checksum mismatch is dropped and none of its values are published. Set `validate_checksum: false` to publish the values as they arrive, even from a corrupted block; a warning is logged for every block with a checksum error.
+
+## Timeout
+
+When the device stops sending, e.g. a Phoenix Inverter that is switched off or a removed cable, the sensors would keep their last values. After `timeout` (default `120s`) without a valid block the component logs `No valid block for 120 s, sensors set to unknown` and publishes all Text-mode sensors as unknown. The next valid block publishes current values again.
+
+- Throttled blocks count as valid: a `throttle` longer than `timeout` does not make the sensors unknown.
+- Blocks dropped because of a checksum error do not count.
+- Binary sensors and text sensors keep their last state, ESPHome 2024.6 offers no way to make them unknown.
+- Register entities of [HEX-mode](hex-mode.md) are not affected.
+
+```yaml
+victron:
+  id: victron0
+  uart_id: uart_0
+  timeout: 5min  # or 0s to keep the last values
+```
 
 ## Multiple devices
 
