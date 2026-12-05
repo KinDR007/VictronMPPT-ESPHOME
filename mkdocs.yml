@@ -1,0 +1,105 @@
+site_name: VictronMPPT-ESPHOME
+site_description: ESPHome component to monitor Victron devices via VE.Direct
+site_url: https://kindr007.github.io/VictronMPPT-ESPHOME/
+repo_url: https://github.com/KinDR007/VictronMPPT-ESPHOME
+repo_name: KinDR007/VictronMPPT-ESPHOME
+edit_uri: edit/main/docs/
+copyright: MIT License · Copyright &copy; 2021 KinDR007
+
+docs_dir: docs
+exclude_docs: |
+  *.txt
+
+theme:
+  name: material
+  icon:
+    logo: material/solar-power-variant
+    repo: fontawesome/brands/github
+  favicon: assets/images/favicon.svg
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/weather-night
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/weather-sunny
+        name: Switch to light mode
+  font:
+    text: Inter
+    code: JetBrains Mono
+  features:
+    - navigation.tabs
+    - navigation.tabs.sticky
+    - navigation.sections
+    - navigation.top
+    - navigation.footer
+    - navigation.indexes
+    - navigation.instant
+    - search.suggest
+    - search.highlight
+    - content.code.copy
+    - content.code.annotate
+    - content.tabs.link
+    - content.action.edit
+    - toc.follow
+
+extra_css:
+  - stylesheets/extra.css
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - md_in_html
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.details
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.inlinehilite
+  - pymdownx.keys
+  - pymdownx.tabbed:
+      alternate_style: true
+  - pymdownx.emoji:
+      emoji_index: !!python/name:material.extensions.emoji.twemoji
+      emoji_generator: !!python/name:material.extensions.emoji.to_svg
+  - pymdownx.snippets:
+      base_path: ["."]
+      check_paths: true
+
+nav:
+  - Home: index.md
+  - Getting started:
+      - Wiring: wiring.md
+      - Installation: installation.md
+      - Build & flash: build-and-flash.md
+      - Testing: testing.md
+  - Reference:
+      - Configuration: configuration.md
+      - Entities: entities.md
+      - Supported devices: devices.md
+  - Examples:
+      - examples/index.md
+      - Solar charger (MPPT): examples/smartsolar-mppt.md
+      - Solar charger, advanced: examples/smartsolar-mppt-advanced.md
+      - Multiple devices: examples/multiple-devices.md
+      - Battery monitor (SmartShunt / BMV): examples/smartshunt.md
+      - Phoenix Inverter: examples/phoenix-inverter.md
+      - Phoenix Charger: examples/phoenix-charger.md
+      - Blue Smart Charger: examples/bluesmart-charger.md
+      - Orion XS DC-DC: examples/orion-xs.md
+      - Multi RS Solar: examples/multi-rs.md
+      - Debug: examples/debug.md
+  - Troubleshooting: troubleshooting.md

@@ -14,3 +14,8 @@ __pycache__/
 .DS_Store
 .DS_Store?
 ._*
+
+# Documentation
+site/
+.venv-docs/
+docs/entities.md
