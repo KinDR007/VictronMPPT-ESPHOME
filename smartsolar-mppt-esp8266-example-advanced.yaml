@@ -99,7 +99,7 @@ sensor:
       name: "Yield total"
       id: yield_total
       filters:
-        # Multiplication factor from W to kW is 0.001
+        # Multiplication factor from Wh to kWh is 0.001
         - multiply: 0.001
       unit_of_measurement: kWh
       accuracy_decimals: ${accuracy}
@@ -107,7 +107,7 @@ sensor:
       name: "Yield yesterday"
       id: yield_yesterday
       filters:
-        # Multiplication factor from W to kW is 0.001
+        # Multiplication factor from Wh to kWh is 0.001
         - multiply: 0.001
       unit_of_measurement: kWh
       accuracy_decimals: ${accuracy}
@@ -115,7 +115,7 @@ sensor:
       name: "Yield today"
       id: yt
       filters:
-        # Multiplication factor from W to kW is 0.001
+        # Multiplication factor from Wh to kWh is 0.001
         - multiply: 0.001
       unit_of_measurement: kWh
       accuracy_decimals: ${accuracy}
@@ -164,51 +164,62 @@ sensor:
   - platform: template  # for 1 cell of battery
     name: "Bat S1 "     # 7S pack
     lambda: |-
-      if ((((id(bv).state) / 7) > 4.22) && (((id(bv).state) / 7) < 3.2)) {
+      const float cell = id(bv).state / 7;
+      // Outside the plausible range of a cell: no value
+      if (cell > 4.22 || cell < 3.2) {
         return NAN;
       }
-      return ((id(bv).state) / 7);
+      return cell;
 
     update_interval: 10s
     icon: "mdi:battery"
     unit_of_measurement: V
     device_class: "voltage"
+    state_class: "measurement"
     accuracy_decimals: ${accuracy}
   - platform: template           # Battery working percent
     name: "Bat working percent"  # cycle batt between 3,7v - 4.17v
     lambda: |-
-      if (((((((((id(bv).state) / 7 )) - 3.700) / (4.170 - 3.700)) * 100)) >= 115) && ((((((((id(bv).state) / 7 )) - 3.700) / (4.170 - 3.700)) * 100)) <= -25)) {
+      const float percent = (id(bv).state / 7 - 3.700) / (4.170 - 3.700) * 100;
+      // Far outside 0 - 100 %: implausible cell voltage
+      if (percent >= 115 || percent <= -25) {
         return NAN;
       }
-      return ((((((id(bv).state) / 7 )) - 3.700) / (4.170 - 3.700)  ) * 100);
+      return percent;
 
     update_interval: 15s
     icon: "mdi:battery"
     unit_of_measurement: "%"
-    device_class: "voltage"
+    state_class: "measurement"
     accuracy_decimals: ${accuracy}
 
   - platform: template   # FVE percent
     name: "FVE percent"  # 500Wp max power of my FVE grid
     lambda: |-
-        if (((((id(panel_power).state) / 500) * 100) >= 120) && ((((id(panel_power).state) / 500) * 100) < 0)) {
+        const float percent = id(panel_power).state / 500 * 100;
+        // Outside 0 - 120 % of the peak power: implausible
+        if (percent >= 120 || percent < 0) {
           return NAN;
         }
-        return (((id(panel_power).state) / 500) * 100);
+        return percent;
     icon: "mdi:gauge"
     unit_of_measurement: "%"
-    device_class: "power"
+    state_class: "measurement"
     accuracy_decimals: ${accuracy}
     update_interval: 15s
 
   - platform: template   # median generated day energy
     name: "Day median generated "  # 500Wp max power of my FVE grid
     lambda: |-
-        return (id(yield_total).state) / (id(day_number).state);
+        // Day 0 (first day of the history) would divide by zero
+        if (!(id(day_number).state > 0)) {
+          return NAN;
+        }
+        return id(yield_total).state / id(day_number).state;
     update_interval: 15s
     icon: "mdi:gauge"
     unit_of_measurement: "kWh"
-    device_class: "power"
+    device_class: "energy"
     accuracy_decimals: 3
 
 text_sensor:
