@@ -6,6 +6,7 @@
 #include "esphome/core/component.h"
 #include "esphome/core/hal.h"
 #include "esphome/core/helpers.h"
+#include "esphome/core/version.h"
 #include "esphome/components/binary_sensor/binary_sensor.h"
 #include "esphome/components/sensor/sensor.h"
 #include "esphome/components/text_sensor/text_sensor.h"
@@ -30,6 +31,10 @@ class VictronComponent : public uart::UARTDevice, public Component {
   // Text-mode sensors become unknown when no valid block arrived for this long; 0 disables
   void set_data_timeout(uint32_t timeout) { this->data_timeout_ = timeout; }
   void add_timeout_sensor(sensor::Sensor *sensor) { this->timeout_sensors_.push_back(sensor); }
+  // Binary sensors can be made unknown since ESPHome 2025.7.0 (invalidate_state)
+  void add_timeout_binary_sensor(binary_sensor::BinarySensor *sensor) {
+    this->timeout_binary_sensors_.push_back(sensor);
+  }
 
   // VE.Direct HEX-mode, see docs/hex-mode.md
   void set_hex_mode(bool hex_mode) { this->hex_mode_ = hex_mode; }
@@ -399,6 +404,7 @@ class VictronComponent : public uart::UARTDevice, public Component {
   bool received_block_{false};
   bool data_timed_out_{false};
   std::vector<sensor::Sensor *> timeout_sensors_;
+  std::vector<binary_sensor::BinarySensor *> timeout_binary_sensors_;
   uint32_t throttle_{0};
   uint32_t throttle_threshold_{0};
 
