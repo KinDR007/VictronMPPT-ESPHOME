@@ -3,6 +3,7 @@ from esphome.components import sensor
 import esphome.config_validation as cv
 from esphome.const import (
     CONF_BATTERY_VOLTAGE,
+    CONF_OFFSET,
     DEVICE_CLASS_CURRENT,
     DEVICE_CLASS_DURATION,
     DEVICE_CLASS_EMPTY,
@@ -492,6 +493,8 @@ FINAL_VALIDATE_SCHEMA = final_validate_register_entity
 async def register_to_code(config):
     var = await sensor.new_sensor(config)
     cg.add(var.set_scale(config[CONF_SCALE]))
+    if config[CONF_OFFSET]:
+        cg.add(var.set_offset(config[CONF_OFFSET]))
     await setup_binding(var, config)
 
 

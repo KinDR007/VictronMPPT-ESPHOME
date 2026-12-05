@@ -411,4 +411,17 @@ TEST(VictronHexBindingTest, SignedSensorWithScale) {
   EXPECT_FLOAT_EQ(current.state, -1.0f);
 }
 
+TEST(VictronHexBindingTest, KelvinSensorWithOffset) {
+  HexSensor temperature;
+  temperature.set_type(Type::UN16);
+  temperature.set_scale(0.01f);
+  temperature.set_offset(-273.15f);
+  const uint8_t twenty_degrees[2] = {0x83, 0x72};  // 29315 = 293.15 K
+  temperature.handle_value(twenty_degrees, 2);
+  EXPECT_NEAR(temperature.state, 20.0f, 0.001f);
+  const uint8_t not_available[2] = {0xFF, 0xFF};
+  temperature.handle_value(not_available, 2);
+  EXPECT_TRUE(std::isnan(temperature.state));
+}
+
 }  // namespace esphome::victron::testing

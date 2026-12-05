@@ -166,6 +166,25 @@ class TestHexPresets:
         assert config["max_value"] == 15
         assert config["step"] == 0.1
 
+    def test_kelvin_preset_shows_celsius(self):
+        from components.victron.hex_schema import resolve_preset
+
+        config = resolve_preset(unit=True)({"preset": "mppt/battery_temperature"})
+        assert config["unit_of_measurement"] == "°C"
+        assert config["device_class"] == "temperature"
+        assert config["scale"] == 0.01
+        assert config["offset"] == -273.15
+
+    def test_kelvin_preset_number_limits_in_celsius(self):
+        from components.victron.hex_schema import resolve_preset
+
+        config = resolve_preset(writable=True, unit=True, limits=True)(
+            {"preset": "bmv/alarm_low_temperature"}
+        )
+        assert config["min_value"] == -273.15
+        assert config["max_value"] == 98.85
+        assert config["offset"] == -273.15
+
     def test_resolve_rejects_writing_read_only(self):
         import esphome.config_validation as cv
         import pytest
