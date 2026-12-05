@@ -1,0 +1,80 @@
+---
+hide:
+  - navigation
+  - toc
+---
+
+<div class="hero" markdown>
+
+# VictronMPPT-ESPHOME
+
+ESPHome component to monitor a Victron device _(MPPT, SmartShunt, BMV, Phoenix Inverter ... )_ via VE.Direct / UART TTL.
+
+[Get started](wiring.md){ .md-button .md-button--primary }
+[Examples](examples/index.md){ .md-button }
+[GitHub](https://github.com/KinDR007/VictronMPPT-ESPHOME){ .md-button }
+
+</div>
+
+<div class="grid cards" markdown>
+
+-   :material-connection:{ .lg .middle } **Wiring**
+
+    ---
+
+    Connect the VE.Direct port to an ESP32 or ESP8266, directly or galvanically isolated.
+
+    [:octicons-arrow-right-24: Wiring](wiring.md)
+
+-   :material-download:{ .lg .middle } **Installation**
+
+    ---
+
+    Add the external component to your ESPHome configuration.
+
+    [:octicons-arrow-right-24: Installation](installation.md)
+
+-   :material-chip:{ .lg .middle } **Build & flash**
+
+    ---
+
+    Compile the firmware and upload it over USB or OTA.
+
+    [:octicons-arrow-right-24: Build & flash](build-and-flash.md)
+
+-   :material-test-tube:{ .lg .middle } **Testing**
+
+    ---
+
+    Verify the data, debug the UART and emulate a device without hardware.
+
+    [:octicons-arrow-right-24: Testing](testing.md)
+
+-   :material-file-code:{ .lg .middle } **Examples**
+
+    ---
+
+    Ready-to-use configurations for MPPT, SmartShunt, Phoenix, Orion XS and more.
+
+    [:octicons-arrow-right-24: Examples](examples/index.md)
+
+-   :material-format-list-bulleted:{ .lg .middle } **Entities**
+
+    ---
+
+    All 71 sensors, binary sensors and text sensors with their VE.Direct labels.
+
+    [:octicons-arrow-right-24: Entities](entities.md)
+
+</div>
+
+## At a glance
+
+| Feature | Details |
+| --- | --- |
+| **Interface** | VE.Direct (UART TTL, 19200 baud, read-only) |
+| **Boards** | Generic ESP32, ESP8266, BK72xx or RP2040 board |
+| **ESPHome** | 2024.6.0 or higher |
+| **Devices** | All Victron devices providing a VE.Direct port, see [Supported devices](devices.md) |
+| **Integration** | Home Assistant (native API) or MQTT |
+| **License** | MIT |

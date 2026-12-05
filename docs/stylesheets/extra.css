@@ -1,0 +1,53 @@
+:root {
+  --md-primary-fg-color: #0b4f8a;
+  --md-primary-fg-color--light: #2f74b5;
+  --md-primary-fg-color--dark: #073a66;
+  --md-accent-fg-color: #f39c12;
+}
+
+[data-md-color-scheme="slate"] {
+  --md-primary-fg-color: #0d2b45;
+  --md-accent-fg-color: #f5b041;
+  --md-default-bg-color: #0f1720;
+  --md-typeset-a-color: #6cb4f5;
+}
+
+.hero {
+  padding: 2.5rem 0 1.5rem;
+  text-align: center;
+}
+
+.hero h1 {
+  margin-bottom: .4rem;
+  font-weight: 800;
+  letter-spacing: -.02em;
+}
+
+.hero p {
+  max-width: 38rem;
+  margin: 0 auto 1.2rem;
+  font-size: 1.05rem;
+  color: var(--md-default-fg-color--light);
+}
+
+.hero .md-button {
+  margin: .25rem;
+}
+
+.md-typeset .grid.cards > ul > li {
+  border-radius: .6rem;
+  transition: transform .15s ease, box-shadow .15s ease;
+}
+
+.md-typeset .grid.cards > ul > li:hover {
+  transform: translateY(-2px);
+}
+
+.wiring-diagram {
+  border-radius: .6rem;
+  width: 100%;
+}
+
+.md-typeset table:not([class]) {
+  font-size: .72rem;
+}
