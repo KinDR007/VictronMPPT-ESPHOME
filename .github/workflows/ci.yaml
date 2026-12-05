@@ -211,6 +211,30 @@ jobs:
         run: script/ci-suggest-changes
         if: always()
 
+  hex-tools:
+    name: VE.Direct HEX tools and simulators
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd  # v6.0.2
+      - name: Check for the HEX tools
+        id: tools
+        run: |
+          if [ -f tools/requirements-hex.txt ] && [ -d tests/hex ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Set up Python
+        if: steps.tools.outputs.present == 'true'
+        uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405  # v6.2.0
+        with:
+          python-version: ${{ env.DEFAULT_PYTHON }}
+      - name: Run the simulator, protocol and catalogue tests
+        if: steps.tools.outputs.present == 'true'
+        run: |
+          pip install -r tools/requirements-hex.txt
+          python -m pytest -q tests/hex
+
   pytest:
     name: Run pytest
     runs-on: ubuntu-24.04
@@ -550,6 +574,11 @@ jobs:
       - run: |
           . venv/bin/activate
           esphome -s external_components_source components compile smartsolar-mppt-esp8266-example-advanced.yaml
+        env:
+          PLATFORMIO_LIBDEPS_DIR: ~/.platformio/libdeps
+      - run: |
+          . venv/bin/activate
+          esphome -s external_components_source components compile smartsolar-mppt-esp8266-example-hex.yaml
         env:
           PLATFORMIO_LIBDEPS_DIR: ~/.platformio/libdeps
       - run: |
