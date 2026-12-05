@@ -244,7 +244,7 @@ TEST(VictronBmvTest, AlarmAndRelay) {
 
   EXPECT_EQ(alarm.state, "OFF");
   EXPECT_FALSE(relay.state);
-  EXPECT_EQ(ar.state, "Unknown");
+  EXPECT_EQ(ar.state, "Low Voltage");
 }
 
 TEST(VictronBmvTest, HistoryCounters) {
@@ -348,7 +348,7 @@ TEST(VictronBmv712Test, AlarmAndRelay) {
 
   EXPECT_EQ(alarm.state, "OFF");
   EXPECT_FALSE(relay.state);
-  EXPECT_EQ(ar.state, "No error");
+  EXPECT_EQ(ar.state, "No alarm");
 }
 
 TEST(VictronBmv712Test, DcMonitorMode) {
@@ -525,7 +525,7 @@ TEST(VictronPhoenixInverterTest, AcOutputAndMode) {
   EXPECT_EQ(mode_text.state, "On");
   EXPECT_FLOAT_EQ(warn_id.state, 1.0f);
   EXPECT_EQ(warn_text.state, "Low Voltage");
-  EXPECT_EQ(ar.state, "Unknown");
+  EXPECT_EQ(ar.state, "Low Voltage");
 }
 
 TEST(VictronPhoenixInverterTest, DeviceInfo) {
@@ -930,11 +930,14 @@ TEST(VictronLookupTest, AllWarningCodes) {
     const char *text;
   };
   static const TestCase CASES[] = {
-      {"0", "No warning"},       {"1", "Low Voltage"},         {"2", "High Voltage"},
-      {"4", "Low SOC"},          {"8", "Low Starter Voltage"}, {"16", "High Starter Voltage"},
-      {"32", "Low Temperature"}, {"64", "High Temperature"},   {"128", "Mid Voltage"},
-      {"256", "Overload"},       {"512", "DC-ripple"},         {"1024", "Low V AC out"},
-      {"2048", "High V AC out"}, {"3", "Multiple warnings"},
+      {"0", "No warning"},          {"1", "Low Voltage"},
+      {"2", "High Voltage"},        {"4", "Low SOC"},
+      {"8", "Low Starter Voltage"}, {"16", "High Starter Voltage"},
+      {"32", "Low Temperature"},    {"64", "High Temperature"},
+      {"128", "Mid Voltage"},       {"256", "Overload"},
+      {"512", "DC-ripple"},         {"1024", "Low V AC out"},
+      {"2048", "High V AC out"},    {"4096", "Short Circuit"},
+      {"8192", "BMS Lockout"},      {"3", "Low Voltage, High Voltage"},
   };
   for (const auto &tc : CASES) {
     TestableVictron v;
@@ -942,6 +945,31 @@ TEST(VictronLookupTest, AllWarningCodes) {
     v.set_warning_text_sensor(&warn_text);
     decode(v, "WARN", tc.value);
     EXPECT_EQ(warn_text.state, tc.text) << "WARN=" << tc.value;
+  }
+}
+
+// AR is a bit mask: every active alarm is listed (issue #53)
+TEST(VictronLookupTest, AlarmReasonBitmask) {
+  struct TestCase {
+    const char *value;
+    const char *text;
+  };
+  static const TestCase CASES[] = {
+      {"0", "No alarm"},
+      {"1", "Low Voltage"},
+      {"4", "Low SOC"},
+      {"5", "Low Voltage, Low SOC"},
+      {"8192", "BMS Lockout"},
+      {"12352", "High Temperature, Short Circuit, BMS Lockout"},
+      {"16384", "Unknown 0x4000"},
+      {"16385", "Low Voltage, Unknown 0x4000"},
+  };
+  for (const auto &tc : CASES) {
+    TestableVictron v;
+    text_sensor::TextSensor ar;
+    v.set_alarm_reason_text_sensor(&ar);
+    decode(v, "AR", tc.value);
+    EXPECT_EQ(ar.state, tc.text) << "AR=" << tc.value;
   }
 }
 

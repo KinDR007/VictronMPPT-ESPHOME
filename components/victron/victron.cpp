@@ -594,37 +594,31 @@ static const char *error_code_text(int value) {
   }
 }
 
-static const char *warning_code_text(int value) {
-  switch (value) {
-    case 0:
-      return "No warning";
-    case 1:
-      return "Low Voltage";
-    case 2:
-      return "High Voltage";
-    case 4:
-      return "Low SOC";
-    case 8:
-      return "Low Starter Voltage";
-    case 16:
-      return "High Starter Voltage";
-    case 32:
-      return "Low Temperature";
-    case 64:
-      return "High Temperature";
-    case 128:
-      return "Mid Voltage";
-    case 256:
-      return "Overload";
-    case 512:
-      return "DC-ripple";
-    case 1024:
-      return "Low V AC out";
-    case 2048:
-      return "High V AC out";
-    default:
-      return "Multiple warnings";
+// AR (alarm reason) and WARN (warning reason) are bit masks with the same bit
+// definition (VE.Direct Text protocol); several reasons can be active at once.
+static std::string reason_text(uint32_t mask, const char *none) {
+  static const char *const REASONS[] = {
+      "Low Voltage",      "High Voltage", "Low SOC",  "Low Starter Voltage", "High Starter Voltage", "Low Temperature",
+      "High Temperature", "Mid Voltage",  "Overload", "DC-ripple",           "Low V AC out",         "High V AC out",
+      "Short Circuit",    "BMS Lockout",
+  };
+  if (mask == 0)
+    return none;
+  std::string text;
+  for (size_t bit = 0; bit < sizeof(REASONS) / sizeof(REASONS[0]); bit++) {
+    if ((mask & (1UL << bit)) == 0)
+      continue;
+    if (!text.empty())
+      text += ", ";
+    text += REASONS[bit];
   }
+  const uint32_t unknown = mask & ~((1UL << (sizeof(REASONS) / sizeof(REASONS[0]))) - 1);
+  if (unknown != 0) {
+    char buf[24];
+    snprintf(buf, sizeof(buf), "%sUnknown 0x%" PRIX32, text.empty() ? "" : ", ", unknown);
+    text += buf;
+  }
+  return text;
 }
 
 static const char *tracking_mode_text(int value) {
@@ -1193,7 +1187,7 @@ void VictronComponent::handle_value_() {
   }
 
   if (label_ == "AR") {
-    this->publish_state_(alarm_reason_text_sensor_, error_code_text(strtol(value_.c_str(), nullptr, 10)));
+    this->publish_state_(alarm_reason_text_sensor_, reason_text(strtoul(value_.c_str(), nullptr, 10), "No alarm"));
     return;
   }
 
@@ -1442,7 +1436,7 @@ void VictronComponent::handle_value_() {
   if (label_ == "WARN") {
     value = strtol(value_.c_str(), nullptr, 10);
     this->publish_state_(warning_code_sensor_, value);
-    this->publish_state_(warning_text_sensor_, warning_code_text(value));
+    this->publish_state_(warning_text_sensor_, reason_text(value, "No warning"));
     return;
   }
 
