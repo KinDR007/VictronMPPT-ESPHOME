@@ -386,8 +386,8 @@ class VictronComponent : public uart::UARTDevice, public Component {
   std::vector<HexBinding *> hex_bindings_;
   // Last write time per NVM register
   std::vector<std::pair<uint16_t, uint32_t>> hex_nvm_last_write_;
-  CallbackManager<void(std::string)> hex_frame_callback_;
-  CallbackManager<void(uint16_t, std::vector<uint8_t>)> async_callback_;
+  CallbackManager<void(const std::string &)> hex_frame_callback_;
+  CallbackManager<void(uint16_t, const std::vector<uint8_t> &)> async_callback_;
   std::string label_;
   std::string value_;
   uint32_t last_rx_{0};

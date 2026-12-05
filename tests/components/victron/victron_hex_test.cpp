@@ -180,7 +180,7 @@ TEST_F(VictronHexTest, NeverPolledBindingUpdatedByAsync) {
   this->v_.register_hex_binding(&state);
   std::vector<std::pair<uint16_t, std::vector<uint8_t>>> asyncs;
   this->v_.add_on_async_callback(
-      [&asyncs](uint16_t id, std::vector<uint8_t> value) { asyncs.emplace_back(id, std::move(value)); });
+      [&asyncs](uint16_t id, const std::vector<uint8_t> &value) { asyncs.emplace_back(id, value); });
 
   start();
   answer_max_current(150);
@@ -238,7 +238,7 @@ TEST_F(VictronHexTest, ResponseInsideTextBlock) {
 
 TEST_F(VictronHexTest, HexFrameTrigger) {
   std::vector<std::string> frames;
-  this->v_.add_on_hex_frame_callback([&frames](std::string frame) { frames.push_back(std::move(frame)); });
+  this->v_.add_on_hex_frame_callback([&frames](const std::string &frame) { frames.push_back(frame); });
   receive(":A0102000543\n:ZZ\n");
   EXPECT_EQ(frames, (std::vector<std::string>{":A0102000543", ":ZZ"}));
 }
@@ -246,7 +246,7 @@ TEST_F(VictronHexTest, HexFrameTrigger) {
 TEST_F(VictronHexTest, HexFrameTriggerInTextMode) {
   TestableVictron v;
   std::vector<std::string> frames;
-  v.add_on_hex_frame_callback([&frames](std::string frame) { frames.push_back(std::move(frame)); });
+  v.add_on_hex_frame_callback([&frames](const std::string &frame) { frames.push_back(frame); });
   feed(v, {':', 'A', '0', '1', '0', '2', '0', '0', '0', '5', '4', '3', '\n'});
   EXPECT_EQ(frames, std::vector<std::string>{":A0102000543"});
   EXPECT_TRUE(v.uart_.tx_.empty());
