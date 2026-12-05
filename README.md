@@ -254,6 +254,23 @@ victron:
   validate_checksum: true
 ```
 
+### HEX-mode (settings)
+
+With `protocol: hex` the component also reads single registers and changes device settings (e.g. maximum charge current, charger mode) through the VE.Direct HEX protocol. It needs the TX line connected and adds the `number`, `select`, `switch` and `button` platforms. See [HEX-mode](docs/hex-mode.md) and the example [`smartsolar-mppt-esp8266-example-hex.yaml`](smartsolar-mppt-esp8266-example-hex.yaml).
+
+```yaml
+victron:
+  id: victron0
+  uart_id: uart_0
+  protocol: hex
+
+number:
+  - platform: victron
+    preset: battery_maximum_current
+    name: "Max charge current"
+    max_value: 15
+```
+
 ## Entities
 
 ### Binary sensors

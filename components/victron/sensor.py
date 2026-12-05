@@ -30,6 +30,17 @@ from esphome.const import (
 )
 
 from . import CONF_VICTRON_ID, VICTRON_COMPONENT_SCHEMA
+from .common import victron_ns
+from .hex_schema import (
+    CONF_REGISTER,
+    CONF_SCALE,
+    default_accuracy,
+    dispatch,
+    final_validate_register_entity,
+    register_keys,
+    resolve_preset,
+    setup_binding,
+)
 
 try:
     from esphome.components.const import CONF_ERROR_CODE
@@ -436,15 +447,38 @@ SENSOR_DEFS = {
     },
 }
 
-CONFIG_SCHEMA = VICTRON_COMPONENT_SCHEMA.extend(
+HexSensor = victron_ns.class_("HexSensor", sensor.Sensor)
+
+TEXT_MODE_SCHEMA = VICTRON_COMPONENT_SCHEMA.extend(
     {
         cv.Optional(key): sensor.sensor_schema(**kwargs)
         for key, kwargs in SENSOR_DEFS.items()
     }
 )
 
+REGISTER_SCHEMA = cv.All(
+    resolve_preset(unit=True),
+    default_accuracy,
+    sensor.sensor_schema(HexSensor, state_class=STATE_CLASS_MEASUREMENT).extend(
+        register_keys(scale=True, numeric=True)
+    ),
+)
+
+CONFIG_SCHEMA = dispatch(REGISTER_SCHEMA, TEXT_MODE_SCHEMA)
+
+FINAL_VALIDATE_SCHEMA = final_validate_register_entity
+
+
+async def register_to_code(config):
+    var = await sensor.new_sensor(config)
+    cg.add(var.set_scale(config[CONF_SCALE]))
+    await setup_binding(var, config)
+
 
 def to_code(config):
+    if CONF_REGISTER in config:
+        yield register_to_code(config)
+        return
     hub = yield cg.get_variable(config[CONF_VICTRON_ID])
     count = 0
     for key in SENSOR_DEFS:

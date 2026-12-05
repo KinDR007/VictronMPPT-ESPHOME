@@ -19,3 +19,11 @@ __pycache__/
 site/
 .venv-docs/
 docs/entities.md
+
+# Local VE.Direct HEX research and v2 work, not committed yet
+research/
+docs/v2/
+tools/
+tests/hex/
+.venv-hex/
+.esphome-dev/

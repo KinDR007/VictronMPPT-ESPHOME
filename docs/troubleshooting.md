@@ -17,6 +17,20 @@
 ??? question "Can I power the ESP from the VE.Direct port?"
     No. The power pin of the VE.Direct port is limited to 10 mA on average, see the [wiring page](wiring.md).
 
+??? question "`undefined reference to esphome::victron::...` after updating the component"
+    The update added new source files, and an existing ESP32 build with the ESP-IDF framework did not pick them up. Clean the build once and compile again:
+
+    ```bash
+    esphome clean my-victron.yaml
+    esphome run my-victron.yaml
+    ```
+
+??? question "HEX-mode: `No answer to HEX ping` in the log"
+    The device does not answer requests. Check that the ESP TX is connected to the device RX (pin 2) and `tx_pin` is set, see [HEX-mode](hex-mode.md#wiring). Text-mode values still work without TX.
+
+??? question "HEX-mode: Text-mode values become irregular"
+    Some older devices pause Text-mode while they receive requests. Increase `hex.update_interval`, set `hex.keepalive: 0s` or read the values through register entities, see [HEX-mode](hex-mode.md#hub).
+
 ## Reporting an issue
 
 If this component doesn't work out of the box for your device please flash the `debug-esp8266-example.yaml` and create an [issue](https://github.com/KinDR007/VictronMPPT-ESPHOME/issues) providing the full ESPHome log.

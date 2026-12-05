@@ -2,7 +2,7 @@
 
 ## UART bus
 
-The VE.Direct port sends at **19200 baud**. The component checks this and requires an `rx_pin`.
+The VE.Direct port sends at **19200 baud**. The component checks this and requires an `rx_pin`, and a `tx_pin` with `protocol: hex`.
 
 ```yaml
 uart:
@@ -29,6 +29,8 @@ victron:
 | `uart_id` | ID | the only UART | UART bus the device is connected to. Optional with a single UART. |
 | `throttle` | time | `1s` | Publish each block type at most once per interval, see [Throttle](#throttle). |
 | `validate_checksum` | boolean | `true` | Drop blocks with a checksum mismatch, see [Checksum validation](#checksum-validation). |
+| `protocol` | `text` or `hex` | `text` | `hex` also reads and writes registers, see [HEX-mode](hex-mode.md). |
+| `hex` | mapping | | Options of HEX-mode, see [HEX-mode](hex-mode.md#hub). |
 
 Requires ESPHome 2024.6.0 or higher; older versions are rejected during validation.
 
@@ -56,7 +58,7 @@ text_sensor:
       name: "Charging mode"
 ```
 
-The complete list is on the [Entities](entities.md) page.
+The complete list is on the [Entities](entities.md) page. With `protocol: hex` these platforms also take registers, and `number`, `select`, `switch` and `button` change device settings, see [HEX-mode](hex-mode.md#register-entities).
 
 ## Throttle
 

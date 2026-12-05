@@ -88,12 +88,14 @@ nav:
       - Testing: testing.md
   - Reference:
       - Configuration: configuration.md
+      - HEX-mode (settings): hex-mode.md
       - Entities: entities.md
       - Supported devices: devices.md
   - Examples:
       - examples/index.md
       - Solar charger (MPPT): examples/smartsolar-mppt.md
       - Solar charger, advanced: examples/smartsolar-mppt-advanced.md
+      - Solar charger, HEX-mode: examples/smartsolar-mppt-hex.md
       - Multiple devices: examples/multiple-devices.md
       - Battery monitor (SmartShunt / BMV): examples/smartshunt.md
       - Phoenix Inverter: examples/phoenix-inverter.md
