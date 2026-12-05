@@ -229,7 +229,7 @@ void VictronComponent::loop() {
       }
       continue;
     }
-    if (c == ':' && !(state_ == 2 && label_ == "Checksum")) {
+    if (c == ':' && (state_ != 2 || label_ != "Checksum")) {
       hex_length_ = 1;
       hex_frame_.assign(1, ':');
       continue;

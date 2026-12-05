@@ -25,8 +25,8 @@ class VictronHexClientTest : public ::testing::Test {
     this->client_.set_retries(2);
   }
 
-  void respond(const std::string &text) { this->client_.handle_frame(frame_of(text), this->now_); }
-  void tick(uint32_t ms = 0) {
+  void respond_(const std::string &text) { this->client_.handle_frame(frame_of(text), this->now_); }
+  void tick_(uint32_t ms = 0) {
     this->now_ += ms;
     this->client_.loop(this->now_);
   }
@@ -63,39 +63,39 @@ TEST(VictronHexMatchTest, Rules) {
 TEST_F(VictronHexClientTest, OneRequestInFlight) {
   this->client_.get(0xEDF0, 1);
   this->client_.get(0xEDF1);
-  tick();
+  tick_();
   EXPECT_EQ(this->sent_, std::vector<std::string>{":7F0ED0071\n"});
-  tick(100);
+  tick_(100);
   EXPECT_EQ(this->sent_.size(), 1u);
 
-  respond(":7F0ED009600DB");
+  respond_(":7F0ED009600DB");
   ASSERT_EQ(this->completed_.size(), 1u);
   EXPECT_EQ(this->completed_[0].tag, 1);
   EXPECT_EQ(this->completed_[0].response.value()[0], 0x96);
-  tick();
+  tick_();
   ASSERT_EQ(this->sent_.size(), 2u);
   EXPECT_EQ(this->sent_[1], ":7F1ED0070\n");
 }
 
 TEST_F(VictronHexClientTest, AsyncAndOtherRegistersDoNotComplete) {
   this->client_.get(0x0201);
-  tick();
-  respond(":A0102000543");
-  respond(":7F0ED009600DB");
+  tick_();
+  respond_(":A0102000543");
+  respond_(":7F0ED009600DB");
   EXPECT_EQ(this->client_.pending(), 1u);
 }
 
 TEST_F(VictronHexClientTest, TimeoutRetriesThenFails) {
   this->client_.get(0xEDF0, 1);
   this->client_.get(0xEDF1);
-  tick();
-  tick(499);
+  tick_();
+  tick_(499);
   EXPECT_EQ(this->sent_.size(), 1u);
-  tick(1);
-  tick(500);
+  tick_(1);
+  tick_(500);
   EXPECT_EQ(this->sent_.size(), 3u);  // first attempt and two retries
   EXPECT_TRUE(this->completed_.empty());
-  tick(500);
+  tick_(500);
   ASSERT_EQ(this->completed_.size(), 1u);
   EXPECT_FALSE(this->completed_[0].answered);
   EXPECT_EQ(this->client_.consecutive_failures(), 1);
@@ -104,18 +104,18 @@ TEST_F(VictronHexClientTest, TimeoutRetriesThenFails) {
   ASSERT_EQ(this->sent_.size(), 4u);
   EXPECT_EQ(this->sent_[3], ":7F1ED0070\n");
 
-  respond(":7F1ED00FF71");
+  respond_(":7F1ED00FF71");
   EXPECT_EQ(this->client_.consecutive_failures(), 0);
 }
 
 TEST_F(VictronHexClientTest, FrameErrorIsRetried) {
   this->client_.get(0xEDF0);
-  tick();
-  respond(":4AAAAFD");
+  tick_();
+  respond_(":4AAAAFD");
   EXPECT_TRUE(this->completed_.empty());
   EXPECT_EQ(this->sent_.size(), 2u);
-  respond(":4AAAAFD");
-  respond(":4AAAAFD");
+  respond_(":4AAAAFD");
+  respond_(":4AAAAFD");
   // Out of retries: the error is the answer
   ASSERT_EQ(this->completed_.size(), 1u);
   EXPECT_EQ(this->completed_[0].response.command, RSP_ERROR);
@@ -123,33 +123,33 @@ TEST_F(VictronHexClientTest, FrameErrorIsRetried) {
 
 TEST_F(VictronHexClientTest, UnknownCommandCompletes) {
   this->client_.request(CMD_APP_VERSION);
-  tick();
+  tick_();
   EXPECT_EQ(this->sent_[0], ":352\n");
-  respond(":303004F");
+  respond_(":303004F");
   ASSERT_EQ(this->completed_.size(), 1u);
   EXPECT_EQ(this->completed_[0].response.command, RSP_UNKNOWN);
 }
 
 TEST_F(VictronHexClientTest, WritesBeforeReads) {
   this->client_.get(0x0001);
-  tick();  // in flight
+  tick_();  // in flight
   this->client_.get(0x0002);
   this->client_.get(0x0003);
   const uint8_t value[2] = {0x64, 0x00};
   EXPECT_TRUE(this->client_.request(CMD_SET, 0xEDF0, value, 2, 0, true));
   EXPECT_TRUE(this->client_.request(CMD_SET, 0xEDF1, value, 1, 0, true));
 
-  respond(":70100004D");
-  tick();
+  respond_(":70100004D");
+  tick_();
   EXPECT_EQ(this->sent_.back(), ":8F0ED0064000C\n");
-  respond(":8F0ED0064000C");
-  tick();
+  respond_(":8F0ED0064000C");
+  tick_();
   EXPECT_EQ(this->sent_.back(), encode_set(0xEDF1, value, 1));
-  respond(this->sent_.back().substr(0, this->sent_.back().size() - 1));
-  tick();
+  respond_(this->sent_.back().substr(0, this->sent_.back().size() - 1));
+  tick_();
   EXPECT_EQ(this->sent_.back(), encode_get(0x0002));
-  respond(":70200004C");
-  tick();
+  respond_(":70200004C");
+  tick_();
   EXPECT_EQ(this->sent_.back(), encode_get(0x0003));
 }
 
@@ -176,18 +176,18 @@ TEST_F(VictronHexClientTest, QueueLimit) {
 
 TEST_F(VictronHexClientTest, CompletionMayQueueRequests) {
   this->client_.request(CMD_PING, 0, nullptr, 0, TAG_CHAIN);
-  tick();
-  respond(":51641F9");
-  tick();
+  tick_();
+  respond_(":51641F9");
+  tick_();
   EXPECT_EQ(this->sent_.back(), ":451\n");
 }
 
 TEST_F(VictronHexClientTest, ClearDropsEverything) {
   this->client_.get(0xEDF0);
-  tick();
+  tick_();
   this->client_.clear();
-  respond(":7F0ED009600DB");
-  tick(1000);
+  respond_(":7F0ED009600DB");
+  tick_(1000);
   EXPECT_TRUE(this->completed_.empty());
   EXPECT_TRUE(this->client_.idle());
 }

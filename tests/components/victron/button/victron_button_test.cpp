@@ -12,18 +12,18 @@ TEST_F(HexPlatformTest, ButtonWritesEveryPress) {
   save.set_value(1);
   save.set_update_interval(HEX_INTERVAL_NEVER);
   this->v_.register_hex_binding(&save);
-  start();
+  start_();
   const uint8_t value[1] = {1};
   const std::string frame = hex::encode_set(0xEB99, value, 1);
 
   save.press();
-  run();
-  EXPECT_EQ(sent(), frame);
-  receive(frame);
+  run_();
+  EXPECT_EQ(sent_(), frame);
+  receive_(frame);
   // The echo does not stop the same command a second time
   save.press();
-  run();
-  EXPECT_EQ(sent(), frame);
+  run_();
+  EXPECT_EQ(sent_(), frame);
 }
 
 TEST_F(HexPlatformTest, ButtonIsNotPolled) {
@@ -32,9 +32,9 @@ TEST_F(HexPlatformTest, ButtonIsNotPolled) {
   save.set_type(hex::Type::UN8);
   save.set_update_interval(HEX_INTERVAL_NEVER);
   this->v_.register_hex_binding(&save);
-  start();
-  run(60000);
-  EXPECT_EQ(sent(), "");
+  start_();
+  run_(60000);
+  EXPECT_EQ(sent_(), "");
 }
 
 }  // namespace esphome::victron::testing

@@ -22,8 +22,11 @@ void HexSelect::control(const std::string &value) {
 
 void HexSelect::publish_value() {
   for (size_t i = 0; i < this->values_.size(); i++) {
-    if (this->values_[i] == this->raw_) {
-      this->publish_state(this->at(i).value());
+    if (this->values_[i] != this->raw_)
+      continue;
+    const auto option = this->at(i);
+    if (option.has_value()) {
+      this->publish_state(*option);
       return;
     }
   }

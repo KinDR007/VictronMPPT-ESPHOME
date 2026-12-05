@@ -22,33 +22,33 @@ class HexPlatformTest : public ::testing::Test {
     this->v_.set_hex_keepalive(0);
   }
   // Startup with ping and product id, then the hub is online
-  void start() {
+  void start_() {
     this->v_.setup();
-    this->run();
-    this->receive(":51641F9\n");
-    this->run();
-    this->receive(hex::encode(hex::RSP_DONE, std::vector<uint8_t>{0x53, 0xA0}.data(), 2));
-    this->sent();
+    this->run_();
+    this->receive_(":51641F9\n");
+    this->run_();
+    this->receive_(hex::encode(hex::RSP_DONE, std::vector<uint8_t>{0x53, 0xA0}.data(), 2));
+    this->sent_();
   }
-  void run(uint32_t ms = 0) {
+  void run_(uint32_t ms = 0) {
     this->v_.clock += ms;
     this->v_.loop();
   }
-  std::string sent() {
+  std::string sent_() {
     std::string tx = this->v_.uart_.tx_;
     this->v_.uart_.tx_.clear();
     return tx;
   }
-  void receive(const std::string &text) {
+  void receive_(const std::string &text) {
     this->v_.uart_.inject(std::vector<uint8_t>(text.begin(), text.end()));
     while (this->v_.uart_.available() > 0)
       this->v_.loop();
   }
   // Answers the poll that the next loop sends
-  void answer_poll(uint16_t id, const std::vector<uint8_t> &value) {
-    this->run();
-    EXPECT_EQ(this->sent(), hex::encode_get(id));
-    this->receive(hex_register_frame(hex::RSP_GET, id, value));
+  void answer_poll_(uint16_t id, const std::vector<uint8_t> &value) {
+    this->run_();
+    EXPECT_EQ(this->sent_(), hex::encode_get(id));
+    this->receive_(hex_register_frame(hex::RSP_GET, id, value));
   }
 
   TestableVictron v_;
