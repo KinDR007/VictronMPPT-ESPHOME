@@ -18,6 +18,10 @@ Source: [`smartsolar-mppt-esp8266-example.yaml`](https://github.com/KinDR007/Vic
 --8<-- "smartsolar-mppt-esp8266-example.yaml"
 ```
 
+## HEX-mode
+
+To read further registers and change settings such as the maximum charge current, see the [HEX-mode example](smartsolar-mppt-hex.md).
+
 ## Run it
 
 ```bash

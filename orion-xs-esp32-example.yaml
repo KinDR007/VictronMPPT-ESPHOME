@@ -40,7 +40,7 @@ mqtt:
 
 uart:
   id: uart_0
-  tx_pin: GPIO16  # Not connected! The communication is read-only
+  tx_pin: GPIO16  # Text-mode: not connected. HEX-mode: to VE.Direct RX
   rx_pin: GPIO17  # Connect this GPIO and GND to the MPPT charger
   baud_rate: 19200
   rx_buffer_size: 256

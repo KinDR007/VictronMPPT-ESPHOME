@@ -13,6 +13,7 @@ if [ ! -x "$VENV/bin/zensical" ]; then
 fi
 
 "$VENV/bin/python" scripts/generate_entities_doc.py
+"$VENV/bin/python" scripts/generate_hex_presets_doc.py
 
 case "${1:-serve}" in
   serve) "$VENV/bin/zensical" serve "${@:2}" ;;

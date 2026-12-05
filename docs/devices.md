@@ -63,4 +63,18 @@ All Victron devices providing a VE.Direct port are supported. The devices below 
 
 </div>
 
+## HEX-mode
+
+[HEX-mode](hex-mode.md) works with every device that answers VE.Direct HEX requests. Presets exist for these product families, see [HEX presets](hex-presets.md):
+
+| Family | Devices | Presets from |
+| --- | --- | --- |
+| `mppt` | SmartSolar / BlueSolar MPPT | Victron BlueSolar HEX protocol document |
+| `bmv` | BMV-70x, BMV-712, SmartShunt | Victron BMV-7xx HEX protocol document |
+| `inverter` | Phoenix Inverter | Victron Phoenix Inverter HEX protocol document |
+| `orion` | Orion XS | Victron Orion XS HEX protocol document |
+| `charger` | Blue Smart IP22 / IP65 chargers | derived, not verified on a device |
+
+Devices without a family (Multi RS, Phoenix Smart chargers) can use register entities with `register:` and `type:` from the Victron documents. HEX-mode has not been verified on the devices above yet; please report your results.
+
 Your device works but is not listed? Open an [issue](https://github.com/KinDR007/VictronMPPT-ESPHOME/issues) or a pull request to add it.

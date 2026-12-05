@@ -6,6 +6,9 @@
     <marker id="a-tx" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M0,0 L10,5 L0,10 z" fill="#2da44e"/>
     </marker>
+    <marker id="a-hex" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#0969da"/>
+    </marker>
     <marker id="a-pwr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M0,0 L10,5 L0,10 z" fill="#cf222e"/>
     </marker>
@@ -19,6 +22,8 @@
       .label{font-size:12px;fill:#57606a;font-weight:600;letter-spacing:.05em}
       .gnd{stroke:#24292f;stroke-width:2.5}
       .tx{stroke:#2da44e;stroke-width:2.5}
+      .hex{stroke:#0969da;stroke-width:2.5;stroke-dasharray:8 5}
+      .hexlabel{font-size:12px;fill:#0969da;font-weight:600}
       .pwr{stroke:#cf222e;stroke-width:2}
     </style>
   </defs>
@@ -33,23 +38,27 @@
   <text class="title" x="50" y="98">Charger</text>
   <text class="pin" x="225" y="99" text-anchor="end">GND</text>
   <text class="pin" x="225" y="134" text-anchor="end">TX</text>
-  <text class="pin muted" x="225" y="169" text-anchor="end">RX</text>
+  <text class="pin" x="225" y="169" text-anchor="end">RX</text>
   <text class="pin muted" x="225" y="204" text-anchor="end">5V</text>
   <circle class="dot" cx="250" cy="95" r="5"/>
   <circle class="dot" cx="250" cy="130" r="5"/>
-  <circle class="dot" cx="250" cy="165" r="5" opacity=".5"/>
+  <circle class="dot" cx="250" cy="165" r="5"/>
   <circle class="dot" cx="250" cy="200" r="5" opacity=".5"/>
 
   <rect class="box" x="470" y="50" width="240" height="170" rx="8"/>
-  <text class="title" x="590" y="130" text-anchor="middle">ESP32/</text>
-  <text class="title" x="590" y="150" text-anchor="middle">ESP8266</text>
+  <text class="title" x="630" y="130" text-anchor="middle">ESP32/</text>
+  <text class="title" x="630" y="150" text-anchor="middle">ESP8266</text>
   <circle class="dot" cx="470" cy="95" r="5"/>
   <circle class="dot" cx="470" cy="130" r="5"/>
+  <circle class="dot" cx="470" cy="165" r="5"/>
   <text class="pin" x="485" y="99">GND</text>
-  <text class="pin" x="485" y="134">D7</text>
+  <text class="pin" x="485" y="134">D7 (RX)</text>
+  <text class="pin" x="485" y="169">D8 (TX)</text>
 
   <line class="gnd" x1="262" y1="95" x2="458" y2="95" marker-start="url(#a-gnd)" marker-end="url(#a-gnd)"/>
   <line class="tx" x1="256" y1="130" x2="458" y2="130" marker-end="url(#a-tx)"/>
+  <line class="hex" x1="464" y1="165" x2="262" y2="165" marker-end="url(#a-hex)"/>
+  <text class="hexlabel" x="360" y="186" text-anchor="middle">HEX-mode only</text>
 
   <line class="gnd" x1="770" y1="165" x2="716" y2="165" marker-end="url(#a-gnd)"/>
   <line class="pwr" x1="770" y1="200" x2="716" y2="200" marker-end="url(#a-pwr)"/>

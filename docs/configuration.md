@@ -7,7 +7,7 @@ The VE.Direct port sends at **19200 baud**. The component checks this and requir
 ```yaml
 uart:
   id: uart_0
-  tx_pin: D8  # Not used / Not connected! The communication is read-only
+  tx_pin: D8  # Text-mode: not connected. HEX-mode: to VE.Direct RX
   rx_pin: D7
   baud_rate: 19200
   rx_buffer_size: 256

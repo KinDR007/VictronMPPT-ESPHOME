@@ -9,6 +9,7 @@ on:  # yamllint disable-line rule:truthy
       - "mkdocs.yml"
       - "requirements-docs.txt"
       - "scripts/generate_entities_doc.py"
+      - "scripts/generate_hex_presets_doc.py"
       - "*.yaml"
       - "tests/*.yaml"
       - "components/**"
@@ -19,6 +20,7 @@ on:  # yamllint disable-line rule:truthy
       - "mkdocs.yml"
       - "requirements-docs.txt"
       - "scripts/generate_entities_doc.py"
+      - "scripts/generate_hex_presets_doc.py"
       - "*.yaml"
       - "tests/*.yaml"
       - "components/**"
@@ -52,6 +54,9 @@ jobs:
 
       - name: Generate entity tables from the component source
         run: python scripts/generate_entities_doc.py
+
+      - name: Generate the HEX preset tables from the register catalogue
+        run: python scripts/generate_hex_presets_doc.py
 
       - name: Build
         run: zensical build --strict

@@ -18,7 +18,7 @@ external_components:
 
 uart:
   id: uart_0
-  tx_pin: D8  # Not used / Not connected! The communication is read-only
+  tx_pin: D8  # Text-mode: not connected. HEX-mode: to VE.Direct RX
   rx_pin: D7
   baud_rate: 19200
   rx_buffer_size: 256
@@ -39,6 +39,21 @@ sensor:
 ```
 
 The `uart_id` and `victron_id` are optional if you use a single UART / victron device. All entities are optional, see [Entities](entities.md) for the full list and [Configuration](configuration.md) for the hub options.
+
+## Reading registers and changing settings
+
+The minimal configuration only reads the values the device sends (Text-mode). To read further registers and change settings, connect the ESP TX to the VE.Direct RX and enable HEX-mode on the hub:
+
+```yaml
+victron:
+  id: victron0
+  uart_id: uart_0
+  protocol: hex
+  hex:
+    device_family: mppt  # mppt, bmv, inverter, orion or charger
+```
+
+See [HEX-mode](hex-mode.md#quick-start) for the next steps and the [HEX-mode example](examples/smartsolar-mppt-hex.md) for a complete configuration.
 
 !!! tip "Pin a version"
     `@main` always follows the latest development state. To keep a build reproducible, reference a tag or a commit instead, e.g. `github://KinDR007/VictronMPPT-ESPHOME@<commit>`.

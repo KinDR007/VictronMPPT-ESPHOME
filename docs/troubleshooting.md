@@ -28,6 +28,32 @@
 ??? question "HEX-mode: `No answer to HEX ping` in the log"
     The device does not answer requests. Check that the ESP TX is connected to the device RX (pin 2) and `tx_pin` is set, see [HEX-mode](hex-mode.md#wiring). Text-mode values still work without TX.
 
+??? question "HEX-mode: `Device does not answer HEX requests`"
+    The device answered at startup but then 3 requests in a row stayed without answer, e.g. after a restart of the device or a loose TX wire. The component retries the startup every 10 s and rejects writes meanwhile. Phoenix Inverters stop answering after 24 s without traffic: keep `hex.keepalive` at `20s` or less.
+
+??? question "HEX-mode: a register entity stays `unknown`"
+    - `Register 0x.... is not supported by the device, polling stopped`: the register does not exist on this product or firmware. Check the product family of the preset.
+    - `Register 0x....: N bytes do not match the configured type`: the `type` does not fit the register, check the Victron document.
+    - A value the device reports as "not available" (e.g. `0xFFFF` for a temperature without sensor) is published as unknown.
+    - With `update_interval: never` the entity is updated only by asynchronous messages and writes.
+
+??? question "HEX-mode: a setting jumps back after I change it"
+    The write was rejected; the log tells why:
+
+    - `Write to NVM register 0x.... rejected: last write N s ago, min_write_interval M s`: the same setting was changed again too soon. Wait or lower `hex.min_write_interval` (keep it in minutes, not seconds).
+    - `Set of register 0x.... failed: flags 0x04 parameter error`: the device rejected the value, e.g. outside its range. Narrow `min_value` / `max_value` of the number.
+    - `Write to register 0x.... rejected: device offline`: the device does not answer, see above.
+    - `Register 0x.... not read yet, bits cannot be changed`: a `switch` with `bitmask` needs one successful read first.
+
+??? question "HEX-mode: Phoenix Inverter forgets settings after a restart"
+    The Phoenix Inverter keeps changed settings only after an explicit save. Add a `button` with `preset: inverter/nvm_command` and `value: 1` and press it after changing settings, see [Device notes](hex-mode.md#device-notes).
+
+??? question "HEX-mode: `Register preset '...' differs between product families`"
+    The preset name exists in several families with different registers. Set `hex.device_family` on the hub or write the family in front of the name, e.g. `preset: bmv/tail_current`. See [HEX presets](hex-presets.md).
+
+??? question "HEX-mode: `Register 0x.... needs 'protocol: hex'`"
+    Register entities need `protocol: hex` on the hub they reference with `victron_id`.
+
 ??? question "HEX-mode: Text-mode values become irregular"
     Some older devices pause Text-mode while they receive requests. Increase `hex.update_interval`, set `hex.keepalive: 0s` or read the values through register entities, see [HEX-mode](hex-mode.md#hub).
 

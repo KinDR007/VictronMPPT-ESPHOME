@@ -60,7 +60,7 @@ time:
 
 uart:
   id: uart_bus
-  tx_pin: D8  # Not connected! The communication is read-only
+  tx_pin: D8  # Text-mode: not connected. HEX-mode: to VE.Direct RX
   rx_pin: D7  # Connect this GPIO and GND to the MPPT charger
   baud_rate: 19200
   stop_bits: 1

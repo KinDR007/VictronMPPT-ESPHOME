@@ -18,6 +18,40 @@ Source: [`smartshunt-esp8266-example.yaml`](https://github.com/KinDR007/VictronM
 --8<-- "smartshunt-esp8266-example.yaml"
 ```
 
+## HEX-mode
+
+With [HEX-mode](../hex-mode.md) the ESP also reads values the SmartShunt / BMV does not send in Text-mode and changes its settings. Connect the ESP TX to the VE.Direct RX and add to the example:
+
+```yaml
+victron:
+  id: victron0
+  uart_id: uart_0
+  protocol: hex
+  hex:
+    device_family: bmv
+
+sensor:
+  - platform: victron
+    victron_id: victron0
+    preset: seconds_since_full_charge
+    name: "Time since full charge"
+
+number:
+  - platform: victron
+    victron_id: victron0
+    preset: battery_capacity
+    name: "Battery capacity"
+    max_value: 400  # Ah, narrow to your battery bank
+
+select:
+  - platform: victron
+    victron_id: victron0
+    preset: relay_mode
+    name: "Relay mode"
+```
+
+All BMV / SmartShunt presets: [HEX presets](../hex-presets.md#bmv).
+
 ## Run it
 
 ```bash

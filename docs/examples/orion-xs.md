@@ -26,6 +26,48 @@ Source: [`orion-xs-esp32-example.yaml`](https://github.com/KinDR007/VictronMPPT-
     ```
 
 
+## HEX-mode
+
+With [HEX-mode](../hex-mode.md) the ESP reads further values of the Orion XS and changes its settings. Connect the ESP TX to the VE.Direct RX and add to the example:
+
+```yaml
+victron:
+  id: victron0
+  uart_id: uart_0
+  protocol: hex
+  hex:
+    device_family: orion
+
+sensor:
+  - platform: victron
+    victron_id: victron0
+    preset: input_voltage
+    name: "Input voltage"
+
+text_sensor:
+  - platform: victron
+    victron_id: victron0
+    preset: device_state
+    name: "Charger state"
+
+select:
+  - platform: victron
+    victron_id: victron0
+    preset: device_mode
+    name: "Orion mode"
+
+number:
+  - platform: victron
+    victron_id: victron0
+    preset: battery_maximum_current
+    name: "Max charge current"
+    min_value: 0  # the Victron document gives no range
+    max_value: 50
+    step: 1
+```
+
+All Orion XS presets: [HEX presets](../hex-presets.md#orion).
+
 ## Run it
 
 ```bash

@@ -9,6 +9,8 @@ The VE.Direct port is a 4-pin JST-PH 2.0 mm jack carrying a TTL-level UART. In T
 
     Please measure the voltage between TX and GND. In case of a logic level of 5V you should add a voltage divider or logic level converter between the ESP and the Victron device.
 
+    HEX-mode talks in both directions: for a 5V device use a bidirectional logic level converter.
+
 !!! danger "Do not power the ESP from the VE.Direct port"
     According to the [VE.direct FAQ](https://www.victronenergy.com/live/vedirect_protocol:faq), the 5V/3.3 pin has a strict current limitation, allowing only 10mA on average with occasional 20mA bursts lasting up to 5 milliseconds. ESP devices draw several hundred milliamperes during startup and an additional 100-150mA when transmitting, which would overload and permanently damage the Victron device's power circuit. Power the ESP from its own supply.
 
@@ -22,14 +24,14 @@ The VE.Direct port is a 4-pin JST-PH 2.0 mm jack carrying a TTL-level UART. In T
     | VE.Direct pin | Purpose | ESP8266 pin |
     | :-: | :-- | :-- |
     | **1** | **GND** | **GND** |
-    | 2 | RX | not connected |
+    | 2 | RX | Text-mode: not connected. HEX-mode: **D8** (TX) |
     | **3** | **TX** | **D7** (RX) |
     | 4 | 5V | not connected |
 
     ```yaml
     uart:
       id: uart_0
-      tx_pin: D8  # Not used / Not connected! The communication is read-only
+      tx_pin: D8  # Text-mode: not connected. HEX-mode: to VE.Direct RX
       rx_pin: D7
       baud_rate: 19200
       rx_buffer_size: 256
@@ -40,14 +42,14 @@ The VE.Direct port is a 4-pin JST-PH 2.0 mm jack carrying a TTL-level UART. In T
     | VE.Direct pin | Purpose | ESP32 pin |
     | :-: | :-- | :-- |
     | **1** | **GND** | **GND** |
-    | 2 | RX | not connected |
+    | 2 | RX | Text-mode: not connected. HEX-mode: **GPIO17** (TX) |
     | **3** | **TX** | **GPIO16** (RX) |
     | 4 | 5V | not connected |
 
     ```yaml
     uart:
       id: uart_0
-      tx_pin: GPIO17  # Not used / Not connected! The communication is read-only
+      tx_pin: GPIO17  # Text-mode: not connected. HEX-mode: to VE.Direct RX
       rx_pin: GPIO16
       baud_rate: 19200
       rx_buffer_size: 256
@@ -70,7 +72,7 @@ Use an `ADUM1201` for galvanic isolation between the ESP and the Victron device,
 | **4** | **5V** or **3V3** (yellow) | VDD2 | VDD1 | 3V3 or 5V | 3V3 or 5V | 3V3 or 5V |
 
 !!! important "Do not leave VIB floating"
-    If the VE.Direct RX line is connected to VOB on the ADUM1201, the corresponding VIB needs to be connected to a valid signal, i.e. VDD1 or GND1. Depending on the RX pin configuration of the device, this might enable/disable the device. Check the device documentation for details. If unsure, leave the RX line unconnected, but still tie the VIB pin of the ADUM to VDD1 or GND1.
+    If the VE.Direct RX line is connected to VOB on the ADUM1201, the corresponding VIB needs to be connected to a valid signal, i.e. VDD1 or GND1. Depending on the RX pin configuration of the device, this might enable/disable the device. Check the device documentation for details. If unsure and you use Text-mode only, leave the RX line unconnected (HEX-mode needs it), but still tie the VIB pin of the ADUM to VDD1 or GND1.
 
 ## Next step
 

@@ -89,6 +89,7 @@ nav:
   - Reference:
       - Configuration: configuration.md
       - HEX-mode (settings): hex-mode.md
+      - HEX presets: hex-presets.md
       - Entities: entities.md
       - Supported devices: devices.md
   - Examples:
