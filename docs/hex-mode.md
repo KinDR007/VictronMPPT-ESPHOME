@@ -76,7 +76,7 @@ Stay with Text-mode if you only want the live values. Switch to HEX-mode when yo
         max_value: 15
     ```
 
-The complete configuration is the [HEX-mode example](examples/smartsolar-mppt-hex.md).
+The complete configuration is the [HEX-mode example](examples/smartsolar-mppt-hex.md). Several devices on one ESP (e.g. MPPT and BMV): see [Multiple devices](examples/multiple-devices.md#hex-mode-mppt-and-bmv-on-one-esp).
 
 ## Wiring
 

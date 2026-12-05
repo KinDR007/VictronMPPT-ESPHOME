@@ -64,6 +64,8 @@ The VE.Direct port is a 4-pin JST-PH 2.0 mm jack carrying a TTL-level UART. In T
 
 Use an `ADUM1201` for galvanic isolation between the ESP and the Victron device, or make an insulated VE.Direct cable.
 
+With several Victron devices on one ESP, isolate every VE.Direct port with its own ADUM1201. Their GND lines are often on different potentials (e.g. a battery monitor on the battery side of its shunt, a charger on the system side); joined through the ESP they bypass the shunt.
+
 | VE.Direct pin | Purpose (wire color) | ADUM1201 side 2 | ADUM1201 side 1 | ESP8266 pin | ESP32 pin | USB TTL cable |
 | :-: | :-- | :-: | :-: | :-- | :-- | :-- |
 | **1** | **GND** (black) | GND2 | GND1 | GND | GND | GND |
