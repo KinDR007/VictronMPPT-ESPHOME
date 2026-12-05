@@ -78,4 +78,4 @@ Every block sent by the victron device ends with a checksum. By default (`valida
 
 ## Multiple devices
 
-The hub supports multiple instances. Give each one its own UART bus and ID, and reference it with `victron_id`. See the [multiple devices example](examples/multiple-devices.md).
+The hub supports multiple instances. Give each one its own UART bus and ID, and reference it with `victron_id`. See the [multiple devices example](examples/multiple-devices.md), also for [HEX-mode with an MPPT and a BMV](examples/multiple-devices.md#hex-mode-mppt-and-bmv-on-one-esp).
