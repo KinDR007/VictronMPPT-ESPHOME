@@ -117,6 +117,7 @@ SENSOR_DEFS = {
         "icon": ICON_FLASH,
         "accuracy_decimals": 3,
         "device_class": DEVICE_CLASS_VOLTAGE,
+        "state_class": STATE_CLASS_MEASUREMENT,
     },
     CONF_MAX_POWER_YESTERDAY: {
         "unit_of_measurement": UNIT_WATT,
@@ -156,78 +157,91 @@ SENSOR_DEFS = {
         "icon": ICON_FLASH,
         "accuracy_decimals": 3,
         "device_class": DEVICE_CLASS_VOLTAGE,
+        "state_class": STATE_CLASS_MEASUREMENT,
     },
     CONF_PANEL_POWER: {
         "unit_of_measurement": UNIT_WATT,
         "icon": ICON_POWER,
         "accuracy_decimals": 0,
         "device_class": DEVICE_CLASS_POWER,
+        "state_class": STATE_CLASS_MEASUREMENT,
     },
     CONF_BATTERY_VOLTAGE_2: {
         "unit_of_measurement": UNIT_VOLT,
         "icon": ICON_FLASH,
         "accuracy_decimals": 3,
         "device_class": DEVICE_CLASS_VOLTAGE,
+        "state_class": STATE_CLASS_MEASUREMENT,
     },
     CONF_BATTERY_VOLTAGE_3: {
         "unit_of_measurement": UNIT_VOLT,
         "icon": ICON_FLASH,
         "accuracy_decimals": 3,
         "device_class": DEVICE_CLASS_VOLTAGE,
+        "state_class": STATE_CLASS_MEASUREMENT,
     },
     CONF_AUXILIARY_BATTERY_VOLTAGE: {
         "unit_of_measurement": UNIT_VOLT,
         "icon": ICON_FLASH,
         "accuracy_decimals": 3,
         "device_class": DEVICE_CLASS_VOLTAGE,
+        "state_class": STATE_CLASS_MEASUREMENT,
     },
     CONF_MIDPOINT_VOLTAGE_OF_THE_BATTERY_BANK: {
         "unit_of_measurement": UNIT_VOLT,
         "icon": ICON_FLASH,
         "accuracy_decimals": 3,
         "device_class": DEVICE_CLASS_VOLTAGE,
+        "state_class": STATE_CLASS_MEASUREMENT,
     },
     CONF_MIDPOINT_DEVIATION_OF_THE_BATTERY_BANK: {
         "unit_of_measurement": UNIT_PERCENT,
         "icon": ICON_PERCENT,
         "accuracy_decimals": 0,
         "device_class": DEVICE_CLASS_EMPTY,
+        "state_class": STATE_CLASS_MEASUREMENT,
     },
     CONF_BATTERY_CURRENT: {
         "unit_of_measurement": UNIT_AMPERE,
         "icon": ICON_CURRENT_AC,
         "accuracy_decimals": 3,
         "device_class": DEVICE_CLASS_CURRENT,
+        "state_class": STATE_CLASS_MEASUREMENT,
     },
     CONF_BATTERY_CURRENT_2: {
         "unit_of_measurement": UNIT_AMPERE,
         "icon": ICON_CURRENT_AC,
         "accuracy_decimals": 3,
         "device_class": DEVICE_CLASS_CURRENT,
+        "state_class": STATE_CLASS_MEASUREMENT,
     },
     CONF_BATTERY_CURRENT_3: {
         "unit_of_measurement": UNIT_AMPERE,
         "icon": ICON_CURRENT_AC,
         "accuracy_decimals": 3,
         "device_class": DEVICE_CLASS_CURRENT,
+        "state_class": STATE_CLASS_MEASUREMENT,
     },
     CONF_AC_OUT_VOLTAGE: {
         "unit_of_measurement": UNIT_VOLT,
         "icon": ICON_FLASH,
         "accuracy_decimals": 3,
         "device_class": DEVICE_CLASS_VOLTAGE,
+        "state_class": STATE_CLASS_MEASUREMENT,
     },
     CONF_AC_OUT_CURRENT: {
         "unit_of_measurement": UNIT_AMPERE,
         "icon": ICON_CURRENT_AC,
         "accuracy_decimals": 3,
         "device_class": DEVICE_CLASS_CURRENT,
+        "state_class": STATE_CLASS_MEASUREMENT,
     },
     CONF_AC_OUT_APPARENT_POWER: {
         "unit_of_measurement": UNIT_WATT,
         "icon": ICON_POWER,
         "accuracy_decimals": 0,
         "device_class": DEVICE_CLASS_POWER,
+        "state_class": STATE_CLASS_MEASUREMENT,
     },
     CONF_DAY_NUMBER: {
         "unit_of_measurement": UNIT_EMPTY,
@@ -270,6 +284,7 @@ SENSOR_DEFS = {
         "icon": ICON_CURRENT_AC,
         "accuracy_decimals": 3,
         "device_class": DEVICE_CLASS_CURRENT,
+        "state_class": STATE_CLASS_MEASUREMENT,
     },
     CONF_BATTERY_TEMPERATURE: {
         "unit_of_measurement": UNIT_CELSIUS,
@@ -283,6 +298,7 @@ SENSOR_DEFS = {
         "icon": ICON_POWER,
         "accuracy_decimals": 0,
         "device_class": DEVICE_CLASS_POWER,
+        "state_class": STATE_CLASS_MEASUREMENT,
     },
     CONF_CONSUMED_AMP_HOURS: {
         "unit_of_measurement": UNIT_AMPERE_HOUR,
@@ -296,6 +312,7 @@ SENSOR_DEFS = {
         "icon": ICON_PERCENT,
         "accuracy_decimals": 0,
         "device_class": DEVICE_CLASS_EMPTY,
+        "state_class": STATE_CLASS_MEASUREMENT,
     },
     CONF_TIME_TO_GO: {
         "unit_of_measurement": UNIT_MINUTE,
@@ -432,18 +449,21 @@ SENSOR_DEFS = {
         "icon": ICON_FLASH,
         "accuracy_decimals": 2,
         "device_class": DEVICE_CLASS_VOLTAGE,
+        "state_class": STATE_CLASS_MEASUREMENT,
     },
     CONF_DC_INPUT_CURRENT: {
         "unit_of_measurement": UNIT_AMPERE,
         "icon": ICON_CURRENT_AC,
         "accuracy_decimals": 1,
         "device_class": DEVICE_CLASS_CURRENT,
+        "state_class": STATE_CLASS_MEASUREMENT,
     },
     CONF_DC_INPUT_POWER: {
         "unit_of_measurement": UNIT_WATT,
         "icon": ICON_POWER,
         "accuracy_decimals": 0,
         "device_class": DEVICE_CLASS_POWER,
+        "state_class": STATE_CLASS_MEASUREMENT,
     },
 }
 
@@ -487,5 +507,6 @@ def to_code(config):
             conf = config[key]
             sens = yield sensor.new_sensor(conf)
             cg.add(getattr(hub, f"set_{key}_sensor")(sens))
+            cg.add(hub.add_timeout_sensor(sens))
     if count > 0:
         cg.add(hub.reserve_staged_numerics(count))

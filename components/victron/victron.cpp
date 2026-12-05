@@ -58,8 +58,10 @@ void VictronComponent::dump_config() {  // NOLINT(google-readability-function-si
   ESP_LOGCONFIG(TAG,
                 "Victron:\n"
                 "  Throttle: %" PRIu32 " ms (effective: %" PRIu32 " ms per block type)\n"
-                "  Validate checksum: %s",
-                this->throttle_, std::max<uint32_t>(periods, 1) * BLOCK_PERIOD_MS, YESNO(this->validate_checksum_));
+                "  Validate checksum: %s\n"
+                "  Data timeout: %" PRIu32 " ms",
+                this->throttle_, std::max<uint32_t>(periods, 1) * BLOCK_PERIOD_MS, YESNO(this->validate_checksum_),
+                this->data_timeout_);
   if (this->hex_mode_) {
     ESP_LOGCONFIG(TAG,
                   "  Protocol: HEX\n"
@@ -188,6 +190,14 @@ void VictronComponent::clear_staged_() {
 
 void VictronComponent::loop() {
   const uint32_t now = this->get_millis();
+  if (this->data_timeout_ > 0 && this->received_block_ && !this->data_timed_out_ &&
+      now - this->last_valid_block_ >= this->data_timeout_) {
+    // The device stopped sending (switched off, cable removed): do not keep the last values
+    ESP_LOGW(TAG, "No valid block for %" PRIu32 " s, sensors set to unknown", this->data_timeout_ / 1000);
+    this->data_timed_out_ = true;
+    for (auto *sensor : this->timeout_sensors_)
+      sensor->publish_state(NAN);
+  }
   if ((state_ > 0 || hex_length_ > 0) && (now - last_rx_ >= 200)) {
     // No data in the middle of a block: discard the incomplete block
     ESP_LOGW(TAG, "Discarding incomplete block: no data received for 200 ms");
@@ -264,6 +274,12 @@ void VictronComponent::loop() {
         this->publish_block_ = false;
         // The checksum is used as end of block indicator.
         // The modulo-256 sum of all bytes in the block should be 0.
+        if (!this->validate_checksum_ || checksum_ == 0) {
+          // Throttled blocks count as well: the device is still sending
+          this->last_valid_block_ = now;
+          this->received_block_ = true;
+          this->data_timed_out_ = false;
+        }
         if (this->validate_checksum_) {
           if (checksum_ != 0) {
             ESP_LOGW(TAG, "Dropping block due to checksum mismatch (calculated %u)", checksum_);
@@ -594,37 +610,31 @@ static const char *error_code_text(int value) {
   }
 }
 
-static const char *warning_code_text(int value) {
-  switch (value) {
-    case 0:
-      return "No warning";
-    case 1:
-      return "Low Voltage";
-    case 2:
-      return "High Voltage";
-    case 4:
-      return "Low SOC";
-    case 8:
-      return "Low Starter Voltage";
-    case 16:
-      return "High Starter Voltage";
-    case 32:
-      return "Low Temperature";
-    case 64:
-      return "High Temperature";
-    case 128:
-      return "Mid Voltage";
-    case 256:
-      return "Overload";
-    case 512:
-      return "DC-ripple";
-    case 1024:
-      return "Low V AC out";
-    case 2048:
-      return "High V AC out";
-    default:
-      return "Multiple warnings";
+// AR (alarm reason) and WARN (warning reason) are bit masks with the same bit
+// definition (VE.Direct Text protocol); several reasons can be active at once.
+static std::string reason_text(uint32_t mask, const char *none) {
+  static const char *const REASONS[] = {
+      "Low Voltage",      "High Voltage", "Low SOC",  "Low Starter Voltage", "High Starter Voltage", "Low Temperature",
+      "High Temperature", "Mid Voltage",  "Overload", "DC-ripple",           "Low V AC out",         "High V AC out",
+      "Short Circuit",    "BMS Lockout",
+  };
+  if (mask == 0)
+    return none;
+  std::string text;
+  for (size_t bit = 0; bit < sizeof(REASONS) / sizeof(REASONS[0]); bit++) {
+    if ((mask & (1UL << bit)) == 0)
+      continue;
+    if (!text.empty())
+      text += ", ";
+    text += REASONS[bit];
   }
+  const uint32_t unknown = mask & ~((1UL << (sizeof(REASONS) / sizeof(REASONS[0]))) - 1);
+  if (unknown != 0) {
+    char buf[24];
+    snprintf(buf, sizeof(buf), "%sUnknown 0x%" PRIX32, text.empty() ? "" : ", ", unknown);
+    text += buf;
+  }
+  return text;
 }
 
 static const char *tracking_mode_text(int value) {
@@ -1193,7 +1203,7 @@ void VictronComponent::handle_value_() {
   }
 
   if (label_ == "AR") {
-    this->publish_state_(alarm_reason_text_sensor_, error_code_text(strtol(value_.c_str(), nullptr, 10)));
+    this->publish_state_(alarm_reason_text_sensor_, reason_text(strtoul(value_.c_str(), nullptr, 10), "No alarm"));
     return;
   }
 
@@ -1442,7 +1452,7 @@ void VictronComponent::handle_value_() {
   if (label_ == "WARN") {
     value = strtol(value_.c_str(), nullptr, 10);
     this->publish_state_(warning_code_sensor_, value);
-    this->publish_state_(warning_text_sensor_, warning_code_text(value));
+    this->publish_state_(warning_text_sensor_, reason_text(value, "No warning"));
     return;
   }
 

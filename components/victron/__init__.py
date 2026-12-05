@@ -9,6 +9,7 @@ from esphome.const import (
     CONF_KEEPALIVE,
     CONF_PROTOCOL,
     CONF_THROTTLE,
+    CONF_TIMEOUT,
     CONF_TRIGGER_ID,
     CONF_TYPE,
     CONF_UPDATE_INTERVAL,
@@ -97,6 +98,10 @@ CONFIG_SCHEMA = cv.All(
                 CONF_THROTTLE, default="1s"
             ): cv.positive_time_period_milliseconds,
             cv.Optional(CONF_VALIDATE_CHECKSUM, default=True): cv.boolean,
+            # Text-mode sensors become unknown without data; 0s disables
+            cv.Optional(
+                CONF_TIMEOUT, default="120s"
+            ): cv.positive_time_period_milliseconds,
             cv.Optional(CONF_PROTOCOL, default=PROTOCOL_TEXT): cv.one_of(
                 PROTOCOL_TEXT, PROTOCOL_HEX, lower=True
             ),
@@ -119,6 +124,7 @@ def to_code(config):
 
     cg.add(var.set_throttle(config[CONF_THROTTLE]))
     cg.add(var.set_validate_checksum(config[CONF_VALIDATE_CHECKSUM]))
+    cg.add(var.set_data_timeout(config[CONF_TIMEOUT]))
 
     if config[CONF_PROTOCOL] == PROTOCOL_HEX:
         hex_config = config[CONF_HEX]
