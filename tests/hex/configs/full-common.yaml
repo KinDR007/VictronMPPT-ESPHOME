@@ -1,0 +1,88 @@
+# Every HEX feature of the component, shared by the full-*.yaml compile tests
+external_components:
+  - source:
+      type: local
+      path: ../../../components
+
+logger:
+
+api:
+  actions:
+    - action: set_max_current
+      variables:
+        deciamps: int
+      then:
+        - victron.set_register:
+            id: victron0
+            preset: battery_maximum_current
+            value: !lambda return deciamps;
+    - action: read_model
+      then:
+        - victron.get_register:
+            id: victron0
+            preset: model_name
+
+uart:
+  id: uart_0
+  tx_pin: ${tx_pin}
+  rx_pin: ${rx_pin}
+  baud_rate: 19200
+
+victron:
+  uart_id: uart_0
+  id: victron0
+  protocol: hex
+  hex:
+    device_family: mppt
+  on_hex_frame:
+    - logger.log:
+        format: "frame %s"
+        args: [frame.c_str()]
+  on_async:
+    - lambda: |-
+        ESP_LOGD("test", "async 0x%04X, %u bytes", register_id, (unsigned) value.size());
+
+sensor:
+  - platform: victron
+    battery_voltage:
+      name: "Battery voltage"
+  - platform: victron
+    preset: charger_internal_temperature
+    name: "Charger temperature"
+
+text_sensor:
+  - platform: victron
+    preset: device_state
+    name: "Device state"
+  - platform: victron
+    preset: model_name
+    name: "Model"
+
+binary_sensor:
+  - platform: victron
+    preset: device_off_reason
+    bitmask: 0x01
+    name: "No input power"
+
+number:
+  - platform: victron
+    preset: battery_maximum_current
+    name: "Max charge current"
+
+select:
+  - platform: victron
+    preset: device_mode
+    name: "Charger mode"
+
+switch:
+  - platform: victron
+    preset: remote_control_used
+    bitmask: 0x02
+    name: "Remote on/off"
+
+button:
+  - platform: victron
+    register: 0x0200
+    type: un8
+    value: 1
+    name: "Charger on"

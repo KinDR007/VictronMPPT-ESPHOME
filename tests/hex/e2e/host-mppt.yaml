@@ -1,0 +1,107 @@
+# End-to-end test: the component built for the host platform talks to the
+# Python simulator over a pseudo terminal. Run with tools/hex-dev.sh e2e.
+substitutions:
+  port: /dev/null
+
+esphome:
+  name: hex-e2e-mppt
+  on_boot:
+    priority: -100
+    then:
+      - delay: 6s
+      - number.set:
+          id: max_current
+          value: 10
+      - delay: 1s
+      - select.set:
+          id: charger_mode
+          option: "Off"
+      - delay: 1s
+      # Rejected by the device: read-only register
+      - victron.set_register:
+          id: victron0
+          register: 0xEDDB
+          type: sn16
+          value: 100
+          nvm: false
+      - delay: 1s
+      # Within min_write_interval of the first write: rejected by the component
+      - number.set:
+          id: max_current
+          value: 12
+
+host:
+
+logger:
+  level: VERBOSE
+  logs:
+    scheduler: INFO
+    component: INFO
+
+external_components:
+  - source:
+      type: local
+      path: ../../../components
+
+uart:
+  id: uart_0
+  port: ${port}
+  baud_rate: 19200
+
+victron:
+  uart_id: uart_0
+  id: victron0
+  protocol: hex
+  hex:
+    device_family: mppt
+    update_interval: 2s
+    min_write_interval: 60s
+
+sensor:
+  - platform: victron
+    victron_id: victron0
+    battery_voltage:
+      name: "Battery voltage"
+  - platform: victron
+    victron_id: victron0
+    preset: charger_internal_temperature
+    name: "Charger temperature"
+
+text_sensor:
+  - platform: victron
+    victron_id: victron0
+    firmware_version:
+      name: "Firmware"
+    device_type:
+      name: "Device type"
+  - platform: victron
+    victron_id: victron0
+    preset: device_state
+    name: "Device state"
+  - platform: victron
+    victron_id: victron0
+    preset: model_name
+    name: "Model name"
+    update_interval: never
+
+number:
+  - platform: victron
+    victron_id: victron0
+    id: max_current
+    preset: battery_maximum_current
+    name: "Max charge current"
+    max_value: 15
+
+select:
+  - platform: victron
+    victron_id: victron0
+    id: charger_mode
+    preset: device_mode
+    name: "Charger mode"
+
+binary_sensor:
+  - platform: victron
+    victron_id: victron0
+    preset: device_off_reason
+    bitmask: 0x00000001
+    name: "No input power"

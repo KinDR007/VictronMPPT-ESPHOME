@@ -1,0 +1,22 @@
+# expect: is read-only
+esphome:
+  name: hex-config-test
+esp8266:
+  board: d1_mini
+external_components:
+  - source:
+      type: local
+      path: ../../../components
+uart:
+  id: uart_0
+  tx_pin: GPIO4
+  rx_pin: GPIO5
+  baud_rate: 19200
+victron:
+  uart_id: uart_0
+  id: victron0
+  protocol: hex
+number:
+  - platform: victron
+    preset: mppt/panel_voltage
+    name: n

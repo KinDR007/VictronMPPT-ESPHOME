@@ -1,0 +1,791 @@
+# Derived from the Victron BlueSolar HEX protocol document (see source)
+device: smartsolar-mppt-75-15
+name: SmartSolar MPPT 75|15
+product_id: 0xA053
+firmware: 0x0156
+source: BlueSolar-HEX-protocol.pdf Rev 18
+family: mppt
+
+# text.mode always: since fw 1.53 text blocks are never suspended by HEX requests.
+# The document (async items, fw 1.53) says text is sent every 2 s; period_ms 1000 matches the
+# repo fakes (tests/fake-smartsolar-mppt.yaml sends every 3 s).
+# Text block = frame of tests/fake-smartsolar-mppt.yaml without the Checksum field.
+text:
+  mode: always
+  suspend_ms: 0
+  period_ms: 1000
+  blocks:
+    - - [PID, "0xA053"]
+      - [FW, "156"]
+      - [SER#, "HQ1942K7LJ8"]
+      - [V, "12450"]
+      - [I, "0"]
+      - [VPV, "10"]
+      - [PPV, "0"]
+      - [CS, "0"]
+      - [MPPT, "0"]
+      - [OR, "0x00000001"]
+      - [ERR, "0"]
+      - [LOAD, "ON"]
+      - [IL, "0"]
+      - [H19, "3"]
+      - [H20, "0"]
+      - [H21, "24"]
+      - [H22, "1"]
+      - [H23, "15"]
+      - [HSDS, "3"]
+
+hex:
+  async_ms: 0
+  # Not included: MPPT RS only registers, the pluggable display registers (display not stated for
+  # this model), 0xEDFF/0xEDFC (removed before fw 1.56), 0x0205 (fw 1.29..1.43 only), 0x2014
+  # (deprecated), 0xEDBD panel current (not on 10/15/20A), relay registers (no relay in the text
+  # block), 0x0004 restore default and 0x1030 clear history (data type not given in the source),
+  # 0x1052..0x106E and 0x10A0.. history (same 34 byte day layout, only day 0 and 1 modelled).
+  # Values the source does not define (defaults of settings, capabilities, versions) are plausible
+  # placeholders derived from the text block and the product table, not captured from a device.
+  # Async: the source names 0x104F/0x1050 (fw 1.16+), 0xEDD5, 0x2030, 0x2002, 0x2003 (fw 1.26+).
+  registers:
+    # Product information registers
+    - id: 0x0100
+      name: product_id
+      type: un32
+      access: r
+      value: 0xFFA05300
+      doc: "Product Id"
+    - id: 0x0104
+      name: group_id
+      type: un8
+      access: r
+      value: 0
+      doc: "Group Id"
+    - id: 0x010A
+      name: serial_number
+      type: string
+      access: r
+      value: "HQ1942K7LJ8"
+      doc: "Serial number"
+    - id: 0x010B
+      name: model_name
+      type: string
+      access: r
+      value: "SmartSolar MPPT 75|15"
+      doc: "Model name"
+    - id: 0x0140
+      name: capabilities
+      type: un32
+      access: r
+      value: 0x0205DF15
+      doc: "Capabilities"
+    # Generic device control registers
+    - id: 0x0200
+      name: device_mode
+      type: un8
+      access: rw
+      value: 1
+      doc: "Device mode"
+      options:
+        1: "On"
+        4: "Off"
+    - id: 0x0201
+      name: device_state
+      type: un8
+      access: r
+      value: 0
+      doc: "Device state"
+      options:
+        0: "Not charging"
+        2: "Fault"
+        3: "Bulk"
+        4: "Absorption"
+        5: "Float"
+        6: "Storage"
+        7: "Manual equalise"
+        245: "Wake-up"
+        247: "Auto equalise"
+        250: "Blocked"
+        252: "External control"
+        255: "Unavailable"
+    - id: 0x0202
+      name: remote_control_used
+      type: un32
+      access: rw
+      value: 2
+      doc: "Remote control used"
+    - id: 0x0207
+      name: device_off_reason
+      type: un32
+      access: r
+      value: 1
+      doc: "Device off reason"
+    # Battery settings registers
+    - id: 0xEDFE
+      name: adaptive_mode
+      type: un8
+      access: rw
+      nvm: true
+      min: 0
+      max: 1
+      value: 1
+      doc: "Adaptive mode (0=off, 1=on)"
+    - id: 0xEDFD
+      name: automatic_equalisation_mode
+      type: un8
+      access: rw
+      nvm: true
+      min: 0
+      max: 250
+      value: 0
+      doc: "Automatic equalisation mode (0=off, 1..250 days)"
+    - id: 0xEDFB
+      name: battery_absorption_time_limit
+      type: un16
+      scale: 0.01
+      unit: h
+      access: rw
+      nvm: true
+      value: 800
+      doc: "Battery absorption time limit"
+    - id: 0xEDF7
+      name: battery_absorption_voltage
+      type: un16
+      scale: 0.01
+      unit: V
+      access: rw
+      nvm: true
+      value: 1430
+      doc: "Battery absorption voltage"
+    - id: 0xEDF6
+      name: battery_float_voltage
+      type: un16
+      scale: 0.01
+      unit: V
+      access: rw
+      nvm: true
+      value: 1380
+      doc: "Battery float voltage"
+    - id: 0xEDF4
+      name: battery_equalisation_voltage
+      type: un16
+      scale: 0.01
+      unit: V
+      access: rw
+      nvm: true
+      value: 1550
+      doc: "Battery equalisation voltage"
+    - id: 0xEDF2
+      name: battery_temperature_compensation
+      type: sn16
+      scale: 0.01
+      unit: mV/K
+      access: rw
+      nvm: true
+      value: -1600
+      doc: "Battery temp. compensation"
+    - id: 0xEDF1
+      name: battery_type
+      type: un8
+      access: rw
+      nvm: true
+      value: 1
+      doc: "Battery type (0xFF = user)"
+    - id: 0xEDF0
+      name: battery_maximum_current
+      type: un16
+      scale: 0.1
+      unit: A
+      access: rw
+      nvm: true
+      value: 150
+      doc: "Battery maximum current"
+    - id: 0xEDEF
+      name: battery_voltage
+      type: un8
+      unit: V
+      access: rw
+      nvm: true
+      value: 12
+      doc: "Battery voltage"
+    - id: 0xEDEC
+      name: battery_temperature
+      type: un16
+      unit: K
+      scale: 0.01
+      access: r
+      value: 65535
+      doc: "Battery temperature (K, 0xFFFF=N/A)"
+    - id: 0xEDEA
+      name: battery_voltage_setting
+      type: un8
+      unit: V
+      access: rw
+      nvm: true
+      value: 0
+      doc: "Battery voltage setting"
+    - id: 0xEDE8
+      name: bms_present
+      type: un8
+      access: rw
+      nvm: true
+      min: 0
+      max: 1
+      value: 0
+      doc: "BMS present (0=no, 1=yes)"
+    - id: 0xEDE7
+      name: tail_current
+      type: un16
+      unit: A
+      scale: 0.1
+      access: rw
+      nvm: true
+      value: 0
+      doc: "Tail current"
+    - id: 0xEDE6
+      name: low_temperature_charge_current
+      type: un16
+      unit: A
+      scale: 0.1
+      access: rw
+      nvm: true
+      value: 65535
+      doc: "Low temperature charge current (A, 0xFFFF=use max)"
+    - id: 0xEDE5
+      name: auto_equalise_stop_on_voltage
+      type: un8
+      access: rw
+      nvm: true
+      min: 0
+      max: 1
+      value: 0
+      doc: "Auto equalise stop on voltage (0=no, 1=yes)"
+    - id: 0xEDE4
+      name: equalisation_current_level
+      type: un8
+      unit: "%"
+      access: rw
+      nvm: true
+      value: 8
+      doc: "Equalisation current level"
+    - id: 0xEDE3
+      name: equalisation_duration
+      type: un16
+      scale: 0.01
+      unit: h
+      access: rw
+      nvm: true
+      value: 100
+      doc: "Equalisation duration"
+    - id: 0xED2E
+      name: rebulk_voltage_offset
+      type: un16
+      scale: 0.01
+      unit: V
+      access: rw
+      nvm: true
+      value: 80
+      doc: "Re-bulk voltage offset"
+    - id: 0xEDE0
+      name: battery_low_temperature_level
+      type: sn16
+      scale: 0.01
+      unit: degC
+      access: rw
+      nvm: true
+      value: 500
+      doc: "Battery low temperature level"
+    - id: 0xEDCA
+      name: voltage_compensation
+      type: un16
+      scale: 0.01
+      unit: V
+      access: rw
+      nvm: true
+      value: 0
+      doc: "Voltage compensation"
+    # Charger data registers
+    - id: 0xEDDF
+      name: charger_maximum_current
+      type: un16
+      scale: 0.1
+      unit: A
+      access: r
+      value: 150
+      doc: "Charger maximum current"
+    - id: 0xEDDD
+      name: system_yield
+      type: un32
+      scale: 0.01
+      unit: kWh
+      access: r
+      value: 3
+      doc: "System yield"
+    - id: 0xEDDC
+      name: user_yield
+      type: un32
+      scale: 0.01
+      unit: kWh
+      access: r
+      value: 3
+      doc: "User yield (resettable)"
+    - id: 0xEDDB
+      name: charger_internal_temperature
+      type: sn16
+      scale: 0.01
+      unit: degC
+      access: r
+      value: 2500
+      doc: "Charger internal temperature"
+    - id: 0xEDDA
+      name: charger_error_code
+      type: un8
+      access: r
+      value: 0
+      doc: "Charger error code"
+    - id: 0xEDD7
+      name: charger_current
+      type: un16
+      scale: 0.1
+      unit: A
+      access: r
+      value: 0
+      doc: "Charger current"
+    - id: 0xEDD5
+      name: charger_voltage
+      type: un16
+      scale: 0.01
+      unit: V
+      access: r
+      value: 1245
+      async: true
+      doc: "Charger voltage"
+    - id: 0xEDD4
+      name: additional_charger_state_info
+      type: un8
+      access: r
+      value: 0
+      doc: "Additional charger state info"
+    - id: 0xEDD3
+      name: yield_today
+      type: un16
+      scale: 0.01
+      unit: kWh
+      access: r
+      value: 0
+      doc: "Yield today"
+    - id: 0xEDD2
+      name: maximum_power_today
+      type: un16
+      unit: W
+      access: r
+      value: 24
+      doc: "Maximum power today"
+    - id: 0xEDD1
+      name: yield_yesterday
+      type: un16
+      scale: 0.01
+      unit: kWh
+      access: r
+      value: 1
+      doc: "Yield yesterday"
+    - id: 0xEDD0
+      name: maximum_power_yesterday
+      type: un16
+      unit: W
+      access: r
+      value: 15
+      doc: "Maximum power yesterday"
+    - id: 0xEDCE
+      name: voltage_settings_range
+      type: un16
+      access: r
+      value: 0x180C
+      doc: "Voltage settings range"
+    - id: 0xEDCD
+      name: history_version
+      type: un8
+      access: r
+      value: 1
+      doc: "History version"
+    - id: 0xEDCC
+      name: streetlight_version
+      type: un8
+      access: r
+      value: 1
+      doc: "Streetlight version"
+    - id: 0x2211
+      name: adjustable_voltage_minimum
+      type: un16
+      scale: 0.01
+      unit: V
+      access: r
+      value: 800
+      doc: "Adjustable voltage minimum"
+    - id: 0x2212
+      name: adjustable_voltage_maximum
+      type: un16
+      scale: 0.01
+      unit: V
+      access: r
+      value: 1740
+      doc: "Adjustable voltage maximum"
+    # Solar panel data registers
+    - id: 0xEDBC
+      name: panel_power
+      type: un32
+      scale: 0.01
+      unit: W
+      access: r
+      value: 0
+      doc: "Panel power"
+    - id: 0xEDBB
+      name: panel_voltage
+      type: un16
+      scale: 0.01
+      unit: V
+      access: r
+      value: 1
+      doc: "Panel voltage"
+    - id: 0xEDB8
+      name: panel_maximum_voltage
+      type: un16
+      scale: 0.01
+      unit: V
+      access: r
+      value: 7500
+      doc: "Panel maximum voltage"
+    - id: 0xEDB3
+      name: tracker_mode
+      type: un8
+      access: r
+      value: 0
+      doc: "Tracker mode"
+    # Load output data/settings registers
+    - id: 0xEDAD
+      name: load_current
+      type: un16
+      scale: 0.1
+      unit: A
+      access: r
+      value: 0
+      doc: "Load current"
+    - id: 0xEDAC
+      name: load_offset_voltage
+      type: un8
+      scale: 0.01
+      unit: V
+      access: rw
+      value: 0
+      doc: "Load offset voltage"
+    - id: 0xEDAB
+      name: load_output_control
+      type: un8
+      access: rw
+      value: 1
+      doc: "Load output control"
+    - id: 0xEDA9
+      name: load_output_voltage
+      type: un16
+      scale: 0.01
+      unit: V
+      access: r
+      value: 1245
+      doc: "Load output voltage"
+    - id: 0xEDA8
+      name: load_output_state
+      type: un8
+      access: r
+      value: 1
+      doc: "Load output state"
+    - id: 0xED9D
+      name: load_switch_high_level
+      type: un16
+      scale: 0.01
+      unit: V
+      access: rw
+      value: 1310
+      doc: "Load switch high level"
+    - id: 0xED9C
+      name: load_switch_low_level
+      type: un16
+      scale: 0.01
+      unit: V
+      access: rw
+      value: 1110
+      doc: "Load switch low level"
+    - id: 0xED91
+      name: load_output_off_reason
+      type: un8
+      access: r
+      value: 0
+      doc: "Load output off reason"
+    - id: 0xED90
+      name: load_aes_timer
+      type: un16
+      unit: minute
+      access: rw
+      value: 60
+      doc: "Load AES timer"
+    # Lighting controller timer registers
+    - id: 0xEDA0
+      name: timer_event_0
+      type: un32
+      access: rw
+      value: 0
+      doc: "Timer event 0"
+    - id: 0xEDA1
+      name: timer_event_1
+      type: un32
+      access: rw
+      value: 0
+      doc: "Timer event 1"
+    - id: 0xEDA2
+      name: timer_event_2
+      type: un32
+      access: rw
+      value: 0
+      doc: "Timer event 2"
+    - id: 0xEDA3
+      name: timer_event_3
+      type: un32
+      access: rw
+      value: 0
+      doc: "Timer event 3"
+    - id: 0xEDA4
+      name: timer_event_4
+      type: un32
+      access: rw
+      value: 0
+      doc: "Timer event 4"
+    - id: 0xEDA5
+      name: timer_event_5
+      type: un32
+      access: rw
+      value: 0
+      doc: "Timer event 5"
+    - id: 0xEDA7
+      name: mid_point_shift
+      type: sn16
+      unit: min
+      access: rw
+      value: 0
+      doc: "Mid-point shift"
+    - id: 0xED9B
+      name: gradual_dim_speed
+      type: un8
+      unit: s
+      access: rw
+      value: 0
+      doc: "Gradual dim speed"
+    - id: 0xED9A
+      name: panel_voltage_night
+      type: un16
+      scale: 0.01
+      unit: V
+      access: rw
+      value: 0
+      doc: "Panel voltage night"
+    - id: 0xED99
+      name: panel_voltage_day
+      type: un16
+      scale: 0.01
+      unit: V
+      access: rw
+      value: 0
+      doc: "Panel voltage day"
+    - id: 0xED96
+      name: sunset_delay
+      type: un16
+      unit: min
+      access: rw
+      value: 0
+      doc: "Sunset delay"
+    - id: 0xED97
+      name: sunrise_delay
+      type: un16
+      unit: min
+      access: rw
+      value: 0
+      doc: "Sunrise delay"
+    - id: 0x2030
+      name: solar_activity
+      type: un8
+      access: r
+      min: 0
+      max: 1
+      value: 0
+      async: true
+      doc: "Solar activity (0=dark, 1=light)"
+    - id: 0x2031
+      name: time_of_day
+      type: un16
+      access: rw
+      value: 65535
+      doc: "Time-of-day (min, 0=mid-night)"
+    # VE.Direct port function registers
+    - id: 0xED9E
+      name: tx_port_operation_mode
+      type: un8
+      access: rw
+      min: 0
+      max: 4
+      value: 0
+      doc: "TX Port operation mode"
+    - id: 0xED98
+      name: rx_port_operation_mode
+      type: un8
+      access: rw
+      min: 0
+      max: 3
+      value: 1
+      doc: "RX Port operation mode"
+    # History registers
+    - id: 0x104F
+      name: history_total
+      type: bytes
+      access: r
+      value: "01000000000003000000030000003408AA05024C04FFFFFFFFFFFFFFFFFFFFFFFFFF"
+      async: true
+      doc: "Total history"
+    - id: 0x1050
+      name: history_day_0
+      type: bytes
+      access: r
+      value: "000000000000000000EC04D804000000000002000000050018000000130034080300"
+      async: true
+      doc: "Daily history, today"
+    - id: 0x1051
+      name: history_day_1
+      type: bytes
+      access: r
+      value: "000100000000000000AA054C0400000000000A0014001E000F0000000C0034080200"
+      doc: "Daily history, yesterday"
+    # Remote control registers
+    - id: 0x2000
+      name: charge_algorithm_version
+      type: un8
+      access: r
+      value: 1
+      doc: "Charge algorithm version"
+    - id: 0x2001
+      name: charge_voltage_setpoint
+      type: un16
+      scale: 0.01
+      unit: V
+      access: rw
+      value: 1430
+      doc: "Charge voltage set-point"
+    - id: 0x2002
+      name: battery_voltage_sense
+      type: un16
+      scale: 0.01
+      unit: V
+      access: rw
+      value: 65535
+      async: true
+      doc: "Battery voltage sense"
+    - id: 0x2003
+      name: battery_temperature_sense
+      type: sn16
+      scale: 0.01
+      unit: degC
+      access: rw
+      value: 32767
+      async: true
+      doc: "Battery temperature sense"
+    - id: 0x2004
+      name: remote_command
+      type: un8
+      access: rw
+      value: 0
+      doc: "Remote command"
+    - id: 0x2007
+      name: charge_state_elapsed_time
+      type: un32
+      unit: ms
+      access: rw
+      value: 0
+      doc: "Charge state elapsed time"
+    - id: 0x2008
+      name: absorption_time
+      type: un16
+      scale: 0.01
+      unit: h
+      access: rw
+      value: 0
+      doc: "Absorption time"
+    - id: 0x2009
+      name: remote_error_code
+      type: un8
+      access: rw
+      value: 0
+      doc: "Error code"
+    - id: 0x200A
+      name: battery_charge_current
+      type: sn32
+      scale: 0.001
+      unit: A
+      access: rw
+      value: 0
+      doc: "Battery charge current"
+    - id: 0x200B
+      name: battery_idle_voltage
+      type: un16
+      scale: 0.01
+      unit: V
+      access: rw
+      value: 1245
+      doc: "Battery idle voltage"
+    - id: 0x200C
+      name: link_device_state
+      type: un8
+      access: rw
+      value: 0
+      doc: "Device state"
+    - id: 0x200D
+      name: network_info
+      type: un8
+      access: r
+      value: 0
+      doc: "Network info"
+    - id: 0x200E
+      name: network_mode
+      type: un8
+      access: rw
+      value: 0
+      doc: "Network mode"
+    - id: 0x200F
+      name: network_status
+      type: un8
+      access: rw
+      value: 4
+      doc: "Network status register"
+    - id: 0x2013
+      name: total_charge_current
+      type: sn32
+      scale: 0.001
+      unit: A
+      access: rw
+      value: 0
+      doc: "Total charge current"
+    - id: 0x2015
+      name: charge_current_limit
+      type: un16
+      scale: 0.1
+      unit: A
+      access: rw
+      value: 150
+      doc: "Charge current limit"
+    - id: 0x2018
+      name: manual_equalisation_pending
+      type: un8
+      access: r
+      value: 0
+      doc: "Manual equalisation pending"
+    - id: 0x2027
+      name: total_dc_input_power
+      type: un32
+      scale: 0.01
+      unit: W
+      access: rw
+      value: 0
+      doc: "Total DC input power"

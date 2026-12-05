@@ -1,0 +1,20 @@
+# Extended regular expressions that must appear in the device log (tools/hex-dev.sh e2e)
+# Startup over HEX
+HEX firmware 1\.56
+HEX product id 0xA053 \(SmartSolar MPPT 75\|15\)
+'Device type'.*SmartSolar MPPT 75\|15
+# Text-mode keeps working next to HEX-mode
+'Battery voltage' >> 1[0-9]\.[0-9]+ V
+# Polled registers
+'Charger temperature' >> 25\.00 °C
+'Device state' >> 'Not charging'
+'Max charge current' >> 15\.00
+'Charger mode' >> On
+'No input power' >> ON
+# Writes: echo, rejection by the device, NVM rate limit
+Writing NVM register 0xEDF0 = 100
+'Max charge current' >> 10\.00
+Writing register 0x0200 = 4
+'Charger mode' >> Off
+Set of register 0xEDDB failed: flags 0x02 not supported
+Write to NVM register 0xEDF0 rejected: last write

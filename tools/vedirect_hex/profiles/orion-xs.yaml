@@ -1,0 +1,831 @@
+device: orion-xs
+name: Orion XS 12V/12V-50A
+product_id: 0xA3F0
+# 24-bit firmware 0x0112FF (v1.12, release), as FWE 112FF in tests/fake-orion-xs-0xa3f0.yaml.
+# The Orion XS answers register 0x0102 only; commands 1 and 3 carry no version for this product.
+firmware: 0x0112FF
+source: Orion-XS-HEX-protocol.pdf (16-06-2025)
+family: orion
+
+text:
+  # always: the source states "the charger always periodically sends TEXT data" interleaved
+  # with HEX responses. No suspend behaviour is documented.
+  mode: always
+  suspend_ms: 0
+  period_ms: 1000                      # not stated in source; fake yaml sends a block every 1 s
+  blocks:
+    - - [PID, "0xA3F0"]
+      - [FWE, "112FF"]
+      - [SER#, "HQ2433EWGZZ"]
+      - [V, "13220"]
+      - [I, "0"]
+      - [P, "0"]
+      - [DC_IN_V, "1262"]
+      - [DC_IN_I, "0"]
+      - [DC_IN_P, "0"]
+      - [CS, "0"]
+      - [OR, "0x00000009"]
+      - [ERR, "0"]
+
+hex:
+  async_ms: 0                          # periodic async not documented
+  # Values not stated in the source are placeholders (see doc fields). Access is inferred:
+  # the source has no access column. Settings are rw, measurements and status r.
+  registers:
+    # Product information
+    - id: 0x0100
+      name: product_id
+      type: un32
+      access: r
+      value: 0xFFA3F000
+      doc: "Byte 0 instance 0x00, bytes 1+2 product id 0xA3F0, byte 3 reserved 0xFF"
+    - id: 0x0102
+      name: firmware_version
+      type: un32
+      access: r
+      value: 0x112FF00
+      doc: "Byte 0 identifier 0x00, bytes 1..3 version 0xHHMMLL (0x0112FF = v1.12, LL 0xFF = release)"
+    - id: 0x0104
+      name: group_id
+      type: un8
+      access: r
+      value: 0
+      doc: "Value not given in source"
+    - id: 0x010A
+      name: serial_number
+      type: string
+      access: r
+      value: "HQ2433EWGZZ"
+    - id: 0x010B
+      name: model_name
+      type: string
+      access: r
+      value: "Orion XS 12V/12V-50A"
+      doc: "Value derived from the product id table, not shown in source"
+    - id: 0x0140
+      name: capabilities
+      type: un32
+      access: r
+      value: 0x0
+      doc: "Capability bit mask, bits in the Orion XS HEX protocol document. Value of the real device not in source, 0 is a placeholder"
+    # Generic device control
+    - id: 0x0200
+      name: device_mode
+      type: un8
+      access: rw
+      value: 4
+      doc: "0 or 4 charger off, 1 or 3 charger on. 4 chosen to match CS 0 and OR 9"
+      options:
+        1: "On"
+        4: "Off"
+    - id: 0x0201
+      name: device_state
+      type: un8
+      access: r
+      value: 0
+      async: true
+      doc: "Charge state enum, 0 NOT_CHARGING (matches CS 0). Only register with an async example in the source"
+      options:
+        0: "Not charging"
+        2: "Fault"
+        3: "Bulk"
+        4: "Absorption"
+        5: "Float"
+        6: "Storage"
+        7: "Manual equalise"
+        11: "Power supply"
+        245: "Wake-up"
+        246: "Repeated absorption"
+        247: "Auto equalise"
+        248: "Battery safe"
+        250: "Blocked"
+        252: "External control"
+        255: "Unavailable"
+    - id: 0x0207
+      name: device_off_reason
+      type: un32
+      access: r
+      value: 0x9
+      doc: "Bit mask, bit 0 No input power, bit 3 Remote input (matches OR 0x00000009)"
+    # Battery settings (NVM)
+    - id: 0xEDFF
+      name: batterysafe_mode
+      type: un8
+      access: rw
+      nvm: true
+      min: 0
+      max: 1
+      value: 1
+      doc: "0 off, 1 on. Value is a placeholder"
+    - id: 0xEDFE
+      name: adaptive_mode
+      type: un8
+      access: rw
+      nvm: true
+      min: 0
+      max: 1
+      value: 1
+      doc: "0 off, 1 on. Value is a placeholder"
+    - id: 0xEDFD
+      name: automatic_equalisation_mode
+      type: un8
+      access: rw
+      nvm: true
+      min: 0
+      max: 250
+      value: 0
+      doc: "0 off, 1..250. Value is a placeholder"
+    - id: 0xEDFC
+      name: battery_bulk_time_limit
+      type: un16
+      access: rw
+      scale: 0.01
+      unit: "h"
+      nvm: true
+      value: 800
+      doc: "Placeholder value (8.00 h)"
+    - id: 0xEDFB
+      name: battery_absorption_time_limit
+      type: un16
+      access: rw
+      scale: 0.01
+      unit: "h"
+      nvm: true
+      value: 200
+      doc: "Placeholder value (2.00 h)"
+    - id: 0xEDF7
+      name: battery_absorption_voltage
+      type: un16
+      access: rw
+      scale: 0.01
+      unit: "V"
+      nvm: true
+      value: 1420
+      doc: "Placeholder value (14.20 V)"
+    - id: 0xEDF6
+      name: battery_float_voltage
+      type: un16
+      access: rw
+      scale: 0.01
+      unit: "V"
+      nvm: true
+      value: 1350
+      doc: "Placeholder value (13.50 V)"
+    - id: 0xEDF4
+      name: battery_equalisation_voltage
+      type: un16
+      access: rw
+      scale: 0.01
+      unit: "V"
+      nvm: true
+      value: 1550
+      doc: "Placeholder value (15.50 V)"
+    - id: 0xEDF2
+      name: battery_temperature_compensation
+      type: sn16
+      access: rw
+      scale: 0.01
+      unit: "mV/K"
+      nvm: true
+      value: 0
+      doc: "Placeholder value"
+    - id: 0xEDF1
+      name: battery_type
+      type: un8
+      access: rw
+      scale: 1
+      nvm: true
+      value: 1
+      doc: "1 DEFAULT (LiFePO4), 255 USER (user defined). Value 1 is a placeholder"
+    - id: 0xEDF0
+      name: battery_maximum_current
+      type: un16
+      access: rw
+      scale: 0.1
+      unit: "A"
+      nvm: true
+      value: 500
+      doc: "500 = 50.0 A, as in the source examples"
+    - id: 0xEDEF
+      name: battery_voltage
+      type: un8
+      access: rw
+      scale: 1
+      unit: "V"
+      nvm: true
+      value: 12
+      doc: "12, 24 or 48 (12V, 24V, 48V battery). Value 12 is a placeholder"
+    - id: 0xEDEC
+      name: battery_temperature
+      type: un16
+      access: r
+      scale: 0.01
+      unit: "K"
+      value: 65535
+      doc: "0xFFFF = N/A. Listed in settings and in charger data, same id"
+    - id: 0xEDEA
+      name: battery_voltage_setting
+      type: un8
+      access: rw
+      scale: 1
+      unit: "V"
+      nvm: true
+      value: 12
+      doc: "12, 24 or 48. Value 12 is a placeholder"
+    - id: 0xEDE8
+      name: bms_present
+      type: un8
+      access: rw
+      nvm: true
+      min: 0
+      max: 1
+      value: 0
+      doc: "0 no, 1 yes"
+    - id: 0xEDE7
+      name: tail_current
+      type: un16
+      access: rw
+      scale: 0.1
+      nvm: true
+      value: 20
+      doc: "Unit not given in source. Placeholder value"
+    - id: 0xEDE6
+      name: low_temperature_charge_current
+      type: un16
+      access: rw
+      scale: 0.1
+      unit: "A"
+      nvm: true
+      value: 65535
+      doc: "0xFFFF = use max"
+    - id: 0xEDE5
+      name: auto_equalise_stop_on_voltage
+      type: un8
+      access: rw
+      nvm: true
+      min: 0
+      max: 1
+      value: 0
+      doc: "0 no, 1 yes"
+    - id: 0xEDE4
+      name: equalisation_current_level
+      type: un8
+      access: rw
+      scale: 1
+      unit: "%"
+      nvm: true
+      value: 25
+      doc: "Percent of 0xEDF0. Placeholder value"
+    - id: 0xEDE3
+      name: equalisation_duration
+      type: un16
+      access: rw
+      scale: 0.01
+      unit: "h"
+      nvm: true
+      value: 100
+      doc: "Placeholder value (1.00 h)"
+    - id: 0xED2E
+      name: re_bulk_voltage_offset
+      type: un16
+      access: rw
+      scale: 0.01
+      unit: "V"
+      nvm: true
+      value: 80
+      doc: "Placeholder value (0.80 V)"
+    - id: 0xEDE0
+      name: battery_low_temperature_level
+      type: sn16
+      access: rw
+      scale: 0.01
+      unit: "degC"
+      nvm: true
+      value: 500
+      doc: "Source prints the id as xEDE0. Placeholder value (5.00 degC)"
+    - id: 0xEDCA
+      name: voltage_compensation
+      type: un16
+      access: rw
+      scale: 0.01
+      unit: "V"
+      nvm: true
+      value: 0
+      doc: "Placeholder value"
+    # Engine shutdown settings
+    - id: 0xEE36
+      name: shutdown_voltage
+      type: un16
+      access: rw
+      scale: 0.01
+      unit: "V"
+      nvm: true
+      value: 1200
+      doc: "NVM not stated for this section. Placeholder value"
+    - id: 0xEE37
+      name: start_voltage
+      type: un16
+      access: rw
+      scale: 0.01
+      unit: "V"
+      nvm: true
+      value: 1300
+      doc: "Placeholder value"
+    - id: 0xEE38
+      name: delayed_start_voltage
+      type: un16
+      access: rw
+      scale: 0.01
+      unit: "V"
+      nvm: true
+      value: 1280
+      doc: "Placeholder value"
+    - id: 0xEE39
+      name: start_delay
+      type: un32
+      access: rw
+      scale: 1
+      unit: "s"
+      nvm: true
+      value: 60
+      doc: "Placeholder value"
+    # Input voltage lockout settings
+    - id: 0x0320
+      name: input_voltage_lockout
+      type: un16
+      access: rw
+      scale: 0.1
+      unit: "V"
+      nvm: true
+      value: 70
+      doc: "NVM not stated for this section. Placeholder value"
+    - id: 0x0321
+      name: input_voltage_restart
+      type: un16
+      access: rw
+      scale: 0.1
+      unit: "V"
+      nvm: true
+      value: 80
+      doc: "Placeholder value"
+    # Device function
+    - id: 0x0206
+      name: device_function
+      type: un8
+      access: rw
+      nvm: true
+      min: 0
+      max: 1
+      value: 0
+      doc: "0 Charger, 1 PSU. NVM not stated"
+    # Charger data
+    - id: 0xEDBB
+      name: input_voltage
+      type: un16
+      access: r
+      scale: 0.01
+      unit: "V"
+      value: 1262
+      doc: "Matches DC_IN_V 1262"
+    - id: 0xEDBD
+      name: input_current
+      type: un16
+      access: r
+      scale: 0.1
+      unit: "A"
+      value: 0
+      doc: "Matches DC_IN_I 0"
+    - id: 0xEDBC
+      name: input_power
+      type: un32
+      access: r
+      scale: 0.01
+      unit: "W"
+      value: 0
+      doc: "Matches DC_IN_P 0"
+    - id: 0xED8D
+      name: output_voltage
+      type: un16
+      access: r
+      scale: 0.01
+      unit: "V"
+      value: 1322
+      doc: "Matches V 13220 mV"
+    - id: 0xED8F
+      name: output_current
+      type: un16
+      access: r
+      scale: 0.1
+      unit: "A"
+      value: 0
+      doc: "Matches I 0"
+    - id: 0xED8E
+      name: output_power
+      type: un32
+      access: r
+      scale: 0.01
+      unit: "W"
+      value: 0
+      doc: "Matches P 0"
+    - id: 0xD18D
+      name: battery_voltage_sensed
+      type: sn32
+      access: r
+      scale: 0.001
+      unit: "V"
+      value: 2147483647
+      doc: "0x7FFFFFFF without Victron smart battery sense"
+    - id: 0xEDDB
+      name: charger_temperature
+      type: sn16
+      access: r
+      scale: 0.01
+      unit: "degC"
+      value: 2500
+      doc: "Placeholder value (25.00 degC)"
+    - id: 0xEE12
+      name: estimated_battery_temperature
+      type: un16
+      access: r
+      scale: 0.01
+      unit: "K"
+      value: 29815
+      doc: "Equals the charger temperature (25.00 degC = 298.15 K)"
+    - id: 0xEDDA
+      name: charger_error_code
+      type: un8
+      access: r
+      value: 0
+      doc: "Error/warning enum, 0 no error (matches ERR 0). Type not listed in source, un8 as in cycle history"
+    # Restore factory defaults
+    - id: 0x0004
+      name: restore_default
+      type: un8
+      access: w
+      value: 0
+      doc: "Any write restores factory defaults except calibration data, data part ignored. Type not stated in source"
+    # History
+    - id: 0x1030
+      name: clear_history
+      type: un8
+      access: w
+      value: 0
+      doc: "Type and write semantics not described in source"
+    - id: 0x106F
+      name: cycle_count
+      type: un8
+      access: r
+      value: 0
+      doc: "Number of cycle history entries"
+    - id: 0x1099
+      name: cycle_sequence_number
+      type: un32
+      access: r
+      scale: 1
+      unit: "s"
+      value: 0
+      doc: "Start time of the current charge cycle"
+    - id: 0x1043
+      name: cumulative_user_history
+      type: bytes
+      access: r
+      value: "00000000000000000000000000000000000000000000000000"
+      doc: "25 bytes: version, operation time, charged, 4 counters, layout in the Orion XS HEX protocol document. Value placeholder (zeros)"
+    - id: 0x1042
+      name: cumulative_service_history
+      type: bytes
+      access: r
+      value: "00000000000000000000000000000000000000000000000000"
+      doc: "Same layout as 0x1043. Value placeholder (zeros)"
+    - id: 0x1070
+      name: cycle_history_0
+      type: bytes
+      access: r
+      value: "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF"
+      doc: "0x1070 newest, 0x1098 oldest. 51 byte record, all 0xFF = empty (real device answers an empty record with flag 0x04)"
+    - id: 0x1071
+      name: cycle_history_1
+      type: bytes
+      access: r
+      value: "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF"
+      doc: "51 byte record, all 0xFF = empty (real device answers an empty record with flag 0x04)"
+    - id: 0x1072
+      name: cycle_history_2
+      type: bytes
+      access: r
+      value: "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF"
+      doc: "51 byte record, all 0xFF = empty (real device answers an empty record with flag 0x04)"
+    - id: 0x1073
+      name: cycle_history_3
+      type: bytes
+      access: r
+      value: "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF"
+      doc: "51 byte record, all 0xFF = empty (real device answers an empty record with flag 0x04)"
+    - id: 0x1074
+      name: cycle_history_4
+      type: bytes
+      access: r
+      value: "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF"
+      doc: "51 byte record, all 0xFF = empty (real device answers an empty record with flag 0x04)"
+    - id: 0x1075
+      name: cycle_history_5
+      type: bytes
+      access: r
+      value: "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF"
+      doc: "51 byte record, all 0xFF = empty (real device answers an empty record with flag 0x04)"
+    - id: 0x1076
+      name: cycle_history_6
+      type: bytes
+      access: r
+      value: "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF"
+      doc: "51 byte record, all 0xFF = empty (real device answers an empty record with flag 0x04)"
+    - id: 0x1077
+      name: cycle_history_7
+      type: bytes
+      access: r
+      value: "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF"
+      doc: "51 byte record, all 0xFF = empty (real device answers an empty record with flag 0x04)"
+    - id: 0x1078
+      name: cycle_history_8
+      type: bytes
+      access: r
+      value: "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF"
+      doc: "51 byte record, all 0xFF = empty (real device answers an empty record with flag 0x04)"
+    - id: 0x1079
+      name: cycle_history_9
+      type: bytes
+      access: r
+      value: "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF"
+      doc: "51 byte record, all 0xFF = empty (real device answers an empty record with flag 0x04)"
+    - id: 0x107A
+      name: cycle_history_10
+      type: bytes
+      access: r
+      value: "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF"
+      doc: "51 byte record, all 0xFF = empty (real device answers an empty record with flag 0x04)"
+    - id: 0x107B
+      name: cycle_history_11
+      type: bytes
+      access: r
+      value: "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF"
+      doc: "51 byte record, all 0xFF = empty (real device answers an empty record with flag 0x04)"
+    - id: 0x107C
+      name: cycle_history_12
+      type: bytes
+      access: r
+      value: "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF"
+      doc: "51 byte record, all 0xFF = empty (real device answers an empty record with flag 0x04)"
+    - id: 0x107D
+      name: cycle_history_13
+      type: bytes
+      access: r
+      value: "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF"
+      doc: "51 byte record, all 0xFF = empty (real device answers an empty record with flag 0x04)"
+    - id: 0x107E
+      name: cycle_history_14
+      type: bytes
+      access: r
+      value: "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF"
+      doc: "51 byte record, all 0xFF = empty (real device answers an empty record with flag 0x04)"
+    - id: 0x107F
+      name: cycle_history_15
+      type: bytes
+      access: r
+      value: "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF"
+      doc: "51 byte record, all 0xFF = empty (real device answers an empty record with flag 0x04)"
+    - id: 0x1080
+      name: cycle_history_16
+      type: bytes
+      access: r
+      value: "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF"
+      doc: "51 byte record, all 0xFF = empty (real device answers an empty record with flag 0x04)"
+    - id: 0x1081
+      name: cycle_history_17
+      type: bytes
+      access: r
+      value: "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF"
+      doc: "51 byte record, all 0xFF = empty (real device answers an empty record with flag 0x04)"
+    - id: 0x1082
+      name: cycle_history_18
+      type: bytes
+      access: r
+      value: "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF"
+      doc: "51 byte record, all 0xFF = empty (real device answers an empty record with flag 0x04)"
+    - id: 0x1083
+      name: cycle_history_19
+      type: bytes
+      access: r
+      value: "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF"
+      doc: "51 byte record, all 0xFF = empty (real device answers an empty record with flag 0x04)"
+    - id: 0x1084
+      name: cycle_history_20
+      type: bytes
+      access: r
+      value: "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF"
+      doc: "51 byte record, all 0xFF = empty (real device answers an empty record with flag 0x04)"
+    - id: 0x1085
+      name: cycle_history_21
+      type: bytes
+      access: r
+      value: "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF"
+      doc: "51 byte record, all 0xFF = empty (real device answers an empty record with flag 0x04)"
+    - id: 0x1086
+      name: cycle_history_22
+      type: bytes
+      access: r
+      value: "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF"
+      doc: "51 byte record, all 0xFF = empty (real device answers an empty record with flag 0x04)"
+    - id: 0x1087
+      name: cycle_history_23
+      type: bytes
+      access: r
+      value: "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF"
+      doc: "51 byte record, all 0xFF = empty (real device answers an empty record with flag 0x04)"
+    - id: 0x1088
+      name: cycle_history_24
+      type: bytes
+      access: r
+      value: "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF"
+      doc: "51 byte record, all 0xFF = empty (real device answers an empty record with flag 0x04)"
+    - id: 0x1089
+      name: cycle_history_25
+      type: bytes
+      access: r
+      value: "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF"
+      doc: "51 byte record, all 0xFF = empty (real device answers an empty record with flag 0x04)"
+    - id: 0x108A
+      name: cycle_history_26
+      type: bytes
+      access: r
+      value: "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF"
+      doc: "51 byte record, all 0xFF = empty (real device answers an empty record with flag 0x04)"
+    - id: 0x108B
+      name: cycle_history_27
+      type: bytes
+      access: r
+      value: "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF"
+      doc: "51 byte record, all 0xFF = empty (real device answers an empty record with flag 0x04)"
+    - id: 0x108C
+      name: cycle_history_28
+      type: bytes
+      access: r
+      value: "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF"
+      doc: "51 byte record, all 0xFF = empty (real device answers an empty record with flag 0x04)"
+    - id: 0x108D
+      name: cycle_history_29
+      type: bytes
+      access: r
+      value: "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF"
+      doc: "51 byte record, all 0xFF = empty (real device answers an empty record with flag 0x04)"
+    - id: 0x108E
+      name: cycle_history_30
+      type: bytes
+      access: r
+      value: "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF"
+      doc: "51 byte record, all 0xFF = empty (real device answers an empty record with flag 0x04)"
+    - id: 0x108F
+      name: cycle_history_31
+      type: bytes
+      access: r
+      value: "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF"
+      doc: "51 byte record, all 0xFF = empty (real device answers an empty record with flag 0x04)"
+    - id: 0x1090
+      name: cycle_history_32
+      type: bytes
+      access: r
+      value: "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF"
+      doc: "51 byte record, all 0xFF = empty (real device answers an empty record with flag 0x04)"
+    - id: 0x1091
+      name: cycle_history_33
+      type: bytes
+      access: r
+      value: "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF"
+      doc: "51 byte record, all 0xFF = empty (real device answers an empty record with flag 0x04)"
+    - id: 0x1092
+      name: cycle_history_34
+      type: bytes
+      access: r
+      value: "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF"
+      doc: "51 byte record, all 0xFF = empty (real device answers an empty record with flag 0x04)"
+    - id: 0x1093
+      name: cycle_history_35
+      type: bytes
+      access: r
+      value: "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF"
+      doc: "51 byte record, all 0xFF = empty (real device answers an empty record with flag 0x04)"
+    - id: 0x1094
+      name: cycle_history_36
+      type: bytes
+      access: r
+      value: "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF"
+      doc: "51 byte record, all 0xFF = empty (real device answers an empty record with flag 0x04)"
+    - id: 0x1095
+      name: cycle_history_37
+      type: bytes
+      access: r
+      value: "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF"
+      doc: "51 byte record, all 0xFF = empty (real device answers an empty record with flag 0x04)"
+    - id: 0x1096
+      name: cycle_history_38
+      type: bytes
+      access: r
+      value: "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF"
+      doc: "51 byte record, all 0xFF = empty (real device answers an empty record with flag 0x04)"
+    - id: 0x1097
+      name: cycle_history_39
+      type: bytes
+      access: r
+      value: "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF"
+      doc: "51 byte record, all 0xFF = empty (real device answers an empty record with flag 0x04)"
+    - id: 0x1098
+      name: cycle_history_40
+      type: bytes
+      access: r
+      value: "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF"
+      doc: "51 byte record, all 0xFF = empty (real device answers an empty record with flag 0x04)"
+    # Remote control
+    - id: 0x2000
+      name: charge_algorithm_version
+      type: un8
+      access: r
+      value: 0
+      doc: "Value not given in source"
+    - id: 0x2001
+      name: charge_voltage_setpoint
+      type: un16
+      access: rw
+      scale: 0.01
+      unit: "V"
+      value: 65535
+      doc: "Written to slaves, read from master. 0xFFFF = not set/unavailable (inferred from note 2)"
+    - id: 0x2002
+      name: battery_voltage_sense
+      type: un16
+      access: rw
+      scale: 0.01
+      unit: "V"
+      value: 65535
+      doc: "Remote sensor, 0xFFFF = not available, 60 s timeout"
+    - id: 0x2003
+      name: battery_temperature_sense
+      type: sn16
+      access: rw
+      scale: 0.01
+      unit: "degC"
+      value: 32767
+      doc: "Remote sensor, 0x7FFF = not available, 60 s timeout"
+    - id: 0x200A
+      name: battery_charge_current
+      type: sn32
+      access: r
+      scale: 0.001
+      unit: "A"
+      value: 0
+      doc: "Access not stated in source"
+    - id: 0x200C
+      name: link_device_state
+      type: un8
+      access: r
+      value: 0
+      doc: "Link state enum, 0 NOT_CHARGING"
+    - id: 0x200D
+      name: network_info
+      type: un8
+      access: r
+      value: 0
+      doc: "Bit mask, bits in the Orion XS HEX protocol document. Table lists un8 although bits 0..8 are defined (unclear in source)"
+    - id: 0x200E
+      name: network_mode
+      type: un8
+      access: rw
+      value: 0
+      doc: "Bit mask, 0 = stand-alone"
+    - id: 0x200F
+      name: network_status
+      type: un8
+      access: r
+      value: 4
+      doc: "Low nibble 0x04 stand-alone, bits 4..7 sensor use"
+    - id: 0x2015
+      name: charge_current_limit
+      type: un16
+      access: rw
+      scale: 0.1
+      unit: "A"
+      value: 65535
+      doc: "Value 0xFFFF = not set is inferred, not in source"
+    # BLE settings
+    - id: 0x0150
+      name: ble_capabilities
+      type: un32
+      access: r
+      value: 0x0
+      doc: "Bit mask, bits in the Orion XS HEX protocol document. Value placeholder"
+    - id: 0x0090
+      name: ble_mode
+      type: un8
+      access: rw
+      min: 0
+      max: 1
+      value: 1
+      doc: "0 BLE disabled, 1 BLE enabled. NVM not stated"

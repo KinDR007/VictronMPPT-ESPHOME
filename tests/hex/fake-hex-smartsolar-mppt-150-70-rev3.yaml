@@ -1,0 +1,77 @@
+# Generated from tools/vedirect_hex/profiles/smartsolar-mppt-150-70-rev3.yaml
+# by `python -m tools.vedirect_hex gen-emulator`. Do not edit.
+#
+# SmartSolar MPPT 150|70 rev2 (0xA06C, called rev3 in the repo fake) (0xA06C), VE.Direct Text-mode and HEX-mode emulator.
+# Connect GPIO4 (TX) to the RX of the ESP under test, GPIO5 (RX) to its TX, and GND.
+# Home Assistant action `set_register` changes a raw register value at runtime;
+# registers marked async are then sent as :A frames while HEX traffic is active.
+substitutions:
+  name: hex-smartsolar-mppt-150-70-rev3
+  tx_pin: GPIO4
+  rx_pin: GPIO5
+
+esphome:
+  name: ${name}
+  includes:
+    - emulator/hex_emulator.h
+    - emulator/profiles/smartsolar-mppt-150-70-rev3.h
+
+esp8266:
+  board: d1_mini
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  min_auth_mode: WPA2
+
+ota:
+  platform: esphome
+
+logger:
+  level: DEBUG
+
+api:
+  reboot_timeout: 0s
+  actions:
+    - action: set_register
+      variables:
+        register_id: int
+        value: int
+      then:
+        - lambda: |-
+            auto *device = vedirect_emu::instance();
+            if (device == nullptr || !device->update_int(register_id, value, millis()))
+              ESP_LOGW("emulator", "Cannot set register 0x%04X", register_id);
+
+uart:
+  id: uart_bus
+  baud_rate: 19200
+  tx_pin: ${tx_pin}
+  rx_pin: ${rx_pin}
+
+interval:
+  - interval: 10ms
+    then:
+      - lambda: |-
+          auto *&device = vedirect_emu::instance();
+          if (device == nullptr) {
+            device = new vedirect_emu::HexDevice(vedirect_emu::PROFILE_SMARTSOLAR_MPPT_150_70_REV3,
+                [](const uint8_t *data, size_t len) { id(uart_bus).write_array(data, len); });
+            device->set_frame_logger([](const char *direction, const std::string &frame) {
+              ESP_LOGD("emulator", "%s %s", direction, frame.c_str());
+            });
+          }
+          const uint32_t now = millis();
+          uint8_t c;
+          while (id(uart_bus).available() > 0 && id(uart_bus).read_byte(&c))
+            device->receive(c, now);
+          device->loop(now);
+
+sensor:
+  - platform: template
+    name: NVM writes
+    accuracy_decimals: 0
+    update_interval: 10s
+    lambda: |-
+      auto *device = vedirect_emu::instance();
+      return device == nullptr ? 0.0f : static_cast<float>(device->nvm_writes());

@@ -1,0 +1,200 @@
+device: bluesmart-ip22
+name: Blue Smart IP22 Charger 24|8
+product_id: 0xA332
+# 24-bit firmware 0x0342FF (v3.42, release), as FWE 0342FF in tests/fake-bluesmart-ip22-0xa332.yaml.
+firmware: 0x0342FF
+source: "Derived, not from a product specific HEX document: VE.Can-registers-public.pdf (v24), BlueSolar-HEX-protocol.pdf Rev 18, frames captured from a real IP22 (tests/fake-bluesmart-ip22-0xa332.yaml)."
+family: charger
+verified: false
+
+text:
+  # Unknown, assumption. The capture shows Text blocks and ':A' frames interleaved without a HEX
+  # request, so 'always' is the simplest guess. Whether the IP22 pauses Text while HEX frames
+  # arrive has not been tested on a device.
+  mode: always
+  suspend_ms: 0
+  period_ms: 3000                      # the fake yaml sends one block every 3 s
+  blocks:                              # first block of tests/fake-bluesmart-ip22-0xa332.yaml
+    - - [PID, "0xA332"]
+      - [FWE, "0342FF"]
+      - [SER#, "HQ2249TNFVM"]
+      - [V, "26870"]
+      - [I, "2000"]
+      - [T, "---"]
+      - [ERR, "0"]
+      - [CS, "3"]
+      - [HC#, "57825"]
+
+hex:
+  # The real device repeats its async frames about every 3 s (one burst per Text block).
+  async_ms: 3000
+  # Access is inferred (settings rw, measurements r). Registers marked "observed" were seen as
+  # ':A' frames from the real device. All others are derived from VE.Can and the MPPT document and
+  # may not exist on the IP22. Setting values are placeholders, not read from a device.
+  registers:
+    # Product information
+    - id: 0x0100
+      name: product_id
+      type: un32
+      access: r
+      value: 0xFFA33200
+      doc: "Byte 0 instance 0x00, bytes 1+2 product id 0xA332, byte 3 reserved 0xFF (MPPT/Orion documents). Not observed"
+    - id: 0x0102
+      name: firmware_version
+      type: un32
+      access: r
+      value: 0x0342FF00
+      doc: "Byte 0 identifier 0x00, bytes 1..3 version 0xHHMMLL, 0x0342FF = v3.42 release (matches FWE). Not observed"
+    - id: 0x010A
+      name: serial_number
+      type: string
+      access: r
+      value: "HQ2249TNFVM"
+      doc: "Same as SER#. Not observed"
+    - id: 0x010B
+      name: model_name
+      type: string
+      access: r
+      value: "Blue Smart IP22 Charger 24|8"
+      doc: "Name from components/victron/victron.cpp product table, not from a Victron document. Not observed"
+    - id: 0x0120
+      name: device_uptime
+      type: un32
+      unit: s
+      access: r
+      value: 119
+      doc: "Observed on the real device (0x00000077). Seconds since boot"
+    # Device control and status
+    - id: 0x0200
+      name: device_mode
+      type: un8
+      access: rw
+      value: 1
+      doc: "VE.Can: 1 charger only, 3 on, 4 off. MPPT/Orion: 0 or 4 off, 1 or 3 on. Value set of the IP22 unknown, not observed"
+    - id: 0x0201
+      name: device_state
+      type: un8
+      access: r
+      value: 3
+      doc: "3 bulk, matches CS 3. Not observed as HEX"
+    - id: 0x2009
+      name: error_code
+      type: un8
+      access: r
+      value: 0
+      async: true
+      doc: "Observed async on the real device, value 0 (matches ERR 0). Id from the MPPT remote control block"
+    - id: 0xEDDA
+      name: charger_error_code
+      type: un8
+      access: r
+      value: 0
+      doc: "VE.Can p.31 and MPPT charger error code, 0 = no error (matches ERR 0). Not observed"
+    - id: 0x200E
+      name: network_mode
+      type: un8
+      access: r
+      value: 0x21
+      doc: "Observed async: bit 0 networked, bit 5 charge instance master (MPPT definition). Declared r here, the MPPT document has it rw"
+    # Charger data
+    - id: 0xEDD5
+      name: charger_voltage
+      type: un16
+      scale: 0.01
+      unit: V
+      access: r
+      value: 2687
+      async: true
+      doc: "Observed async (0x0A80 = 26.88 V). 2687 chosen to match V 26870 mV"
+    - id: 0xED8D
+      name: battery_voltage
+      type: sn16
+      scale: 0.01
+      unit: V
+      access: r
+      value: 2687
+      async: true
+      doc: "DC channel 1 voltage, observed async (0x0A80). Same quantity as 0xEDD5"
+    - id: 0xEDD7
+      name: charger_current
+      type: un16
+      scale: 0.1
+      unit: A
+      access: r
+      value: 20
+      doc: "Not observed on the IP22 (seen on the IP65). 20 = 2.0 A matches I 2000 mA"
+    - id: 0xED8F
+      name: battery_current
+      type: sn16
+      scale: 0.1
+      unit: A
+      access: r
+      value: 20
+      doc: "DC channel 1 current. Not observed on the IP22 (seen on the IP65). Same value as 0xEDD7"
+    - id: 0xEDDF
+      name: charger_maximum_current
+      type: un16
+      scale: 0.1
+      unit: A
+      access: r
+      value: 80
+      doc: "Derived from the model name 24|8 (8.0 A), not read from a device"
+    # Battery settings (NVM, MPPT document warning). Placeholder values.
+    - id: 0xEDF1
+      name: battery_type
+      type: un8
+      access: rw
+      nvm: true
+      value: 255
+      doc: "0xFF user defined. The IP22 preset numbering is unknown. In the MPPT document voltage settings can only be written while this is 0xFF"
+    - id: 0xEDF7
+      name: battery_absorption_voltage
+      type: un16
+      scale: 0.01
+      unit: V
+      access: rw
+      nvm: true
+      min: 1600
+      max: 3480
+      value: 2880
+      doc: "Placeholder 28.80 V. Limits are the MPPT document range for 12 V (8 to 17.4 V) doubled for 24 V, an assumption"
+    - id: 0xEDF6
+      name: battery_float_voltage
+      type: un16
+      scale: 0.01
+      unit: V
+      access: rw
+      nvm: true
+      min: 1600
+      max: 3480
+      value: 2760
+      doc: "Placeholder 27.60 V, same limits as absorption"
+    - id: 0xEDF5
+      name: battery_storage_voltage
+      type: un16
+      scale: 0.01
+      unit: V
+      access: rw
+      nvm: true
+      min: 1600
+      max: 3480
+      value: 2640
+      doc: "VE.Can p.26 only, not in the MPPT document. Placeholder 26.40 V"
+    - id: 0xEDF0
+      name: battery_maximum_current
+      type: un16
+      scale: 0.1
+      unit: A
+      access: rw
+      nvm: true
+      min: 0
+      max: 80
+      value: 80
+      doc: "Charge current limit, max 8.0 A from the model name. Placeholder"
+    - id: 0xEDEF
+      name: battery_voltage_nominal
+      type: un8
+      unit: V
+      access: r
+      value: 24
+      doc: "Fixed voltage model, read only (MPPT note 4). 24 from the model name"

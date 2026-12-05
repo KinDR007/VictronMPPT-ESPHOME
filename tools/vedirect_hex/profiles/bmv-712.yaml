@@ -1,0 +1,1047 @@
+device: bmv-712
+name: BMV-712 Smart
+product_id: 0xA381
+firmware: 0x0408                       # fake-bmv712.yaml: FW 0408
+source: BMV-7xx-HEX-Protocol.pdf Rev 7
+family: bmv
+
+text:
+  # The BMV document says the device sends Text-mode data "when no VE.Direct queries
+  # are sent", i.e. Text-mode stops while HEX frames arrive (older implementation, see
+  # VE.Direct-Protocol 3.33 intro). The BMV document gives no pause time; 5000 ms is
+  # an assumption from "several seconds" in the VE.Direct Text protocol document.
+  mode: suspend
+  suspend_ms: 5000
+  period_ms: 1000
+  # Two blocks as in the second frame of tests/fake-bmv712.yaml (main block, history
+  # block, each with its own checksum), values of its first frame.
+  blocks:
+    - - [PID, "0xA381"]
+      - [V, "26464"]
+      - [VS, "34"]
+      - [I, "-5647"]
+      - [P, "-149"]
+      - [CE, "-6671"]
+      - [SOC, "937"]
+      - [TTG, "436"]
+      - [Alarm, "OFF"]
+      - [Relay, "OFF"]
+      - [AR, "0"]
+      - [BMV, "712 Smart"]
+      - [FW, "0408"]
+      - [MON, "0"]
+    - - [H1, "-96470"]
+      - [H2, "-6671"]
+      - [H3, "-26485"]
+      - [H4, "29"]
+      - [H5, "4"]
+      - [H6, "-2316635"]
+      - [H7, "27"]
+      - [H8, "28776"]
+      - [H9, "7134"]
+      - [H10, "31"]
+      - [H11, "0"]
+      - [H12, "0"]
+      - [H15, "22"]
+      - [H16, "38"]
+      - [H17, "6066"]
+      - [H18, "6117"]
+
+hex:
+  # No register of the document is flagged as asynchronous. Command A (Async) exists,
+  # but the document does not say which registers send it.
+  async_ms: 0
+  # NVM is not stated per register in the document. nvm: true is an assumption for
+  # all settings registers. Raw min/max = documented range / step.
+  registers:
+    # Product information registers
+    - id: 0x0100
+      name: product_id
+      type: un32
+      access: r
+      value: 0xFFA38100
+      doc: "Product Id; Layout (instance, product id, 0xFF) not stated in source; profile uses the layout of the other Victron HEX documents"
+    - id: 0x0101
+      name: product_revision
+      type: un24
+      access: r
+      value: 1032
+      doc: "Product revision; BMV-712 only; value format unclear in source"
+    - id: 0x010A
+      name: serial_number
+      type: string
+      access: r
+      value: "HQ00000000"
+      doc: "Serial number; String32, zero-ended if shorter"
+    - id: 0x010B
+      name: model_name
+      type: string
+      access: r
+      value: "BMV-712 Smart"
+      doc: "Model name; String32, zero-ended if shorter"
+    - id: 0x010C
+      name: description
+      type: string
+      access: rw
+      value: "BMV-712 Smart"
+      doc: "Description; String20, zero-ended if shorter; BMV-712 only; read-only not stated, so presumably writable"
+    - id: 0x0120
+      name: device_uptime
+      type: un32
+      access: r
+      value: 3600
+      unit: s
+      doc: "Device uptime"
+    - id: 0x0150
+      name: bluetooth_capabilities
+      type: un32
+      access: r
+      value: 1
+      doc: "Bluetooth capabilities; BMV-712 only (since v4.01); bit mask, see table; not marked read-only in source, treated as r (unclear in source)"
+
+    # Monitor related registers
+    - id: 0xED8D
+      name: main_voltage
+      type: sn16
+      access: r
+      value: 2646
+      scale: 0.01
+      unit: V
+      doc: "Main voltage; Text: V"
+    - id: 0xED7D
+      name: aux_voltage
+      type: sn16
+      access: r
+      value: 3
+      scale: 0.01
+      unit: V
+      doc: "Aux (starter) voltage; BMV-702/712 only; text: VS"
+    - id: 0xED8F
+      name: current
+      type: sn16
+      access: r
+      value: -56
+      scale: 0.1
+      unit: A
+      doc: "Current; Text: I"
+    - id: 0xED8C
+      name: current_high_resolution
+      type: sn32
+      access: r
+      value: -5647
+      scale: 0.001
+      unit: A
+      doc: "Current (high resolution); BMV-712 since v4.01, BMV-70x since v3.09; text: I"
+    - id: 0xED8E
+      name: power
+      type: sn16
+      access: r
+      value: -149
+      unit: W
+      doc: "Power; Text: P"
+    - id: 0xEEFF
+      name: consumed_ah
+      type: sn32
+      access: r
+      value: -67
+      scale: 0.1
+      unit: Ah
+      doc: "Consumed Ah; Text: CE"
+    - id: 0x0FFF
+      name: state_of_charge
+      type: un16
+      access: r
+      value: 9370
+      scale: 0.01
+      unit: "%"
+      doc: "SOC; Text: SOC"
+    - id: 0x0FFE
+      name: time_to_go
+      type: un16
+      access: r
+      value: 436
+      unit: min
+      doc: "TTG; Text: TTG"
+    - id: 0xEEB6
+      name: synchronization_state
+      type: un8
+      access: r
+      value: 1
+      doc: "Synchronization state; Value meaning not documented (unclear in source); profile uses 1 = synchronized (assumption)"
+
+    # Historic data registers
+    - id: 0x0300
+      name: deepest_discharge
+      type: sn32
+      access: r
+      value: -965
+      scale: 0.1
+      unit: Ah
+      doc: "Depth of the deepest discharge; Text: H1"
+    - id: 0x0301
+      name: last_discharge
+      type: sn32
+      access: r
+      value: -67
+      scale: 0.1
+      unit: Ah
+      doc: "Depth of the last discharge; Text: H2"
+    - id: 0x0302
+      name: average_discharge
+      type: sn32
+      access: r
+      value: -265
+      scale: 0.1
+      unit: Ah
+      doc: "Depth of the average discharge; Text: H3"
+    - id: 0x0303
+      name: charge_cycles
+      type: un32
+      access: r
+      value: 29
+      doc: "Number of cycles; Text: H4"
+    - id: 0x0304
+      name: full_discharges
+      type: un32
+      access: r
+      value: 4
+      doc: "Number of full discharges; Text: H5"
+    - id: 0x0305
+      name: cumulative_ah
+      type: sn32
+      access: r
+      value: -23166
+      scale: 0.1
+      unit: Ah
+      doc: "Cumulative Amp Hours; Text: H6"
+    - id: 0x0306
+      name: min_voltage
+      type: sn32
+      access: r
+      value: 3
+      scale: 0.01
+      unit: V
+      doc: "Minimum Voltage; Text: H7"
+    - id: 0x0307
+      name: max_voltage
+      type: sn32
+      access: r
+      value: 2878
+      scale: 0.01
+      unit: V
+      doc: "Maximum Voltage; Text: H8"
+    - id: 0x0308
+      name: seconds_since_full_charge
+      type: un32
+      access: r
+      value: 7134
+      unit: s
+      doc: "Seconds since full charge; Text: H9"
+    - id: 0x0309
+      name: auto_syncs
+      type: un32
+      access: r
+      value: 31
+      doc: "Number of automatic synchronizations; Text: H10"
+    - id: 0x030A
+      name: low_voltage_alarms
+      type: un32
+      access: r
+      value: 0
+      doc: "Number of Low Voltage Alarms; Text: H11"
+    - id: 0x030B
+      name: high_voltage_alarms
+      type: un32
+      access: r
+      value: 0
+      doc: "Number of High Voltage Alarms; Text: H12"
+    - id: 0x030E
+      name: min_starter_voltage
+      type: sn32
+      access: r
+      value: 2
+      scale: 0.01
+      unit: V
+      doc: "Minimum Starter Voltage; BMV-702/712 only; text: H15"
+    - id: 0x030F
+      name: max_starter_voltage
+      type: sn32
+      access: r
+      value: 4
+      scale: 0.01
+      unit: V
+      doc: "Maximum Starter Voltage; BMV-702/712 only; text: H16"
+    - id: 0x0310
+      name: discharged_energy
+      type: un32
+      access: r
+      value: 6066
+      scale: 0.01
+      unit: kWh
+      doc: "Amount of discharged energy / produced energy; Text: H17"
+    - id: 0x0311
+      name: charged_energy
+      type: un32
+      access: r
+      value: 6117
+      scale: 0.01
+      unit: kWh
+      doc: "Amount of charged energy / consumed energy; Text: H18"
+
+    # Monitor settings: Battery settings
+    - id: 0x1000
+      name: battery_capacity
+      type: un16
+      access: rw
+      value: 200
+      unit: Ah
+      nvm: true
+      min: 1
+      max: 9999
+      doc: "Battery Capacity; default 200, range 1..9999"
+    - id: 0x1001
+      name: charged_voltage
+      type: un16
+      access: rw
+      value: 132
+      scale: 0.1
+      unit: V
+      nvm: true
+      min: 0
+      max: 950
+      doc: "Charged Voltage; default 13.2, range 0..95"
+    - id: 0x1002
+      name: tail_current
+      type: un16
+      access: rw
+      value: 40
+      scale: 0.1
+      unit: "%"
+      nvm: true
+      min: 5
+      max: 100
+      doc: "Tail Current; default 4, range 0.5..10"
+    - id: 0x1003
+      name: charged_detection_time
+      type: un16
+      access: rw
+      value: 3
+      unit: min
+      nvm: true
+      min: 1
+      max: 50
+      doc: "Charged Detection Time; default 3, range 1..50"
+    - id: 0x1004
+      name: charge_efficiency
+      type: un16
+      access: rw
+      value: 90
+      unit: "%"
+      nvm: true
+      min: 50
+      max: 99
+      doc: "Charge Efficiency; default 90, range 50..99"
+    - id: 0x1005
+      name: peukert_coefficient
+      type: un16
+      access: rw
+      value: 125
+      scale: 0.01
+      nvm: true
+      min: 100
+      max: 150
+      doc: "Peukert Coefficient; default 1.25, range 1..1.5"
+    - id: 0x1006
+      name: current_threshold
+      type: un16
+      access: rw
+      value: 10
+      scale: 0.01
+      unit: A
+      nvm: true
+      min: 0
+      max: 200
+      doc: "Current Threshold; default 0.1, range 0..2"
+    - id: 0x1007
+      name: ttg_delta_t
+      type: un16
+      access: rw
+      value: 3
+      unit: min
+      nvm: true
+      min: 0
+      max: 12
+      doc: "TTG Delta T; default 3, range 0..12"
+    - id: 0x1008
+      name: discharge_floor
+      type: un16
+      access: rw
+      value: 500
+      scale: 0.1
+      unit: "%"
+      nvm: true
+      min: 0
+      max: 990
+      doc: "Discharge Floor (Relay Low Soc Set); default 50, range 0..99"
+    - id: 0x1009
+      name: relay_low_soc_clear
+      type: un16
+      access: rw
+      value: 900
+      scale: 0.1
+      unit: "%"
+      nvm: true
+      min: 0
+      max: 990
+      doc: "Relay Low Soc Clear; default 90, range 0..99"
+    - id: 0x1034
+      name: user_current_zero
+      type: sn16
+      access: r
+      value: 0
+      unit: ADC count
+      min: -32768
+      max: 32767
+      doc: "User Current Zero; read only; default 0, range -32768..32767"
+
+    # Monitor settings: Alarm settings
+    - id: 0xEEFC
+      name: alarm_buzzer
+      type: un8
+      access: rw
+      value: 1
+      nvm: true
+      min: 0
+      max: 1
+      doc: "Alarm Buzzer; default 1, range 0..1; 0 OFF, 1 ON"
+    - id: 0x0320
+      name: alarm_low_voltage
+      type: un16
+      access: rw
+      value: 0
+      scale: 0.1
+      unit: V
+      nvm: true
+      min: 0
+      max: 950
+      doc: "Alarm Low Voltage; default 0, range 0..95"
+    - id: 0x0321
+      name: alarm_low_voltage_clear
+      type: un16
+      access: rw
+      value: 0
+      scale: 0.1
+      unit: V
+      nvm: true
+      min: 0
+      max: 950
+      doc: "Alarm Low Voltage Clear; default 0, range 0..95"
+    - id: 0x0322
+      name: alarm_high_voltage
+      type: un16
+      access: rw
+      value: 0
+      scale: 0.1
+      unit: V
+      nvm: true
+      min: 0
+      max: 950
+      doc: "Alarm High Voltage; default 0, range 0..95"
+    - id: 0x0323
+      name: alarm_high_voltage_clear
+      type: un16
+      access: rw
+      value: 0
+      scale: 0.1
+      unit: V
+      nvm: true
+      min: 0
+      max: 950
+      doc: "Alarm High Voltage Clear; default 0, range 0..95"
+    - id: 0x0324
+      name: alarm_low_starter
+      type: un16
+      access: rw
+      value: 0
+      scale: 0.1
+      unit: V
+      nvm: true
+      min: 0
+      max: 950
+      doc: "Alarm Low Starter; default 0, range 0..95; BMV-702/712 only"
+    - id: 0x0325
+      name: alarm_low_starter_clear
+      type: un16
+      access: rw
+      value: 0
+      scale: 0.1
+      unit: V
+      nvm: true
+      min: 0
+      max: 950
+      doc: "Alarm Low Starter Clear; default 0, range 0..95; BMV-702/712 only"
+    - id: 0x0326
+      name: alarm_high_starter
+      type: un16
+      access: rw
+      value: 0
+      scale: 0.1
+      unit: V
+      nvm: true
+      min: 0
+      max: 950
+      doc: "Alarm High Starter; default 0, range 0..95; BMV-702/712 only"
+    - id: 0x0327
+      name: alarm_high_starter_clear
+      type: un16
+      access: rw
+      value: 0
+      scale: 0.1
+      unit: V
+      nvm: true
+      min: 0
+      max: 950
+      doc: "Alarm High Starter Clear; default 0, range 0..95; BMV-702/712 only"
+    - id: 0x0328
+      name: alarm_low_soc
+      type: un16
+      access: rw
+      value: 0
+      scale: 0.1
+      unit: "%"
+      nvm: true
+      min: 0
+      max: 990
+      doc: "Alarm Low SOC; default 0, range 0..99"
+    - id: 0x0329
+      name: alarm_low_soc_clear
+      type: un16
+      access: rw
+      value: 0
+      scale: 0.1
+      unit: "%"
+      nvm: true
+      min: 0
+      max: 990
+      doc: "Alarm Low SOC Clear; default 0, range 0..99"
+    - id: 0x032A
+      name: alarm_low_temperature
+      type: un16
+      access: rw
+      value: 0
+      scale: 0.01
+      unit: K
+      nvm: true
+      min: 0
+      max: 37200
+      doc: "Alarm Low Temperature; BMV-702/712 only; default 0, range 0=disabled; 174..372 (K, unit of range unclear in source; profile min/max cover 0..372 K, the gap 1..173 K is not enforced)"
+    - id: 0x032B
+      name: alarm_low_temperature_clear
+      type: un16
+      access: rw
+      value: 0
+      scale: 0.01
+      unit: K
+      nvm: true
+      min: 0
+      max: 37200
+      doc: "Alarm Low Temperature Clear; BMV-702/712 only; default 0, range 0=disabled; 174..372 (K, unit of range unclear in source; profile min/max cover 0..372 K, the gap 1..173 K is not enforced)"
+    - id: 0x032C
+      name: alarm_high_temperature
+      type: un16
+      access: rw
+      value: 0
+      scale: 0.01
+      unit: K
+      nvm: true
+      min: 0
+      max: 37200
+      doc: "Alarm High Temperature; BMV-702/712 only; default 0, range 0=disabled; 174..372 (K, unit of range unclear in source; profile min/max cover 0..372 K, the gap 1..173 K is not enforced)"
+    - id: 0x032D
+      name: alarm_high_temperature_clear
+      type: un16
+      access: rw
+      value: 0
+      scale: 0.01
+      unit: K
+      nvm: true
+      min: 0
+      max: 37200
+      doc: "Alarm High Temperature Clear; BMV-702/712 only; default 0, range 0=disabled; 174..372 (K, unit of range unclear in source; profile min/max cover 0..372 K, the gap 1..173 K is not enforced)"
+    - id: 0x0331
+      name: alarm_mid_voltage
+      type: un16
+      access: rw
+      value: 0
+      scale: 0.1
+      unit: "%"
+      nvm: true
+      min: 0
+      max: 990
+      doc: "Alarm Mid Voltage; default 0, range 0..99; marked * in source, footnote missing (unclear in source)"
+    - id: 0x0332
+      name: alarm_mid_voltage_clear
+      type: un16
+      access: rw
+      value: 0
+      scale: 0.1
+      unit: "%"
+      nvm: true
+      min: 0
+      max: 990
+      doc: "Alarm Mid Voltage Clear; default 0, range 0..99; marked * in source, footnote missing (unclear in source)"
+    - id: 0x031F
+      name: alarm_acknowledge
+      type: un8
+      access: w
+      value: 0
+      doc: "Alarm Acknowledge; command; type and payload not given in source (unclear in source), profile uses un8"
+
+    # Monitor settings: Relay settings
+    - id: 0x034F
+      name: relay_mode
+      type: un8
+      access: rw
+      value: 0
+      nvm: true
+      min: 0
+      max: 2
+      doc: "Relay Mode; default 0, range 0..2; 0 DFLT, 1 CHRG, 2 REM"
+      options:
+        0: "Default"
+        1: "Charge"
+        2: "Remote"
+    - id: 0x034D
+      name: relay_invert
+      type: un8
+      access: rw
+      value: 0
+      nvm: true
+      min: 0
+      max: 1
+      doc: "Relay Invert; default 0, range 0..1; 0 OFF, 1 ON"
+    - id: 0x034E
+      name: relay_state_control
+      type: un8
+      access: rw
+      value: 0
+      nvm: true
+      min: 0
+      max: 1
+      doc: "Relay State/Control; default 0, range 0..1; 0 OPEN, 1 CLSD"
+    - id: 0x100A
+      name: relay_minimal_enable_time
+      type: un16
+      access: rw
+      value: 0
+      unit: min
+      nvm: true
+      min: 0
+      max: 500
+      doc: "Relay Minimal Enable Time; default 0, range 0..500"
+    - id: 0x100B
+      name: relay_disable_time
+      type: un16
+      access: rw
+      value: 0
+      unit: min
+      nvm: true
+      min: 0
+      max: 500
+      doc: "Relay Disable Time; default 0, range 0..500"
+    - id: 0x0350
+      name: relay_low_voltage
+      type: un16
+      access: rw
+      value: 0
+      scale: 0.1
+      unit: V
+      nvm: true
+      min: 0
+      max: 950
+      doc: "Relay Low Voltage; default 0, range 0..95"
+    - id: 0x0351
+      name: relay_low_voltage_clear
+      type: un16
+      access: rw
+      value: 0
+      scale: 0.1
+      unit: V
+      nvm: true
+      min: 0
+      max: 950
+      doc: "Relay Low Voltage Clear; default 0, range 0..95"
+    - id: 0x0352
+      name: relay_high_voltage
+      type: un16
+      access: rw
+      value: 0
+      scale: 0.1
+      unit: V
+      nvm: true
+      min: 0
+      max: 950
+      doc: "Relay High Voltage; default 0, range 0..95"
+    - id: 0x0353
+      name: relay_high_voltage_clear
+      type: un16
+      access: rw
+      value: 0
+      scale: 0.1
+      unit: V
+      nvm: true
+      min: 0
+      max: 950
+      doc: "Relay High Voltage Clear; default 0, range 0..95"
+    - id: 0x0354
+      name: relay_low_starter
+      type: un16
+      access: rw
+      value: 0
+      scale: 0.1
+      unit: V
+      nvm: true
+      min: 0
+      max: 950
+      doc: "Relay Low Starter; default 0, range 0..95; BMV-702/712 only"
+    - id: 0x0355
+      name: relay_low_starter_clear
+      type: un16
+      access: rw
+      value: 0
+      scale: 0.1
+      unit: V
+      nvm: true
+      min: 0
+      max: 950
+      doc: "Relay Low Starter Clear; default 0, range 0..95; BMV-702/712 only"
+    - id: 0x0356
+      name: relay_high_starter
+      type: un16
+      access: rw
+      value: 0
+      scale: 0.1
+      unit: V
+      nvm: true
+      min: 0
+      max: 950
+      doc: "Relay High Starter; default 0, range 0..95; BMV-702/712 only"
+    - id: 0x0357
+      name: relay_high_starter_clear
+      type: un16
+      access: rw
+      value: 0
+      scale: 0.1
+      unit: V
+      nvm: true
+      min: 0
+      max: 950
+      doc: "Relay High Starter Clear; default 0, range 0..95; BMV-702/712 only"
+    - id: 0x035A
+      name: relay_low_temperature
+      type: un16
+      access: rw
+      value: 0
+      scale: 0.01
+      unit: K
+      nvm: true
+      min: 0
+      max: 37200
+      doc: "Relay Low Temperature; BMV-702/712 only; default 0, range 0=disabled; 174..372 (K, unit of range unclear in source; profile min/max cover 0..372 K)"
+    - id: 0x035B
+      name: relay_low_temperature_clear
+      type: un16
+      access: rw
+      value: 0
+      scale: 0.01
+      unit: K
+      nvm: true
+      min: 0
+      max: 37200
+      doc: "Relay Low Temperature Clear; BMV-702/712 only; default 0, range 0=disabled; 174..372 (K, unit of range unclear in source; profile min/max cover 0..372 K)"
+    - id: 0x035C
+      name: relay_high_temperature
+      type: un16
+      access: rw
+      value: 0
+      scale: 0.01
+      unit: K
+      nvm: true
+      min: 0
+      max: 37200
+      doc: "Relay High Temperature; BMV-702/712 only; default 0, range 0=disabled; 174..372 (K, unit of range unclear in source; profile min/max cover 0..372 K)"
+    - id: 0x035D
+      name: relay_high_temperature_clear
+      type: un16
+      access: rw
+      value: 0
+      scale: 0.01
+      unit: K
+      nvm: true
+      min: 0
+      max: 37200
+      doc: "Relay High Temperature Clear; BMV-702/712 only; default 0, range 0=disabled; 174..372 (K, unit of range unclear in source; profile min/max cover 0..372 K)"
+    - id: 0x0361
+      name: relay_mid_voltage
+      type: un16
+      access: rw
+      value: 0
+      scale: 0.1
+      unit: "%"
+      nvm: true
+      min: 0
+      max: 990
+      doc: "Relay Mid Voltage; default 0, range 0..99; BMV-702/712 only"
+    - id: 0x0362
+      name: relay_mid_voltage_clear
+      type: un16
+      access: rw
+      value: 0
+      scale: 0.1
+      unit: "%"
+      nvm: true
+      min: 0
+      max: 990
+      doc: "Relay Mid Voltage Clear; default 0, range 0..99; BMV-702/712 only"
+
+    # Monitor settings: Display settings
+    - id: 0xEEFE
+      name: backlight_intensity
+      type: un8
+      access: rw
+      value: 5
+      nvm: true
+      min: 0
+      max: 9
+      doc: "Backlight Intensity; default 5, range 0..9"
+    - id: 0x0400
+      name: backlight_always_on
+      type: un8
+      access: rw
+      value: 0
+      nvm: true
+      min: 0
+      max: 1
+      doc: "Backlight Always On; default 0, range 0..1; 0 OFF, 1 ON"
+    - id: 0xEEF5
+      name: scroll_speed
+      type: un8
+      access: rw
+      value: 3
+      nvm: true
+      min: 1
+      max: 5
+      doc: "Scroll Speed; default 3, range 1..5"
+    - id: 0xEEE0
+      name: show_voltage
+      type: un8
+      access: rw
+      value: 1
+      nvm: true
+      min: 0
+      max: 1
+      doc: "Show Voltage; default 1, range 0..1; 0 OFF, 1 ON"
+    - id: 0xEEE1
+      name: show_aux_voltage
+      type: un8
+      access: rw
+      value: 1
+      nvm: true
+      min: 0
+      max: 1
+      doc: "Show Auxiliary Voltage; default 1, range 0..1; 0 OFF, 1 ON; BMV-702/712 only"
+    - id: 0xEEE2
+      name: show_mid_voltage
+      type: un8
+      access: rw
+      value: 1
+      nvm: true
+      min: 0
+      max: 1
+      doc: "Show Mid Voltage; default 1, range 0..1; 0 OFF, 1 ON; BMV-702/712 only"
+    - id: 0xEEE3
+      name: show_current
+      type: un8
+      access: rw
+      value: 1
+      nvm: true
+      min: 0
+      max: 1
+      doc: "Show Current; default 1, range 0..1; 0 OFF, 1 ON"
+    - id: 0xEEE4
+      name: show_consumed_ah
+      type: un8
+      access: rw
+      value: 1
+      nvm: true
+      min: 0
+      max: 1
+      doc: "Show Consumed AH; default 1, range 0..1; 0 OFF, 1 ON"
+    - id: 0xEEE5
+      name: show_soc
+      type: un8
+      access: rw
+      value: 1
+      nvm: true
+      min: 0
+      max: 1
+      doc: "Show SOC; default 1, range 0..1; 0 OFF, 1 ON"
+    - id: 0xEEE6
+      name: show_ttg
+      type: un8
+      access: rw
+      value: 1
+      nvm: true
+      min: 0
+      max: 1
+      doc: "Show TTG; default 1, range 0..1; 0 OFF, 1 ON"
+    - id: 0xEEE7
+      name: show_temperature
+      type: un8
+      access: rw
+      value: 1
+      nvm: true
+      min: 0
+      max: 1
+      doc: "Show Temperature; default 1, range 0..1; 0 OFF, 1 ON; BMV-702/712 only"
+    - id: 0xEEE8
+      name: show_power
+      type: un8
+      access: rw
+      value: 1
+      nvm: true
+      min: 0
+      max: 1
+      doc: "Show Power; default 1, range 0..1; 0 OFF, 1 ON"
+
+    # Monitor settings: Commands
+    - id: 0x1029
+      name: zero_current
+      type: un8
+      access: w
+      value: 0
+      doc: "Zero Current"
+    - id: 0x102C
+      name: synchronize
+      type: un8
+      access: w
+      value: 0
+      doc: "Synchronize"
+    - id: 0x0004
+      name: restore_defaults
+      type: un8
+      access: w
+      value: 0
+      doc: "Restore Defaults"
+    - id: 0x1030
+      name: clear_history
+      type: un8
+      access: w
+      value: 0
+      doc: "Clear History"
+
+    # Monitor settings: Miscellaneous
+    - id: 0xEEF9
+      name: sw_version
+      type: un16
+      access: r
+      value: 1032
+      min: 0
+      max: 65535
+      doc: "SW Version; read only; range 0x0000..0xFFFF, displayed as HEX (AA.BB)"
+    - id: 0xEEF6
+      name: setup_lock
+      type: un8
+      access: rw
+      value: 0
+      nvm: true
+      min: 0
+      max: 1
+      doc: "Setup Lock; default 0, range 0..1; 0 OFF, 1 ON"
+    - id: 0xEEFB
+      name: shunt_amps
+      type: un16
+      access: rw
+      value: 500
+      unit: A
+      nvm: true
+      min: 1
+      max: 9999
+      doc: "Shunt Amps; default 500, range 1..9999"
+    - id: 0xEEFA
+      name: shunt_volts
+      type: un16
+      access: rw
+      value: 50
+      scale: 0.001
+      unit: V
+      nvm: true
+      min: 1
+      max: 100
+      doc: "Shunt Volts; default 0.05, range 0.001..0.1"
+    - id: 0xEEF7
+      name: temperature_unit
+      type: un8
+      access: rw
+      value: 0
+      nvm: true
+      min: 0
+      max: 1
+      doc: "Temperature Unit; default 0, range 0..1; 0 CELC, 1 FAHR; BMV-702/712 only"
+    - id: 0xEEF4
+      name: temperature_coefficient
+      type: un16
+      access: rw
+      value: 0
+      scale: 0.1
+      unit: "%CAP/degC"
+      nvm: true
+      min: 0
+      max: 200
+      doc: "Temperature coefficient; default 0, range 0..20; BMV-702/712 only"
+    - id: 0xEEF8
+      name: auxiliary_input
+      type: un8
+      access: rw
+      value: 0
+      nvm: true
+      min: 0
+      max: 2
+      doc: "Auxiliary Input; default 0, range 0..2; 0 START, 1 MID, 2 TEMP; BMV-702/712 only"
+    - id: 0x0FFD
+      name: start_synchronized
+      type: un8
+      access: rw
+      value: 1
+      nvm: true
+      min: 0
+      max: 1
+      doc: "Start synchronized; default 1, range 0..1; 0 OFF, 1 ON; BMV-712 since v4.01, BMV-70x since v3.09"
+    - id: 0xEC41
+      name: settings_changed_timestamp
+      type: un32
+      access: rw
+      value: 0xFFFFFFFF
+      unit: s
+      nvm: true
+      min: 0
+      max: 4294967295
+      doc: "Settings changed timestamp; BMV-712 since v4.01; default 0xFFFFFFFF, range 0..0xFFFFFFFF; see table"
+    - id: 0x0090
+      name: bluetooth_mode
+      type: un8
+      access: rw
+      value: 1
+      nvm: true
+      min: 0
+      max: 1
+      doc: "Bluetooth mode; default 1, range 0..1; BMV-712 since v4.01; see table (values 2..7 reserved)"
+    - id: 0xEEB8
+      name: dc_monitor_mode
+      type: sn16
+      access: rw
+      value: 0
+      nvm: true
+      min: -9
+      max: 8
+      doc: "DC Monitor mode; BMV-712 since v4.07; default 0, range -9..8; see table; text: MON"

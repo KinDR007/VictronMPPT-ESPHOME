@@ -1,0 +1,401 @@
+device: phoenix-inverter
+name: Phoenix Inverter 12V 250VA 230Vac
+product_id: 0xA201
+firmware: 0x0119                       # v1.19 as in tests/fake-phoenix-inverter.yaml
+source: VE.Direct-HEX-Protocol-Phoenix-Inverter.pdf Rev 5 (2021-09-06)
+family: inverter
+
+text:
+  # The document says: "When no VE.Direct queries are sent to the device, the
+  # charger periodically sends human readable (TEXT) data". That implies Text
+  # mode pauses while HEX frames arrive. The pause length is not documented,
+  # suspend_ms is an assumption.
+  mode: suspend
+  suspend_ms: 2000
+  period_ms: 3000                      # interval of tests/fake-phoenix-inverter.yaml
+  blocks:                              # frame of tests/fake-phoenix-inverter.yaml, FW as sent there
+    - - [AC_OUT_I, "50"]
+      - [AC_OUT_V, "23000"]
+      - [AR, "1"]
+      - [CS, "5"]
+      - [FW, "1.19"]
+      - [MODE, "2"]
+      - [PID, "0xA201"]
+      - ["SER#", "HQ141112345"]
+      - [WARN, "1"]
+
+hex:
+  async_ms: 0                          # the document defines no async registers
+  # Capability dependent registers (BLE, relay, apparent power, load sense) are
+  # included because they are documented, although a 32k A201 does not have them.
+  # Values of registers without a text counterpart are emulator choices.
+  registers:
+    - id: 0xEB99
+      name: nvm_command
+      type: un8
+      access: w
+      min: 0
+      max: 4
+      value: 0
+      doc: "NVM command: 0 none, 1 NvmSave, 2 NvmRevert, 3 NvmBackup, 4 NvmDefault (= write to 0x0004)"
+    - id: 0x0004
+      name: restore_default
+      type: un8
+      access: w
+      value: 0
+      doc: "Write restores factory defaults; data ignored, type \"-\" in source"
+    - id: 0x0100
+      name: product_id
+      type: un32
+      access: r
+      value: 0xFEA20100
+      doc: "Product Id (byte 0 = 0, bytes 1+2 PID, byte 3 = 0xFE)"
+    - id: 0x0101
+      name: product_revision
+      type: un24
+      access: r
+      value: 0x100
+      doc: "HW revision (byte 0 = 0, bytes 1+2 revision), value 1 is an emulator choice"
+    - id: 0x0102
+      name: app_version
+      type: un32
+      access: r
+      value: 0x411900
+      doc: "byte 1 minor 0x19, byte 2 major 1 + type bits 01 (application) = 0x41, byte 0 = 0; v1.19"
+    - id: 0x010A
+      name: serial_number
+      type: string
+      access: r
+      value: "HQ141112345"
+      doc: "Serial number"
+    - id: 0x010B
+      name: model_name
+      type: string
+      access: r
+      value: "Phoenix Inverter 12V 250VA 230Vac"
+      doc: "Model name"
+    - id: 0x2203
+      name: ac_out_rated_power
+      type: sn16
+      scale: 1
+      unit: VA
+      access: r
+      value: 250
+      doc: "Rated AC output power, since 1.10"
+    - id: 0x0140
+      name: capabilities1
+      type: un32
+      access: r
+      value: 0x100
+      doc: "Capabilities; small 32k: bit 8 (remote input) only, since 1.15"
+    - id: 0x0150
+      name: capabilities_ble
+      type: un32
+      access: r
+      value: 0x0
+      doc: "BLE capabilities bit 0 on/off supported, bit 1 off permanent; Smart only (source also says 0x0160)"
+    - id: 0x2202
+      name: ac_out_nom_voltage
+      type: un8
+      scale: 1
+      unit: V
+      access: r
+      value: 230
+      doc: "Nominal AC output voltage, since 1.10"
+    - id: 0xEDEF
+      name: bat_voltage
+      type: un8
+      scale: 1
+      unit: V
+      access: r
+      value: 12
+      doc: "Nominal battery voltage (meaning not described), since 1.10"
+    - id: 0x0201
+      name: device_state
+      type: un8
+      access: r
+      value: 5
+      doc: "0 off, 1 low power (eco search), 2 fault, 9 inverting; 5 only for CS consistency, not a listed state"
+    - id: 0x0207
+      name: device_off_reason_2
+      type: un32
+      access: r
+      value: 0x0
+      doc: "bit 0 no input power, 2 soft power button/SW, 3 HW remote input, 4 internal, 5 PayGo; since 1.17"
+    - id: 0x031C
+      name: warning_reason
+      type: un16
+      access: r
+      value: 1
+      doc: "bit 0 low bat V, 1 high bat V, 5 low temp, 6 high temp, 8 overload, 9 poor DC connection, 10 low AC V, 11 high AC V"
+    - id: 0x031E
+      name: alarm_reason
+      type: un16
+      access: r
+      value: 1
+      doc: "same bits as warning_reason, only the reason that triggered an alarm"
+    - id: 0x0090
+      name: ble_mode
+      type: un8
+      access: rw
+      min: 0
+      max: 1
+      value: 1
+      doc: "0 BLE off, 1 BLE on; Smart only, since 1.17; NVM unclear in source"
+    - id: 0x0200
+      name: device_mode
+      type: un8
+      access: rw
+      nvm: true
+      value: 2
+      doc: "2 inverter on, 3 device on (multi compliant, reads 2), 4 device off, 5 eco, 0xFD hibernate"
+      options:
+        2: "Inverter on"
+        4: "Off"
+        5: "Eco"
+    - id: 0xEC41
+      name: settings_changed
+      type: un32
+      access: rw
+      value: 0xFFFFFFFF
+      doc: "Unix timestamp set by external apps, no effect on the inverter; default 0xFFFFFFFF; since 1.17; NVM unclear in source"
+    - id: 0x1040
+      name: history_time
+      type: un32
+      scale: 1
+      unit: s
+      access: r
+      value: 0x1E240
+      doc: "Lifetime operating time, since 1.17"
+    - id: 0x1041
+      name: history_energy
+      type: un32
+      scale: 0.01
+      unit: kVAh
+      access: r
+      value: 0x4D2
+      doc: "Lifetime energy, since 1.17"
+    - id: 0x2201
+      name: ac_out_current
+      type: sn16
+      scale: 0.1
+      unit: A
+      access: r
+      value: 50
+      doc: "Text AC_OUT_I"
+    - id: 0x2200
+      name: ac_out_voltage
+      type: sn16
+      scale: 0.01
+      unit: V
+      access: r
+      value: 0x59D8
+      doc: "Text AC_OUT_V"
+    - id: 0x2205
+      name: ac_out_apparent_power
+      type: sn32
+      scale: 1
+      unit: VA
+      access: r
+      value: 1150
+      doc: "Apparent power, since 1.15 (230 V x 5.0 A)"
+    - id: 0xEB4E
+      name: inv_loop_get_iinv
+      type: sn16
+      scale: 0.001
+      unit: A
+      access: r
+      value: 5000
+      doc: "Inverter loop current"
+    - id: 0xED8D
+      name: dc_channel1_voltage
+      type: sn16
+      scale: 0.01
+      unit: V
+      access: r
+      value: 1250
+      doc: "Battery voltage"
+    - id: 0x0230
+      name: ac_out_voltage_setpoint
+      type: un16
+      scale: 0.01
+      unit: V
+      access: w
+      nvm: true
+      min: 21000
+      max: 25300
+      value: 0x59D8
+      doc: "Clamped to setpoint_min/max; NVM implied by section; limits are emulator choices"
+    - id: 0x0231
+      name: ac_out_voltage_setpoint_min
+      type: un16
+      scale: 0.01
+      unit: V
+      access: r
+      value: 0x5208
+      doc: "Limit for ac_out_voltage_setpoint"
+    - id: 0x0232
+      name: ac_out_voltage_setpoint_max
+      type: un16
+      scale: 0.01
+      unit: V
+      access: r
+      value: 0x62D4
+      doc: "Limit for ac_out_voltage_setpoint"
+    - id: 0x2206
+      name: ac_load_sense_power_threshold
+      type: un16
+      scale: 1
+      unit: VA
+      access: w
+      nvm: true
+      value: 25
+      doc: "Eco search active below this load, since 1.15; NVM implied by section"
+    - id: 0x2207
+      name: ac_load_sense_power_clear
+      type: un16
+      scale: 1
+      unit: VA
+      access: w
+      nvm: true
+      value: 40
+      doc: "Eco search inactive above this load, since 1.15; NVM implied by section"
+    - id: 0xEB03
+      name: inv_wave_set50hz_not60hz
+      type: un8
+      access: w
+      nvm: true
+      min: 0
+      max: 1
+      value: 1
+      doc: "0 = 60 Hz, 1 = 50 Hz; effective only after NvmSave"
+    - id: 0xEB04
+      name: inv_oper_eco_mode_inv_min
+      type: sn16
+      scale: 0.001
+      unit: A
+      access: w
+      nvm: true
+      value: 100
+      doc: "Eco threshold on AC current, FW 1.00-1.14 only; NVM implied by section"
+    - id: 0xEB06
+      name: inv_oper_eco_mode_retry_time
+      type: un8
+      scale: 0.25
+      unit: s
+      access: w
+      nvm: true
+      value: 12
+      doc: "Interval of eco power test bursts; NVM implied by section"
+    - id: 0xEB10
+      name: inv_oper_eco_load_detect_periods
+      type: un8
+      scale: 0.02
+      unit: s
+      access: w
+      nvm: true
+      value: 4
+      doc: "Burst length in AC periods, since 1.17; scale 0.02 (50 Hz) or 0.016 (60 Hz); NVM implied by section"
+    - id: 0x2210
+      name: shutdown_low_voltage_set
+      type: un16
+      scale: 0.01
+      unit: V
+      access: w
+      nvm: true
+      value: 930
+      doc: "Low battery shutdown threshold; NVM implied by section"
+    - id: 0x0320
+      name: alarm_low_voltage_set
+      type: un16
+      scale: 0.01
+      unit: V
+      access: w
+      nvm: true
+      value: 1090
+      doc: "Low battery warning threshold; NVM implied by section"
+    - id: 0x0321
+      name: alarm_low_voltage_clear
+      type: un16
+      scale: 0.01
+      unit: V
+      access: w
+      nvm: true
+      value: 1200
+      doc: "Charge detect threshold after low voltage shutdown; NVM implied by section"
+    - id: 0x2211
+      name: voltage_range_min
+      type: un16
+      scale: 0.01
+      unit: V
+      access: r
+      value: 900
+      doc: "Limit for battery user thresholds"
+    - id: 0x2212
+      name: voltage_range_max
+      type: un16
+      scale: 0.01
+      unit: V
+      access: r
+      value: 1600
+      doc: "Limit for battery user thresholds"
+    - id: 0xEBBA
+      name: inv_prot_ubat_dyn_cutoff_enable
+      type: un8
+      access: w
+      nvm: true
+      min: 0
+      max: 1
+      value: 0
+      doc: "0 disabled, 1 enabled (shutdown threshold depends on AC-out current), since 1.03; NVM implied by section"
+    - id: 0xEBB7
+      name: inv_prot_ubat_dyn_cutoff_factor
+      type: un16
+      access: w
+      nvm: true
+      value: 0
+      doc: "Dynamic cutoff factor, meaning not described, since 1.03"
+    - id: 0xEBB5
+      name: inv_prot_ubat_dyn_cutoff_factor2000
+      type: un16
+      access: w
+      nvm: true
+      value: 0
+      doc: "Dynamic cutoff factor, meaning not described, since 1.03"
+    - id: 0xEBB3
+      name: inv_prot_ubat_dyn_cutoff_factor250
+      type: un16
+      access: w
+      nvm: true
+      value: 0
+      doc: "Dynamic cutoff factor, meaning not described, since 1.03"
+    - id: 0xEBB2
+      name: inv_prot_ubat_dyn_cutoff_factor5
+      type: un16
+      access: w
+      nvm: true
+      value: 0
+      doc: "Dynamic cutoff factor, meaning not described, since 1.03"
+    - id: 0xEBB1
+      name: inv_prot_ubat_dyn_cutoff_voltage
+      type: un16
+      scale: 0.001
+      unit: V
+      access: r
+      value: 0x2904
+      doc: "Effective dynamic shutdown threshold, since 1.03"
+    - id: 0x034E
+      name: relay_control
+      type: un8
+      access: rw
+      min: 0
+      max: 1
+      value: 0
+      doc: "0 off (NO open), 1 on (NO closed); read = actual status, write only effective in relay mode 2 (remote)"
+    - id: 0x034F
+      name: relay_mode
+      type: un8
+      access: w
+      nvm: true
+      value: 4
+      doc: "4 normal, 0 warnings and alarms, 5 battery low, 6 external fan, 3 disabled, 2 remote"
