@@ -32,6 +32,19 @@ Shortly after, the entities publish their values. In Home Assistant they appear 
 | `Dropping block due to checksum mismatch` warnings | Noise on the line, 5 V level on a 3.3 V input, long unshielded cable |
 | Some entities stay unknown | The device does not send that field, see [Entities](entities.md) |
 
+With `protocol: hex` the configuration log also shows `Protocol: HEX`, and after the start:
+
+```text
+[I][victron:...]: HEX firmware 1.56
+[I][victron:...]: HEX product id 0xA053 (SmartSolar MPPT 75|15)
+```
+
+| Symptom | Likely cause |
+| --- | --- |
+| `No answer to HEX ping` every 10 s | ESP TX not connected to the device RX (pin 2), wrong `tx_pin` |
+| `Register 0x.... is not supported by the device` | The register does not exist on this product or firmware |
+| `Write to NVM register ... rejected: last write ...` | A setting was changed again within `min_write_interval`, see [HEX-mode](hex-mode.md) |
+
 See [Troubleshooting](troubleshooting.md) for more.
 
 ## 3. Inspect the raw VE.Direct traffic

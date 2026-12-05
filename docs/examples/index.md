@@ -24,6 +24,16 @@ Every example is a complete configuration from the repository root, validated an
 
     [:octicons-arrow-right-24: Open](smartsolar-mppt-advanced.md)
 
+-   :material-cog-transfer:{ .lg .middle } **Solar charger, HEX-mode**
+
+    ---
+
+    Registers and settings over VE.Direct HEX-mode: charge current, charger mode, load output.
+
+    <small>ESP8266</small>
+
+    [:octicons-arrow-right-24: Open](smartsolar-mppt-hex.md)
+
 -   :material-lan:{ .lg .middle } **Multiple devices**
 
     ---

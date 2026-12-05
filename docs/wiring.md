@@ -1,6 +1,6 @@
 # Wiring
 
-The VE.Direct port is a 4-pin JST-PH 2.0 mm jack carrying a TTL-level UART. The component only reads data, so only **GND** and the device's **TX** line have to be connected.
+The VE.Direct port is a 4-pin JST-PH 2.0 mm jack carrying a TTL-level UART. In Text-mode (default) the component only reads data, so only **GND** and the device's **TX** line have to be connected. [HEX-mode](hex-mode.md) also needs the ESP TX connected to the device **RX** (pin 2).
 
 ![UART-TTL wiring between the Victron VE.Direct port and the ESP32/ESP8266, and the pinout of the JST-PH 2.0mm jack](assets/images/vedirect-wiring.svg){ .wiring-diagram }
 
