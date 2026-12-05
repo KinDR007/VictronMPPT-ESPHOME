@@ -1,12 +1,18 @@
 #pragma once
 
 #include <array>
+#include <string>
 #include <vector>
 #include "esphome/core/component.h"
+#include "esphome/core/hal.h"
+#include "esphome/core/helpers.h"
 #include "esphome/components/binary_sensor/binary_sensor.h"
 #include "esphome/components/sensor/sensor.h"
 #include "esphome/components/text_sensor/text_sensor.h"
 #include "esphome/components/uart/uart.h"
+#include "hex_client.h"
+#include "hex_codec.h"
+#include "hex_register.h"
 
 namespace esphome::victron {
 
@@ -21,6 +27,33 @@ class VictronComponent : public uart::UARTDevice, public Component {
     this->throttle_threshold_ = periods == 0 ? 0 : periods * BLOCK_PERIOD_MS - BLOCK_PERIOD_MS / 2;
   }
   void set_validate_checksum(bool validate_checksum) { this->validate_checksum_ = validate_checksum; }
+
+  // VE.Direct HEX-mode, see docs/hex-mode.md
+  void set_hex_mode(bool hex_mode) { this->hex_mode_ = hex_mode; }
+  void set_hex_update_interval(uint32_t interval) { this->hex_update_interval_ = interval; }
+  void set_hex_request_timeout(uint32_t timeout) { this->hex_client_.set_timeout(timeout); }
+  void set_hex_retries(uint8_t retries) { this->hex_client_.set_retries(retries); }
+  void set_hex_keepalive(uint32_t keepalive) { this->hex_keepalive_ = keepalive; }
+  void set_hex_min_write_interval(uint32_t interval) { this->hex_min_write_interval_ = interval; }
+  void register_hex_binding(HexBinding *binding) {
+    binding->set_parent(this);
+    this->hex_bindings_.push_back(binding);
+  }
+  bool is_hex_online() const { return this->hex_online_; }
+  // Queues a Set of a numeric register. Rejected (false) when offline, out of
+  // range, or an NVM register is written again within min_write_interval.
+  // A value equal to the last read value is not written (true) unless `force`.
+  bool write_register(uint16_t id, hex::Type type, int64_t value, bool nvm, bool force = false);
+  // Queues a Get; the value reaches the bindings and the on_hex_frame trigger
+  bool read_register(uint16_t id);
+  template<typename F> void add_on_hex_frame_callback(F &&callback) {
+    this->collect_hex_frames_ = true;
+    this->hex_frame_callback_.add(std::forward<F>(callback));
+  }
+  template<typename F> void add_on_async_callback(F &&callback) {
+    this->collect_hex_frames_ = true;
+    this->async_callback_.add(std::forward<F>(callback));
+  }
   void reserve_staged_numerics(size_t count) {
     this->staged_numerics_.reserve(this->staged_numerics_.capacity() + count);
   }
@@ -228,12 +261,20 @@ class VictronComponent : public uart::UARTDevice, public Component {
     dc_input_power_sensor_ = dc_input_power_sensor;
   }
 
+  void setup() override;
   void dump_config() override;
   void loop() override;
 
   float get_setup_priority() const override { return setup_priority::DATA; }
 
  protected:
+  // Overridden by the unit tests to control time
+  virtual uint32_t get_millis() const { return millis(); }
+  void hex_loop_(uint32_t now);
+  void handle_hex_complete_(const hex::Request &request, const hex::Frame *response);
+  void hex_go_offline_();
+  void handle_hex_frame_(uint32_t now);
+  void dispatch_register_frame_(const hex::Frame &frame);
   void handle_value_();
   void start_block_(uint32_t now);
   struct BlockThrottle {
@@ -327,7 +368,26 @@ class VictronComponent : public uart::UARTDevice, public Component {
   text_sensor::TextSensor *alarm_reason_text_sensor_{nullptr};
   text_sensor::TextSensor *model_description_text_sensor_{nullptr};
 
-  int state_{0};
+  int state_{0};            // 0 idle, 1 label, 2 value
+  uint16_t hex_length_{0};  // characters of the HEX frame being received, 0 = none
+  std::string hex_frame_;
+  bool collect_hex_frames_{false};
+
+  bool hex_mode_{false};
+  bool hex_online_{false};
+  bool hex_starting_{false};
+  uint32_t hex_update_interval_{10000};
+  uint32_t hex_keepalive_{20000};
+  uint32_t hex_min_write_interval_{60000};
+  uint32_t hex_last_start_{0};
+  uint32_t hex_nvm_writes_{0};
+  size_t hex_poll_index_{0};
+  hex::HexClient hex_client_;
+  std::vector<HexBinding *> hex_bindings_;
+  // Last write time per NVM register
+  std::vector<std::pair<uint16_t, uint32_t>> hex_nvm_last_write_;
+  CallbackManager<void(std::string)> hex_frame_callback_;
+  CallbackManager<void(uint16_t, std::vector<uint8_t>)> async_callback_;
   std::string label_;
   std::string value_;
   uint32_t last_rx_{0};

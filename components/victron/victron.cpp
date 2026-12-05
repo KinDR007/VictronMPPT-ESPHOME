@@ -8,6 +8,10 @@
 #ifndef ESPHOME_LOG_TAG
 #define ESPHOME_LOG_TAG(name, tag) static const char *const name = tag
 #endif
+// Fallback for older ESPHome versions
+#ifndef LOG_STR_LITERAL
+#define LOG_STR_LITERAL(s) (s)
+#endif
 
 namespace esphome::victron {
 
@@ -15,6 +19,18 @@ ESPHOME_LOG_TAG(TAG, "victron");
 
 // Max. UART bytes per loop() call to avoid starving other components
 static constexpr size_t MAX_BYTES_PER_LOOP = 128;
+// Longest HEX frame: ':', command, 255 payload bytes and checksum as hex
+static constexpr uint16_t MAX_HEX_FRAME_LENGTH = hex::MAX_FRAME_LENGTH;
+// Startup (ping, product id) is retried at this interval while the device is offline
+static constexpr uint32_t HEX_START_RETRY_MS = 10000;
+// Consecutive request failures that mark the device offline
+static constexpr uint8_t HEX_MAX_FAILURES = 3;
+// Tags of the startup requests
+static constexpr uint8_t HEX_TAG_START = 1;
+static constexpr uint8_t HEX_TAG_FIRMWARE_24BIT = 2;
+static constexpr uint8_t HEX_TAG_PRODUCT_ID = 3;
+
+static const char *device_type_text(int value);
 
 static constexpr uint8_t OFF_REASONS_SIZE = 16;
 static constexpr const char *OFF_REASONS[OFF_REASONS_SIZE] = {
@@ -44,6 +60,16 @@ void VictronComponent::dump_config() {  // NOLINT(google-readability-function-si
                 "  Throttle: %" PRIu32 " ms (effective: %" PRIu32 " ms per block type)\n"
                 "  Validate checksum: %s",
                 this->throttle_, std::max<uint32_t>(periods, 1) * BLOCK_PERIOD_MS, YESNO(this->validate_checksum_));
+  if (this->hex_mode_) {
+    ESP_LOGCONFIG(TAG,
+                  "  Protocol: HEX\n"
+                  "    Update interval: %" PRIu32 " ms\n"
+                  "    Keepalive: %" PRIu32 " ms\n"
+                  "    Min. write interval (NVM): %" PRIu32 " ms\n"
+                  "    Register entities: %u",
+                  this->hex_update_interval_, this->hex_keepalive_, this->hex_min_write_interval_,
+                  static_cast<unsigned>(this->hex_bindings_.size()));
+  }
   LOG_BINARY_SENSOR("  ", "Load state", load_state_binary_sensor_);
   LOG_BINARY_SENSOR("  ", "Relay state", relay_state_binary_sensor_);
   LOG_SENSOR("  ", "Max Power Yesterday", max_power_yesterday_sensor_);
@@ -161,16 +187,20 @@ void VictronComponent::clear_staged_() {
 }
 
 void VictronComponent::loop() {
-  const uint32_t now = millis();
-  if ((state_ > 0) && (now - last_rx_ >= 200)) {
+  const uint32_t now = this->get_millis();
+  if ((state_ > 0 || hex_length_ > 0) && (now - last_rx_ >= 200)) {
     // No data in the middle of a block: discard the incomplete block
     ESP_LOGW(TAG, "Discarding incomplete block: no data received for 200 ms");
     state_ = 0;
+    hex_length_ = 0;
     checksum_ = 0;
     this->in_block_ = false;
     this->publish_block_ = false;
     this->clear_staged_();
   }
+
+  if (this->hex_mode_)
+    this->hex_loop_(now);
 
   if (!available())
     return;
@@ -181,6 +211,30 @@ void VictronComponent::loop() {
     uint8_t c;
     read_byte(&c);
     bytes_read++;
+
+    // VE.Direct HEX frame (":...\n"), e.g. an asynchronous message. It may
+    // interrupt a text block anywhere except the checksum byte, which can be
+    // ':' itself. The text block is resumed afterwards and its checksum
+    // excludes the HEX bytes.
+    if (hex_length_ > 0) {
+      if (c == '\n') {
+        hex_length_ = 0;
+        if (this->collect_hex_frames_)
+          this->handle_hex_frame_(now);
+      } else if (++hex_length_ > MAX_HEX_FRAME_LENGTH) {
+        ESP_LOGW(TAG, "Discarding HEX frame without end");
+        hex_length_ = 0;
+      } else if (this->collect_hex_frames_) {
+        hex_frame_.push_back(c);
+      }
+      continue;
+    }
+    if (c == ':' && !(state_ == 2 && label_ == "Checksum")) {
+      hex_length_ = 1;
+      hex_frame_.assign(1, ':');
+      continue;
+    }
+
     checksum_ = (checksum_ + c) & 0xff;
     if (state_ == 0) {
       if (c == '\r' || c == '\n') {
@@ -191,15 +245,6 @@ void VictronComponent::loop() {
       state_ = 1;
     }
     if (state_ == 1) {
-      // Start of a VE.Direct HEX frame
-      if (c == ':') {
-        state_ = 3;
-        checksum_ = 0;
-        this->in_block_ = false;
-        this->publish_block_ = false;
-        this->clear_staged_();
-        continue;
-      }
       if (c == '\t') {
         state_ = 2;
         // The first label of a block identifies its type
@@ -243,15 +288,226 @@ void VictronComponent::loop() {
         value_.push_back(c);
       }
     }
-    // Discard VE.Direct HEX frame
-    if (state_ == 3) {
-      if (c == '\r' || c == '\n') {
-        state_ = 0;
-        checksum_ = 0;
-        this->clear_staged_();
-      }
+  }
+}
+
+void VictronComponent::setup() {
+  if (this->collect_hex_frames_ || this->hex_mode_)
+    this->hex_frame_.reserve(MAX_HEX_FRAME_LENGTH);
+  if (!this->hex_mode_)
+    return;
+  this->collect_hex_frames_ = true;
+  size_t nvm_bindings = 0;
+  for (auto *binding : this->hex_bindings_)
+    nvm_bindings += binding->is_nvm() ? 1 : 0;
+  this->hex_nvm_last_write_.reserve(nvm_bindings);
+  this->hex_client_.set_sender([this](const char *frame, size_t length) {
+    ESP_LOGV(TAG, "HEX TX %.*s", static_cast<int>(length - 1), frame);
+    this->write_array(reinterpret_cast<const uint8_t *>(frame), length);
+  });
+  this->hex_client_.set_on_complete([this](const hex::Request &request, const hex::Frame *response) {
+    this->handle_hex_complete_(request, response);
+  });
+}
+
+void VictronComponent::hex_loop_(uint32_t now) {
+  if (!this->hex_online_) {
+    if (!this->hex_starting_ && (this->hex_last_start_ == 0 || now - this->hex_last_start_ >= HEX_START_RETRY_MS)) {
+      this->hex_last_start_ = now == 0 ? 1 : now;
+      // Ping first: the answer tells whether the product has 16-bit or 24-bit versions
+      this->hex_starting_ = this->hex_client_.request(hex::CMD_PING, 0, nullptr, 0, HEX_TAG_START);
+    }
+  } else if (this->hex_client_.idle()) {
+    // One poll at a time keeps the queue free for writes; round robin over the due bindings
+    const size_t count = this->hex_bindings_.size();
+    for (size_t i = 0; i < count; i++) {
+      const size_t index = (this->hex_poll_index_ + i) % count;
+      auto *binding = this->hex_bindings_[index];
+      uint32_t interval = binding->get_update_interval();
+      if (interval == HEX_INTERVAL_DEFAULT)
+        interval = this->hex_update_interval_;
+      if (interval == HEX_INTERVAL_NEVER || !binding->is_supported())
+        continue;
+      if (binding->polled && now - binding->last_poll < interval)
+        continue;
+      binding->polled = true;
+      binding->last_poll = now;
+      this->hex_poll_index_ = index + 1;
+      this->hex_client_.get(binding->get_register());
+      break;
+    }
+    // Keeps devices with hibernation (Phoenix Inverter) awake
+    if (this->hex_client_.idle() && this->hex_keepalive_ > 0 &&
+        now - this->hex_client_.last_send() >= this->hex_keepalive_) {
+      this->hex_client_.request(hex::CMD_PING);
     }
   }
+
+  this->hex_client_.loop(now);
+
+  if (this->hex_client_.consecutive_failures() >= HEX_MAX_FAILURES)
+    this->hex_go_offline_();
+}
+
+void VictronComponent::handle_hex_complete_(const hex::Request &request, const hex::Frame *response) {
+  switch (request.tag) {
+    case HEX_TAG_START: {
+      this->hex_starting_ = false;
+      if (response == nullptr || response->command != hex::RSP_PING) {
+        ESP_LOGD(TAG, "No answer to HEX ping, retrying in %" PRIu32 " s", HEX_START_RETRY_MS / 1000);
+        return;
+      }
+      this->hex_online_ = true;
+      const uint16_t version = response->word();
+      if ((version & hex::PING_NO_VERSION) == hex::PING_NO_VERSION) {
+        this->hex_client_.get(hex::REG_FIRMWARE_24BIT, HEX_TAG_FIRMWARE_24BIT);
+      } else {
+        const std::string text = hex::format_version(version);
+        ESP_LOGI(TAG, "HEX firmware %s", text.c_str());
+        auto *sensor = this->firmware_version_text_sensor_;
+        if (sensor != nullptr && !sensor->has_state())
+          sensor->publish_state(text);
+      }
+      this->hex_client_.request(hex::CMD_PRODUCT_ID, 0, nullptr, 0, HEX_TAG_PRODUCT_ID);
+      return;
+    }
+    case HEX_TAG_FIRMWARE_24BIT: {
+      int64_t value;
+      if (response == nullptr || response->command != hex::RSP_GET || response->flags() != 0 ||
+          !hex::decode_int(hex::Type::UN24, response->value(), response->value_length(), value))
+        return;
+      const std::string text = hex::format_version_24bit(value);
+      ESP_LOGI(TAG, "HEX firmware %s", text.c_str());
+      auto *sensor = this->firmware_version_24bit_text_sensor_;
+      if (sensor != nullptr && !sensor->has_state())
+        sensor->publish_state(text);
+      return;
+    }
+    case HEX_TAG_PRODUCT_ID: {
+      if (response == nullptr || response->command != hex::RSP_DONE)
+        return;
+      const char *type = device_type_text(response->word());
+      ESP_LOGI(TAG, "HEX product id 0x%04X (%s)", response->word(), type);
+      auto *sensor = this->device_type_text_sensor_;
+      if (sensor != nullptr && !sensor->has_state())
+        sensor->publish_state(type);
+      return;
+    }
+    default:
+      return;
+  }
+}
+
+void VictronComponent::hex_go_offline_() {
+  if (this->hex_online_) {
+    ESP_LOGW(TAG, "Device does not answer HEX requests, retrying every %" PRIu32 " s", HEX_START_RETRY_MS / 1000);
+  }
+  this->hex_online_ = false;
+  this->hex_starting_ = false;
+  this->hex_client_.clear();
+  for (auto *binding : this->hex_bindings_)
+    binding->polled = false;
+}
+
+void VictronComponent::handle_hex_frame_(uint32_t now) {
+  ESP_LOGV(TAG, "HEX RX %s", this->hex_frame_.c_str());
+  this->hex_frame_callback_.call(this->hex_frame_);
+  hex::Frame frame;
+  const hex::DecodeError error = hex::decode(this->hex_frame_.data(), this->hex_frame_.size(), frame);
+  if (error != hex::DecodeError::NONE) {
+    ESP_LOGD(TAG, "Invalid HEX frame (%s): %s", hex::decode_error_text(error), this->hex_frame_.c_str());
+    return;
+  }
+  this->hex_client_.handle_frame(frame, now);
+  if (frame.has_register())
+    this->dispatch_register_frame_(frame);
+}
+
+void VictronComponent::dispatch_register_frame_(const hex::Frame &frame) {
+  const uint16_t id = frame.register_id();
+  const uint8_t flags = frame.flags();
+  if (flags != 0) {
+    ESP_LOGW(TAG, "%s of register 0x%04X failed: flags 0x%02X%s%s%s",
+             frame.command == hex::RSP_SET ? LOG_STR_LITERAL("Set") : LOG_STR_LITERAL("Get"), id, flags,
+             (flags & hex::FLAG_UNKNOWN_ID) ? LOG_STR_LITERAL(" unknown id") : LOG_STR_LITERAL(""),
+             (flags & hex::FLAG_NOT_SUPPORTED) ? LOG_STR_LITERAL(" not supported") : LOG_STR_LITERAL(""),
+             (flags & hex::FLAG_PARAMETER_ERROR) ? LOG_STR_LITERAL(" parameter error") : LOG_STR_LITERAL(""));
+  } else if (frame.command == hex::RSP_ASYNC) {
+    this->async_callback_.call(id, std::vector<uint8_t>(frame.value(), frame.value() + frame.value_length()));
+  }
+  for (auto *binding : this->hex_bindings_) {
+    if (binding->get_register() != id)
+      continue;
+    if (flags == 0) {
+      binding->handle_value(frame.value(), frame.value_length());
+    } else if (frame.command == hex::RSP_GET && (flags & hex::FLAG_UNKNOWN_ID)) {
+      binding->handle_unsupported();
+    } else if (frame.command == hex::RSP_SET) {
+      binding->handle_rejected();
+    }
+  }
+}
+
+bool VictronComponent::read_register(uint16_t id) {
+  if (!this->hex_mode_) {
+    ESP_LOGW(TAG, "Reading register 0x%04X needs protocol: hex", id);
+    return false;
+  }
+  return this->hex_client_.get(id);
+}
+
+bool VictronComponent::write_register(uint16_t id, hex::Type type, int64_t value, bool nvm, bool force) {
+  auto reject = [this, id]() {
+    for (auto *binding : this->hex_bindings_) {
+      if (binding->get_register() == id)
+        binding->handle_rejected();
+    }
+    return false;
+  };
+  if (!this->hex_mode_ || !this->hex_online_) {
+    ESP_LOGW(TAG, "Write to register 0x%04X rejected: device offline", id);
+    return reject();
+  }
+  uint8_t data[4];
+  const size_t length = hex::encode_int(type, value, data);
+  if (length == 0) {
+    ESP_LOGW(TAG, "Write to register 0x%04X rejected: %" PRId64 " does not fit the register type", id, value);
+    return reject();
+  }
+  for (auto *binding : this->hex_bindings_) {
+    if (!force && binding->get_register() == id && binding->has_value() && binding->get_type() == type &&
+        binding->get_raw() == value) {
+      ESP_LOGD(TAG, "Register 0x%04X already has value %" PRId64 ", not written", id, value);
+      binding->handle_rejected();
+      return true;
+    }
+  }
+  const uint32_t now = this->get_millis();
+  if (nvm) {
+    auto it = std::find_if(this->hex_nvm_last_write_.begin(), this->hex_nvm_last_write_.end(),
+                           [id](const std::pair<uint16_t, uint32_t> &entry) { return entry.first == id; });
+    if (it != this->hex_nvm_last_write_.end() && now - it->second < this->hex_min_write_interval_) {
+      ESP_LOGW(TAG,
+               "Write to NVM register 0x%04X rejected: last write %" PRIu32 " s ago, min_write_interval %" PRIu32 " s",
+               id, (now - it->second) / 1000, this->hex_min_write_interval_ / 1000);
+      return reject();
+    }
+    if (it == this->hex_nvm_last_write_.end()) {
+      this->hex_nvm_last_write_.emplace_back(id, now);
+    } else {
+      it->second = now;
+    }
+    this->hex_nvm_writes_++;
+    ESP_LOGI(TAG, "Writing NVM register 0x%04X = %" PRId64 " (NVM write #%" PRIu32 " since boot)", id, value,
+             this->hex_nvm_writes_);
+  } else {
+    ESP_LOGD(TAG, "Writing register 0x%04X = %" PRId64, id, value);
+  }
+  if (!this->hex_client_.request(hex::CMD_SET, id, data, length, 0, true)) {
+    ESP_LOGW(TAG, "Write to register 0x%04X rejected: request queue full", id);
+    return reject();
+  }
+  return true;
 }
 
 static const char *charging_mode_text(int value) {

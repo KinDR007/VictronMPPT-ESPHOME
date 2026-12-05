@@ -28,12 +28,17 @@ class MockUART : public uart::UARTComponent {
     *data = this->rx_[this->position_];
     return true;
   }
-  void write_array(const uint8_t *data, size_t len) override {}
+  void write_array(const uint8_t *data, size_t len) override {
+    this->tx_.append(reinterpret_cast<const char *>(data), len);
+  }
   uart::UARTFlushResult flush() override { return uart::UARTFlushResult::UART_FLUSH_RESULT_ASSUMED_SUCCESS; }
   void check_logger_conflict() override {}
 #if defined(USE_ESP8266) || defined(USE_ESP32)
   void load_settings(bool dump_config) override {}
 #endif
+
+  // Everything the component sent
+  std::string tx_;
 
  protected:
   std::vector<uint8_t> rx_;
@@ -51,6 +56,11 @@ class TestableVictron : public VictronComponent {
   using VictronComponent::label_;
   using VictronComponent::last_rx_;
   using VictronComponent::value_;
+
+  // Fake clock for the HEX tests; the Text-mode tests use the real one
+  uint32_t get_millis() const override { return this->fake_clock ? this->clock : millis(); }
+  bool fake_clock{false};
+  uint32_t clock{0};
 
   MockUART uart_;
 };

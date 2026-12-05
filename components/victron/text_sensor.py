@@ -1,8 +1,20 @@
 import esphome.codegen as cg
 from esphome.components import text_sensor
 import esphome.config_validation as cv
+from esphome.const import CONF_OPTIONS
 
 from . import CONF_VICTRON_ID, VICTRON_COMPONENT_SCHEMA
+from .common import victron_ns
+from .hex_schema import (
+    CONF_REGISTER,
+    OPTIONS_SCHEMA,
+    dispatch,
+    final_validate_register_entity,
+    raw_in_type,
+    register_keys,
+    resolve_preset,
+    setup_binding,
+)
 
 try:
     from esphome.components.const import CONF_DEVICE_TYPE, CONF_SERIAL_NUMBER
@@ -48,7 +60,7 @@ TEXT_SENSORS = [
 ]
 
 
-CONFIG_SCHEMA = VICTRON_COMPONENT_SCHEMA.extend(
+TEXT_MODE_SCHEMA = VICTRON_COMPONENT_SCHEMA.extend(
     {
         cv.Optional(CONF_CHARGING_MODE): text_sensor.text_sensor_schema(),
         cv.Optional(CONF_ERROR): text_sensor.text_sensor_schema(),
@@ -68,8 +80,36 @@ CONFIG_SCHEMA = VICTRON_COMPONENT_SCHEMA.extend(
     }
 )
 
+HexTextSensor = victron_ns.class_("HexTextSensor", text_sensor.TextSensor)
+
+REGISTER_SCHEMA = cv.All(
+    resolve_preset(scale=False, options=True),
+    text_sensor.text_sensor_schema(HexTextSensor).extend(
+        {
+            **register_keys(),
+            # Labels of enum values {raw: label}
+            cv.Optional(CONF_OPTIONS): OPTIONS_SCHEMA,
+        }
+    ),
+    raw_in_type,
+)
+
+CONFIG_SCHEMA = dispatch(REGISTER_SCHEMA, TEXT_MODE_SCHEMA)
+
+FINAL_VALIDATE_SCHEMA = final_validate_register_entity
+
+
+async def register_to_code(config):
+    var = await text_sensor.new_text_sensor(config)
+    for raw, label in config.get(CONF_OPTIONS, {}).items():
+        cg.add(var.add_option(raw, label))
+    await setup_binding(var, config)
+
 
 def to_code(config):
+    if CONF_REGISTER in config:
+        yield register_to_code(config)
+        return
     hub = yield cg.get_variable(config[CONF_VICTRON_ID])
     count = 0
     for key in TEXT_SENSORS:

@@ -1204,14 +1204,82 @@ TEST_F(VictronChecksumTest, HexFrameBetweenTextFramesIsIgnored) {
   EXPECT_NEAR(this->bat_v_.state, 12.46f, 0.001f);
 }
 
-TEST_F(VictronChecksumTest, HexFrameInsideTextFrameDropsTextFrame) {
+// Asynchronous HEX messages may interrupt a text frame anywhere except the
+// checksum byte. The text frame is resumed and its checksum excludes the HEX bytes.
+TEST_F(VictronChecksumTest, HexFrameInsideTextFrameKeepsTextFrame) {
+  const std::string hex = ":A0102000543\n";
+  const std::vector<std::pair<std::string, std::string>> positions = {
+      {"V\t12450", "V\t124" + hex + "50"},      // inside a value
+      {"\r\nLOAD", hex + "\r\nLOAD"},           // after a value
+      {"\r\nLOAD", "\r\n" + hex + "LOAD"},      // before a label
+      {"\r\nLOAD", "\r\nLO" + hex + "AD"},      // inside a label
+      {"\r\nChecksum", hex + "\r\nChecksum"},   // before the checksum field
+      {"Checksum\t", "Checksum" + hex + "\t"},  // inside the checksum label
+  };
+  for (const auto &[from, to] : positions) {
+    TestableVictron v;
+    sensor::Sensor bat_v;
+    binary_sensor::BinarySensor load;
+    text_sensor::TextSensor serial;
+    v.set_battery_voltage_sensor(&bat_v);
+    v.set_load_state_binary_sensor(&load);
+    v.set_serial_number_text_sensor(&serial);
+
+    auto bytes = encode_frame(mppt_frame("12450"));
+    replace(bytes, from, to);
+    feed(v, bytes);
+
+    EXPECT_NEAR(bat_v.state, 12.45f, 0.001f) << to;
+    EXPECT_TRUE(load.state) << to;
+    EXPECT_EQ(serial.state, "HQ1942K7LJ8") << to;
+  }
+}
+
+TEST_F(VictronChecksumTest, HexFrameInsideTextFrameByteByByte) {
   auto bytes = encode_frame(mppt_frame("12450"));
-  replace(bytes, "\r\nLOAD", "\r\n:A0922001C0004\n\r\nLOAD");
+  replace(bytes, "\r\nLOAD", "\r\n:A0102000543\nLOAD");
+  for (uint8_t c : bytes)
+    feed(this->v_, {c});
+
+  EXPECT_NEAR(this->bat_v_.state, 12.45f, 0.001f);
+  EXPECT_TRUE(this->load_.state);
+}
+
+TEST_F(VictronChecksumTest, InvalidHexFrameInsideTextFrameKeepsTextFrame) {
+  // The demux only delimits HEX frames, their content does not affect Text-mode
+  auto bytes = encode_frame(mppt_frame("12450"));
+  replace(bytes, "\r\nLOAD", "\r\n:4AAAAFF\n:Z\nLOAD");
+  feed(this->v_, bytes);
+
+  EXPECT_NEAR(this->bat_v_.state, 12.45f, 0.001f);
+}
+
+TEST_F(VictronChecksumTest, ConsecutiveHexFramesInsideTextFrame) {
+  auto bytes = encode_frame(mppt_frame("12450"));
+  replace(bytes, "\r\nLOAD", "\r\n:A0102000543\n:A0102000543\n:154\nLOAD");
+  feed(this->v_, bytes);
+
+  EXPECT_NEAR(this->bat_v_.state, 12.45f, 0.001f);
+}
+
+TEST_F(VictronChecksumTest, OverlongHexFrameDropsTextFrame) {
+  // A lost '\n' must not swallow the following text frames
+  auto bytes = encode_frame(mppt_frame("66600"));
+  replace(bytes, "\r\nLOAD", "\r\n:A" + std::string(600, '0') + "LOAD");
   feed(this->v_, bytes);
   EXPECT_FALSE(this->bat_v_.has_state());
 
   feed(this->v_, encode_frame(mppt_frame("12460")));
   EXPECT_EQ(this->bat_v_history_, std::vector<float>{12.46f});
+}
+
+TEST_F(VictronChecksumTest, TruncatedHexFrameIsDiscardedAfterTimeout) {
+  const std::string hex = ":A01020005";
+  feed(this->v_, std::vector<uint8_t>(hex.begin(), hex.end()));
+  expire_rx_timeout(this->v_);
+
+  feed(this->v_, encode_frame(mppt_frame("12460")));
+  EXPECT_NEAR(this->bat_v_.state, 12.46f, 0.001f);
 }
 
 TEST_F(VictronChecksumTest, ChecksumByteMayBeAControlCharacter) {

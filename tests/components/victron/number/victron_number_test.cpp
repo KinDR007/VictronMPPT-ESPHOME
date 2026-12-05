@@ -1,0 +1,62 @@
+#include <gtest/gtest.h>
+
+#include <cmath>
+#include "../hex_platform_test.h"
+#include "esphome/components/victron/number/victron_number.h"
+
+namespace esphome::victron::testing {
+
+class VictronNumberTest : public HexPlatformTest {
+ protected:
+  void SetUp() override {
+    HexPlatformTest::SetUp();
+    this->number_.set_register(0xEDF0);
+    this->number_.set_type(hex::Type::UN16);
+    this->number_.set_scale(0.1f);
+    this->number_.set_nvm(true);
+    this->number_.traits.set_min_value(0);
+    this->number_.traits.set_max_value(15);
+    this->number_.traits.set_step(0.1f);
+    this->v_.register_hex_binding(&this->number_);
+    this->start();
+  }
+  HexNumber number_;
+};
+
+TEST_F(VictronNumberTest, ShowsScaledValue) {
+  answer_poll(0xEDF0, {0x96, 0x00});
+  EXPECT_FLOAT_EQ(this->number_.state, 15.0f);
+}
+
+TEST_F(VictronNumberTest, WritesRawValueAndShowsEcho) {
+  answer_poll(0xEDF0, {0x96, 0x00});
+  this->number_.make_call().set_value(10.0f).perform();
+  // Not shown before the device confirms
+  EXPECT_FLOAT_EQ(this->number_.state, 15.0f);
+  run();
+  EXPECT_EQ(sent(), ":8F0ED0064000C\n");
+  receive(":8F0ED0064000C\n");
+  EXPECT_FLOAT_EQ(this->number_.state, 10.0f);
+}
+
+TEST_F(VictronNumberTest, RoundsToRawSteps) {
+  answer_poll(0xEDF0, {0x96, 0x00});
+  this->number_.make_call().set_value(12.34f).perform();
+  run();
+  const uint8_t raw[2] = {123, 0};
+  EXPECT_EQ(sent(), hex::encode_set(0xEDF0, raw, 2));
+}
+
+TEST_F(VictronNumberTest, RejectedWriteShowsOldValue) {
+  answer_poll(0xEDF0, {0x96, 0x00});
+  int published = 0;
+  this->number_.add_on_state_callback([&published](float) { published++; });
+  this->number_.make_call().set_value(10.0f).perform();
+  run();
+  sent();
+  receive(hex_register_frame(hex::RSP_SET, 0xEDF0, {}, hex::FLAG_PARAMETER_ERROR));
+  EXPECT_EQ(published, 1);
+  EXPECT_FLOAT_EQ(this->number_.state, 15.0f);
+}
+
+}  // namespace esphome::victron::testing

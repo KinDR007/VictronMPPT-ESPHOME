@@ -92,3 +92,137 @@ class TestBinarySensorDefs:
 
         assert CONF_LOAD_STATE in BINARY_SENSOR_DEFS
         assert CONF_RELAY_STATE in BINARY_SENSOR_DEFS
+
+
+class TestHexPresets:
+    def test_unique_preset(self):
+        from components.victron.hex_schema import find_preset
+
+        family, preset = find_preset("charger_internal_temperature")
+        assert family == "mppt"
+        assert preset["register"] == 0xEDDB
+
+    def test_family_qualified_preset(self):
+        from components.victron.hex_schema import find_preset
+
+        family, preset = find_preset("charger/battery_voltage")
+        assert family == "charger"
+        assert preset["register"] == 0xED8D
+
+    def test_ambiguous_preset_needs_family(self):
+        import esphome.config_validation as cv
+        import pytest
+
+        from components.victron.hex_schema import find_preset
+
+        with pytest.raises(cv.Invalid, match="device_family"):
+            find_preset("battery_voltage")
+        family, preset = find_preset("battery_voltage", "mppt")
+        assert (family, preset["register"]) == ("mppt", 0xEDEF)
+
+    def test_unknown_preset(self):
+        import esphome.config_validation as cv
+        import pytest
+
+        from components.victron.hex_schema import find_preset
+
+        with pytest.raises(cv.Invalid, match="Unknown register preset"):
+            find_preset("flux_capacitor")
+        with pytest.raises(cv.Invalid, match="Unknown register preset"):
+            find_preset("toaster/battery_voltage")
+
+    def test_hub_family_from_raw_config(self):
+        from esphome.core import CORE
+
+        from components.victron.hex_schema import hub_family
+
+        CORE.raw_config = {
+            "victron": [
+                {"id": "mppt", "hex": {"device_family": "mppt"}},
+                {"id": "shunt", "hex": {"device_family": "bmv"}},
+            ]
+        }
+        try:
+            assert hub_family("mppt") == "mppt"
+            assert hub_family("shunt") == "bmv"
+            # Two hubs and no victron_id: unknown
+            assert hub_family(None) is None
+        finally:
+            CORE.raw_config = None
+
+    def test_resolve_fills_missing_keys_only(self):
+        from components.victron.hex_schema import resolve_preset
+
+        config = resolve_preset(writable=True, unit=True, limits=True)(
+            {"preset": "mppt/battery_maximum_current", "max_value": 15}
+        )
+        assert config["register"] == 0xEDF0
+        assert config["type"] == "un16"
+        assert config["scale"] == 0.1
+        assert config["nvm"] is True
+        assert config["unit_of_measurement"] == "A"
+        assert config["device_class"] == "current"
+        assert config["min_value"] == 0
+        assert config["max_value"] == 15
+        assert config["step"] == 0.1
+
+    def test_resolve_rejects_writing_read_only(self):
+        import esphome.config_validation as cv
+        import pytest
+
+        from components.victron.hex_schema import resolve_preset
+
+        with pytest.raises(cv.Invalid, match="read-only"):
+            resolve_preset(writable=True)({"preset": "mppt/panel_voltage"})
+
+    def test_write_only_register_is_not_polled(self):
+        from components.victron.hex_schema import resolve_preset
+
+        config = resolve_preset(writable=True)({"preset": "inverter/nvm_command"})
+        assert config["update_interval"] == "never"
+
+    def test_register_only(self):
+        from components.victron.hex_schema import resolve_preset
+
+        config = resolve_preset(register_only=True)({"preset": "mppt/device_mode"})
+        assert config == {"preset": "mppt/device_mode", "register": 0x0200}
+
+    def test_energy_is_a_total(self):
+        from components.victron.hex_schema import resolve_preset
+
+        config = resolve_preset(unit=True)({"preset": "mppt/yield_today"})
+        assert config["device_class"] == "energy"
+        assert config["state_class"] == "total_increasing"
+
+    def test_default_accuracy_follows_scale(self):
+        from components.victron.hex_schema import default_accuracy
+
+        assert default_accuracy({"scale": 0.01})["accuracy_decimals"] == 2
+        assert default_accuracy({"scale": 0.1})["accuracy_decimals"] == 1
+        assert default_accuracy({"scale": 0.001})["accuracy_decimals"] == 3
+        assert default_accuracy({})["accuracy_decimals"] == 0
+        assert default_accuracy({"scale": 10})["accuracy_decimals"] == 0
+        assert (
+            default_accuracy({"scale": 0.01, "accuracy_decimals": 1})[
+                "accuracy_decimals"
+            ]
+            == 1
+        )
+
+    def test_dispatch(self):
+        from components.victron.hex_schema import dispatch
+
+        validator = dispatch(lambda c: "hex", lambda c: "text")
+        assert validator({"register": 0x0200}) == "hex"
+        assert validator({"preset": "device_mode"}) == "hex"
+        assert validator({"battery_voltage": {}}) == "text"
+
+    def test_raw_values_must_fit_type(self):
+        import esphome.config_validation as cv
+        import pytest
+
+        from components.victron.hex_schema import raw_in_type
+
+        assert raw_in_type({"type": "un8", "options": {1: "On"}})
+        with pytest.raises(cv.Invalid, match="does not fit"):
+            raw_in_type({"type": "un8", "options": {256: "Too big"}})
