@@ -1,6 +1,7 @@
 #include "victron_select.h"
 #include "../victron.h"
 #include "esphome/core/log.h"
+#include "esphome/core/version.h"
 
 #include <cinttypes>
 
@@ -24,11 +25,20 @@ void HexSelect::publish_value() {
   for (size_t i = 0; i < this->values_.size(); i++) {
     if (this->values_[i] != this->raw_)
       continue;
+#if ESPHOME_VERSION_CODE >= VERSION_CODE(2025, 11, 0)
+    // By index: no copy of the label on every poll, Async message and Set echo (#283)
+    if (i < this->size()) {
+      this->publish_state(i);
+      return;
+    }
+#else
+    // Older versions have no publish by index; publish_state copies the label anyway
     const auto option = this->at(i);
     if (option.has_value()) {
       this->publish_state(*option);
       return;
     }
+#endif
   }
   ESP_LOGW(TAG, "Register 0x%04X: value %" PRId64 " is not one of the options", this->register_, this->raw_);
 }
