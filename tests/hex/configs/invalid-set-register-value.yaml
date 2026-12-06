@@ -1,0 +1,23 @@
+# expect: does not fit type
+esphome:
+  name: hex-config-test
+  on_boot:
+    - victron.set_register:
+        register: 0x0200
+        type: un8
+        value: 300
+esp8266:
+  board: d1_mini
+external_components:
+  - source:
+      type: local
+      path: ../../../components
+uart:
+  id: uart_0
+  tx_pin: GPIO4
+  rx_pin: GPIO5
+  baud_rate: 19200
+victron:
+  uart_id: uart_0
+  id: victron0
+  protocol: hex

@@ -1,5 +1,7 @@
 """Shared schema of the entities bound to a VE.Direct HEX register."""
 
+from __future__ import annotations
+
 import logging
 import math
 
@@ -122,6 +124,7 @@ def resolve_preset(
     options: bool = False,
     limits: bool = False,
     register_only: bool = False,
+    readable: bool = False,
 ):
     """Fills the keys of `preset:` that the entity or action accepts; keys set
     in the configuration win."""
@@ -135,6 +138,10 @@ def resolve_preset(
         if writable and preset["access"] == "r":
             raise cv.Invalid(
                 f"Register preset '{config[CONF_PRESET]}' is read-only", [CONF_PRESET]
+            )
+        if readable and preset["access"] == "w":
+            raise cv.Invalid(
+                f"Register preset '{config[CONF_PRESET]}' is write-only", [CONF_PRESET]
             )
         config = dict(config)
         config.setdefault(CONF_REGISTER, preset["register"])
@@ -183,6 +190,36 @@ def default_accuracy(config):
     return {**config, CONF_ACCURACY_DECIMALS: decimals}
 
 
+def preset_access(config) -> str | None:
+    """Access of the preset of a resolved configuration (r, rw, w), None without preset."""
+    if CONF_PRESET not in config:
+        return None
+    _, preset = find_preset(
+        config[CONF_PRESET], hub_family(config.get(CONF_VICTRON_ID))
+    )
+    return preset["access"]
+
+
+def _nonzero_scale(value):
+    value = cv.float_(value)
+    if value == 0:
+        raise cv.Invalid("scale must not be 0")
+    return value
+
+
+def _entity_update_interval(value):
+    # 0 is reserved for "the interval of the hub"; newer ESPHome would turn it into 1 ms
+    never = isinstance(value, str) and value.lower() == "never"
+    if (
+        not never
+        and cv.positive_time_period_milliseconds(value).total_milliseconds == 0
+    ):
+        raise cv.Invalid(
+            "update_interval must be at least 1ms; use 'never' for registers that are not polled"
+        )
+    return cv.update_interval(value)
+
+
 def register_keys(*, scale: bool = False, numeric: bool = False) -> dict:
     keys = {
         cv.GenerateID(CONF_VICTRON_ID): cv.use_id(VictronComponent),
@@ -191,11 +228,11 @@ def register_keys(*, scale: bool = False, numeric: bool = False) -> dict:
         cv.Required(CONF_TYPE): cv.one_of(
             *(NUMERIC_TYPES if numeric else HEX_TYPES), lower=True
         ),
-        cv.Optional(CONF_UPDATE_INTERVAL): cv.update_interval,
+        cv.Optional(CONF_UPDATE_INTERVAL): _entity_update_interval,
         cv.Optional(CONF_NVM, default=False): cv.boolean,
     }
     if scale:
-        keys[cv.Optional(CONF_SCALE, default=1.0)] = cv.float_
+        keys[cv.Optional(CONF_SCALE, default=1.0)] = _nonzero_scale
         keys[cv.Optional(CONF_OFFSET, default=0.0)] = cv.float_
     return keys
 
@@ -241,10 +278,12 @@ def final_validate_register_entity(config):
             f"Register 0x{config[CONF_REGISTER]:04X} needs 'protocol: hex' on victron hub '{config[CONF_VICTRON_ID]}'"
         )
     family = hub.get(CONF_HEX, {}).get(CONF_DEVICE_FAMILY)
+    preset = config.get(CONF_PRESET)
+    prefix, _, name = (preset or "").rpartition("/")
     if (
         family
-        and (preset := config.get(CONF_PRESET))
-        and preset.rpartition("/")[2] not in PRESETS[family]
+        and preset
+        and ((prefix and prefix != family) or name not in PRESETS[family])
     ):
         _LOGGER.warning(
             "Register preset '%s' is not known for device family '%s'",

@@ -33,6 +33,7 @@ from .hex_schema import (
     CONF_REGISTER,
     HEX_TYPES,
     NUMERIC_TYPES,
+    TYPE_RANGES,
     resolve_preset,
 )
 
@@ -70,9 +71,10 @@ VICTRON_COMPONENT_SCHEMA = cv.Schema(
 
 HEX_SCHEMA = cv.Schema(
     {
-        cv.Optional(
-            CONF_UPDATE_INTERVAL, default="10s"
-        ): cv.positive_time_period_milliseconds,
+        cv.Optional(CONF_UPDATE_INTERVAL, default="10s"): cv.All(
+            cv.positive_time_period_milliseconds,
+            cv.Range(min=cv.TimePeriod(milliseconds=100)),
+        ),
         cv.Optional(CONF_REQUEST_TIMEOUT, default="500ms"): cv.All(
             cv.positive_time_period_milliseconds,
             cv.Range(min=cv.TimePeriod(milliseconds=100)),
@@ -162,6 +164,18 @@ def _final_validate(config):
 FINAL_VALIDATE_SCHEMA = _final_validate
 
 
+def _validate_set_value(config):
+    """A fixed value must fit the register type; lambdas are checked when written."""
+    value = config[CONF_VALUE]
+    if isinstance(value, int):
+        low, high = TYPE_RANGES[config[CONF_TYPE]]
+        if not low <= value <= high:
+            raise cv.Invalid(
+                f"value {value} does not fit type {config[CONF_TYPE]}", [CONF_VALUE]
+            )
+    return config
+
+
 SET_REGISTER_SCHEMA = cv.All(
     resolve_preset(writable=True, scale=False, interval=False),
     cv.Schema(
@@ -175,10 +189,11 @@ SET_REGISTER_SCHEMA = cv.All(
             cv.Optional(CONF_NVM, default=True): cv.boolean,
         }
     ),
+    _validate_set_value,
 )
 
 GET_REGISTER_SCHEMA = cv.All(
-    resolve_preset(register_only=True),
+    resolve_preset(register_only=True, readable=True),
     cv.Schema(
         {
             cv.GenerateID(): cv.use_id(VictronComponent),
