@@ -13,6 +13,7 @@ on:  # yamllint disable-line rule:truthy
       - "scripts/generate_hex_presets_doc.py"
       - "scripts/hex_preset_descriptions.py"
       - "scripts/build_docs_variant.sh"
+      - "scripts/docs_to_wiki.py"
       - "overrides/**"
       - "*.yaml"
       - "tests/*.yaml"
@@ -27,6 +28,7 @@ on:  # yamllint disable-line rule:truthy
       - "scripts/generate_hex_presets_doc.py"
       - "scripts/hex_preset_descriptions.py"
       - "scripts/build_docs_variant.sh"
+      - "scripts/docs_to_wiki.py"
       - "overrides/**"
       - "*.yaml"
       - "tests/*.yaml"
@@ -82,6 +84,10 @@ jobs:
         if: github.event_name == 'pull_request'
         run: bash pr/scripts/build_docs_variant.sh pr site main
 
+      - name: Check the wiki conversion
+        if: github.event_name == 'pull_request'
+        run: python pr/scripts/docs_to_wiki.py pr pr "$RUNNER_TEMP/wiki"
+
       - name: Build main and dev
         if: github.event_name != 'pull_request'
         run: |
@@ -109,3 +115,63 @@ jobs:
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346  # v5.0.1
+
+  # The same documentation as GitHub Wiki pages, main-* and dev-*
+  wiki:
+    name: Update the GitHub Wiki
+    if: github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - name: Check out main
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd  # v6.0.2
+        with:
+          ref: main
+          path: main
+
+      - name: Check out dev
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd  # v6.0.2
+        with:
+          ref: dev
+          path: dev
+
+      - name: Check out the wiki
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd  # v6.0.2
+        with:
+          repository: ${{ github.repository }}.wiki
+          path: wiki
+
+      - name: Set up Python
+        uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405  # v6.2.0
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: "*/requirements-docs.txt"
+
+      - name: Install dependencies
+        run: for req in main/requirements-docs.txt dev/requirements-docs.txt; do pip install -r "$req"; done
+
+      - name: Generate the wiki pages
+        run: |
+          for branch in main dev; do
+            (cd "$branch" && for gen in scripts/generate_entities_doc.py scripts/generate_hex_presets_doc.py; do
+              if [ -f "$gen" ]; then python "$gen"; fi
+            done)
+          done
+          python dev/scripts/docs_to_wiki.py main main wiki
+          python dev/scripts/docs_to_wiki.py dev dev wiki --home
+
+      - name: Push the wiki
+        working-directory: wiki
+        run: |
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Wiki unchanged"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Update from ${GITHUB_REF_NAME} ${GITHUB_SHA::7}"
+          git push
