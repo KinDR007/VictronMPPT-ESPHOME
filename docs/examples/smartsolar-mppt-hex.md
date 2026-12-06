@@ -11,6 +11,7 @@ SmartSolar MPPT with Text-mode values plus registers and settings over [HEX-mode
 - Charge current and voltages (number), charger mode and load output mode (select), adaptive absorption (switch)
 - Buttons that start and stop a manual equalisation
 - `min_write_interval` for settings stored in the device flash
+- [Web interface](../web-ui.md) with the files from `web/` (`js_include`, `css_include`) and the device family in `comment`
 
 The TX line must be connected, see [Wiring](../hex-mode.md#wiring). All controls of this device: [HEX presets](../hex-presets.md#mppt).
 

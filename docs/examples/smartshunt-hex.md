@@ -9,6 +9,7 @@ SmartShunt or BMV-712 with Text-mode values plus settings over [HEX-mode](../hex
 - Battery settings as numbers: capacity, charged voltage, tail current, discharge floor, alarm level
 - Relay mode (select), relay and alarm buzzer (switch)
 - Settings as `entity_category: config`, so Home Assistant shows them apart from the measurements
+- [Web interface](../web-ui.md) with the files from `web/` (`js_include`, `css_include`) and the device family in `comment`
 
 The TX line must be connected, see [Wiring](../hex-mode.md#wiring). All controls of this device: [HEX presets](../hex-presets.md#bmv).
 

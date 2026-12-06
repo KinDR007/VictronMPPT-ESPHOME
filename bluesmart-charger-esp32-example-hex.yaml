@@ -10,6 +10,7 @@ substitutions:
 esphome:
   name: ${name}
   friendly_name: ${name}
+  comment: "victron:charger"  # device family for the web interface
   project:
     name: "KinDR007.VictronMPPT-ESPHOME"
     version: 2.0.0
@@ -34,6 +35,15 @@ logger:
   baud_rate: 0
 
 api:
+
+# Web interface, see docs/web-ui.md. Copy web/victron-ui.js and web/victron-ui.css
+# from the repository next to this file and drop the "web/" in the paths.
+web_server:
+  port: 80
+  version: 3
+  js_url: ""
+  js_include: web/victron-ui.js
+  css_include: web/victron-ui.css
 
 uart:
   id: uart_0

@@ -35,7 +35,7 @@ A web page for the ESPHome [web server](https://esphome.io/components/web_server
 
 3. Flash the device and open `http://<device-ip>/`.
 
-`js_include` and `css_include` store the files in the firmware. Every option of the web server still works, e.g. `auth` for a password or `log: false` to hide the log.
+The ESP32 HEX-mode [examples](examples/index.md) of every family have the web interface enabled. `js_include` and `css_include` store the files in the firmware. Every option of the web server still works, e.g. `auth` for a password or `log: false` to hide the log.
 
 ??? note "Without downloading the files"
 
