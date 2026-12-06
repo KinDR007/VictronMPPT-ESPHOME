@@ -348,6 +348,50 @@ TEST_F(VictronHexTest, OfflineAfterRepeatedFailures) {
   EXPECT_EQ(sent_(), ":154\n");
 }
 
+TEST_F(VictronHexTest, OfflineMakesHexValuesUnknown) {
+  start_();
+  answer_max_current_(150);
+  ASSERT_FLOAT_EQ(this->max_current_.state, 15.0f);
+  int ms = 0;
+  while (this->v_.is_hex_online() && ms < 60000) {
+    run_(500);
+    ms += 500;
+  }
+  ASSERT_FALSE(this->v_.is_hex_online());
+  // The last value is not shown as current while the device does not answer
+  EXPECT_TRUE(std::isnan(this->max_current_.state));
+}
+
+TEST_F(VictronHexTest, NotSupportedRegisterStopsPolling) {
+  start_();
+  run_();
+  sent_();
+  receive_(reg(hex::RSP_GET, 0xEDF0, {}, hex::FLAG_NOT_SUPPORTED));
+  EXPECT_FALSE(this->max_current_.is_supported());
+  run_(20000);
+  EXPECT_EQ(sent_().find(hex::encode_get(0xEDF0)), std::string::npos);
+}
+
+TEST_F(VictronHexTest, NvmWriteRejectedByFullQueueIsNotRateLimited) {
+  start_();
+  std::vector<uint16_t> queued;
+  for (uint16_t id = 0x0200; id < 0x0220; id++) {
+    if (!this->v_.write_register(id, Type::UN8, 1, false))
+      break;
+    queued.push_back(id);
+  }
+  ASSERT_FALSE(queued.empty());
+  // Queue full: rejected without writing
+  EXPECT_FALSE(this->v_.write_register(0xEDF0, Type::UN16, 100, true));
+  for (uint16_t id : queued) {
+    run_();
+    sent_();
+    receive_(reg(hex::RSP_SET, id, {0x01}));
+  }
+  // Nothing was written, so min_write_interval does not apply
+  EXPECT_TRUE(this->v_.write_register(0xEDF0, Type::UN16, 100, true));
+}
+
 TEST_F(VictronHexTest, KeepalivePing) {
   start_();
   answer_max_current_(150);
