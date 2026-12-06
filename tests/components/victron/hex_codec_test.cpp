@@ -161,8 +161,8 @@ TEST(VictronHexCodecTest, Versions) {
   EXPECT_EQ(format_version(0x4116), "1.16");
   EXPECT_EQ(format_version(0x0156), "1.56");
   EXPECT_EQ(format_version(0x4165), "1.65");
-  EXPECT_EQ(format_version_24bit(0x0112FF), "01.12-official");
-  EXPECT_EQ(format_version_24bit(0x011205), "01.12-beta-05");
+  EXPECT_EQ(format_version_24bit(0x0112FF), "1.12-official");
+  EXPECT_EQ(format_version_24bit(0x011205), "1.12-beta-05");
 }
 
 }  // namespace esphome::victron::hex::testing

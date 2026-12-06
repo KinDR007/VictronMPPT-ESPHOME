@@ -196,9 +196,9 @@ std::string format_version_24bit(uint32_t version) {
   char buffer[24];
   const uint8_t release = version & 0xFF;
   if (release == 0xFF) {
-    snprintf(buffer, sizeof(buffer), "%02X.%02X-official", (version >> 16) & 0xFF, (version >> 8) & 0xFF);
+    snprintf(buffer, sizeof(buffer), "%X.%02X-official", (version >> 16) & 0xFF, (version >> 8) & 0xFF);
   } else {
-    snprintf(buffer, sizeof(buffer), "%02X.%02X-beta-%02X", (version >> 16) & 0xFF, (version >> 8) & 0xFF, release);
+    snprintf(buffer, sizeof(buffer), "%X.%02X-beta-%02X", (version >> 16) & 0xFF, (version >> 8) & 0xFF, release);
   }
   return buffer;
 }
