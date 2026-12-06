@@ -2,10 +2,30 @@
 #include <gtest/gtest.h>
 
 #include <cmath>
+#include <cstdlib>
 #include <string>
 #include <vector>
 #include "common.h"
 #include "smartsolar_mppt.h"
+
+namespace esphome::victron::testing {
+
+// Counts heap allocations while count_allocations is set (#282)
+static bool count_allocations = false;
+static size_t allocations = 0;
+
+}  // namespace esphome::victron::testing
+
+void *operator new(std::size_t size) {
+  if (esphome::victron::testing::count_allocations)
+    esphome::victron::testing::allocations++;
+  void *ptr = std::malloc(size == 0 ? 1 : size);
+  if (ptr == nullptr)
+    std::abort();  // built without exceptions
+  return ptr;
+}
+void operator delete(void *ptr) noexcept { std::free(ptr); }
+void operator delete(void *ptr, std::size_t) noexcept { std::free(ptr); }
 
 namespace esphome::victron::testing {
 
@@ -192,6 +212,35 @@ TEST_F(VictronHexTest, NeverPolledBindingUpdatedByAsync) {
   ASSERT_EQ(asyncs.size(), 1u);
   EXPECT_EQ(asyncs[0].first, 0x0201);
   EXPECT_EQ(asyncs[0].second, std::vector<uint8_t>{0x05});
+}
+
+// #282: Async frames must not allocate when no on_async trigger is configured
+TEST_F(VictronHexTest, AsyncWithoutTriggerDoesNotAllocate) {
+  start_();
+  const std::string async = ":A0102000543\n";
+  this->v_.uart_.inject(std::vector<uint8_t>(async.begin(), async.end()));
+  const size_t before = allocations;
+  count_allocations = true;
+  while (this->v_.uart_.available() > 0)
+    this->v_.loop();
+  count_allocations = false;
+  EXPECT_EQ(allocations - before, 0u);
+  EXPECT_EQ(this->v_.async_value_.capacity(), 0u);
+}
+
+// With a trigger the value buffer is reused, later frames do not allocate
+TEST_F(VictronHexTest, AsyncValueBufferIsReused) {
+  std::vector<std::vector<uint8_t>> values;
+  this->v_.add_on_async_callback([&values](uint16_t, const std::vector<uint8_t> &value) { values.push_back(value); });
+  start_();
+  receive_(":A0102000543\n");
+  const uint8_t *buffer = this->v_.async_value_.data();
+  ASSERT_NE(buffer, nullptr);
+  receive_(reg(hex::RSP_ASYNC, 0xEDF0, {0x96, 0x00}));
+  ASSERT_EQ(values.size(), 2u);
+  EXPECT_EQ(values[0], std::vector<uint8_t>{0x05});
+  EXPECT_EQ(values[1], (std::vector<uint8_t>{0x96, 0x00}));
+  EXPECT_EQ(this->v_.async_value_.data(), buffer);
 }
 
 TEST_F(VictronHexTest, NotAvailableIsNan) {
