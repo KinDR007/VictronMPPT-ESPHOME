@@ -989,6 +989,62 @@ TEST(VictronLookupTest, AlarmReasonBitmask) {
   }
 }
 
+// #287: static texts are staged as pointers, not copied into a string
+TEST(VictronStagedTextTest, StaticTextIsNotCopied) {
+  TestableVictron v;
+  text_sensor::TextSensor err;
+  v.set_error_text_sensor(&err);
+  auto bytes = encode_frame(Frame{{"PID", "0xA053"}, {"ERR", "2"}});
+  bytes.pop_back();  // stop before the checksum byte: the value is still staged
+  feed(v, bytes);
+  ASSERT_EQ(v.staged_texts_.size(), 1u);
+  EXPECT_STREQ(v.staged_texts_[0].text, "Battery voltage too high");
+  EXPECT_EQ(v.staged_texts_[0].owned.capacity(), std::string().capacity());
+}
+
+TEST(VictronStagedTextTest, StaticTextIsPublishedAfterTheChecksum) {
+  TestableVictron v;
+  text_sensor::TextSensor err;
+  v.set_error_text_sensor(&err);
+  feed(v, encode_frame(Frame{{"PID", "0xA053"}, {"ERR", "2"}}));
+  EXPECT_EQ(err.state, "Battery voltage too high");
+  // A block with a wrong checksum is dropped
+  auto bad = encode_frame(Frame{{"PID", "0xA053"}, {"ERR", "17"}});
+  bad.back()++;
+  expire_rx_timeout(v);
+  advance_time(v, 2000);
+  feed(v, bad);
+  EXPECT_EQ(err.state, "Battery voltage too high");
+}
+
+// #287: the alarm reason text is composed only when the mask changes
+TEST(VictronStagedTextTest, ReasonTextIsComposedOnce) {
+  TestableVictron v;
+  text_sensor::TextSensor ar;
+  v.set_alarm_reason_text_sensor(&ar);
+  feed(v, encode_frame(Frame{{"PID", "0xA389"}, {"AR", "5"}}));
+  EXPECT_EQ(ar.state, "Low Voltage, Low SOC");
+  const char *text = v.alarm_reason_cache_.text.c_str();
+  expire_rx_timeout(v);
+  advance_time(v, 2000);
+  feed(v, encode_frame(Frame{{"PID", "0xA389"}, {"AR", "5"}}));
+  EXPECT_EQ(ar.state, "Low Voltage, Low SOC");
+  EXPECT_EQ(v.alarm_reason_cache_.text.c_str(), text);
+  expire_rx_timeout(v);
+  advance_time(v, 2000);
+  feed(v, encode_frame(Frame{{"PID", "0xA389"}, {"AR", "1"}}));
+  EXPECT_EQ(ar.state, "Low Voltage");
+}
+
+// A field repeated in one block replaces the staged value of the same sensor
+TEST(VictronStagedTextTest, RepeatedFieldReplacesStagedText) {
+  TestableVictron v;
+  text_sensor::TextSensor ar;
+  v.set_alarm_reason_text_sensor(&ar);
+  feed(v, encode_frame(Frame{{"PID", "0xA389"}, {"AR", "5"}, {"AR", "4096"}}));
+  EXPECT_EQ(ar.state, "Short Circuit");
+}
+
 TEST(VictronLookupTest, AllDcMonitorModes) {
   struct TestCase {
     const char *value;

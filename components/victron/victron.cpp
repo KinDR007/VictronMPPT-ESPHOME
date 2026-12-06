@@ -137,7 +137,11 @@ void VictronComponent::commit_staged_() {
     item.sensor->publish_state(item.state);
   }
   for (const auto &item : this->staged_texts_) {
-    item.sensor->publish_state(item.state);
+    if (item.text != nullptr) {
+      item.sensor->publish_state(item.text);
+    } else {
+      item.sensor->publish_state(item.owned);
+    }
   }
   this->clear_staged_();
 }
@@ -1105,6 +1109,17 @@ static std::string off_reason_text(uint32_t mask) {
   return value_list;
 }
 
+// The text of a mask from the cache; composed only when the mask changes
+template<typename F>
+static const char *cached_text(uint32_t mask, F compose, bool &valid, uint32_t &last, std::string &text) {
+  if (!valid || last != mask) {
+    text = compose(mask);
+    last = mask;
+    valid = true;
+  }
+  return text.c_str();
+}
+
 void VictronComponent::handle_value_() {
   int value;
 
@@ -1225,7 +1240,13 @@ void VictronComponent::handle_value_() {
   }
 
   if (label_ == "AR") {
-    this->publish_state_(alarm_reason_text_sensor_, reason_text(strtoul(value_.c_str(), nullptr, 10), "No alarm"));
+    if (this->alarm_reason_text_sensor_ != nullptr) {
+      auto &c = this->alarm_reason_cache_;
+      this->publish_state_(alarm_reason_text_sensor_,
+                           cached_text(
+                               strtoul(value_.c_str(), nullptr, 10),
+                               [](uint32_t mask) { return reason_text(mask, "No alarm"); }, c.valid, c.mask, c.text));
+    }
     return;
   }
 
@@ -1235,7 +1256,11 @@ void VictronComponent::handle_value_() {
       auto off_reason_bitmask = parse_hex<uint32_t>(value_.c_str() + 2, value_.size() - 2);
       if (off_reason_bitmask) {
         this->publish_state_(off_reason_bitmask_sensor_, *off_reason_bitmask);
-        this->publish_state_(off_reason_text_sensor_, off_reason_text(*off_reason_bitmask));
+        if (this->off_reason_text_sensor_ != nullptr) {
+          auto &c = this->off_reason_cache_;
+          this->publish_state_(off_reason_text_sensor_,
+                               cached_text(*off_reason_bitmask, off_reason_text, c.valid, c.mask, c.text));
+        }
       }
     }
     return;
@@ -1474,7 +1499,13 @@ void VictronComponent::handle_value_() {
   if (label_ == "WARN") {
     value = strtol(value_.c_str(), nullptr, 10);
     this->publish_state_(warning_code_sensor_, value);
-    this->publish_state_(warning_text_sensor_, reason_text(value, "No warning"));
+    if (this->warning_text_sensor_ != nullptr) {
+      auto &c = this->warning_reason_cache_;
+      this->publish_state_(warning_text_sensor_,
+                           cached_text(
+                               static_cast<uint32_t>(value),
+                               [](uint32_t mask) { return reason_text(mask, "No warning"); }, c.valid, c.mask, c.text));
+    }
     return;
   }
 
@@ -1540,9 +1571,10 @@ void VictronComponent::publish_state_(text_sensor::TextSensor *text_sensor, cons
     text_sensor->publish_state(state);
     return;
   }
-  this->staged_texts_.push_back({text_sensor, state});
+  this->stage_text_(text_sensor, nullptr, &state);
 }
 
+// state must stay valid until the block is committed: a static text or the text of a ReasonCache
 void VictronComponent::publish_state_(text_sensor::TextSensor *text_sensor, const char *state) {
   if (text_sensor == nullptr)
     return;
@@ -1551,7 +1583,25 @@ void VictronComponent::publish_state_(text_sensor::TextSensor *text_sensor, cons
     text_sensor->publish_state(state);
     return;
   }
-  this->staged_texts_.push_back({text_sensor, state});
+  this->stage_text_(text_sensor, state, nullptr);
+}
+
+// One staged text per sensor: a later value of the same block replaces the earlier one,
+// so a pointer into a ReasonCache that has changed since is never published
+void VictronComponent::stage_text_(text_sensor::TextSensor *text_sensor, const char *text, const std::string *owned) {
+  for (auto &item : this->staged_texts_) {
+    if (item.sensor == text_sensor) {
+      item.text = text;
+      if (owned != nullptr)
+        item.owned = *owned;
+      return;
+    }
+  }
+  if (owned != nullptr) {
+    this->staged_texts_.push_back({text_sensor, nullptr, *owned});
+  } else {
+    this->staged_texts_.push_back({text_sensor, text, {}});
+  }
 }
 
 void VictronComponent::publish_state_once_(text_sensor::TextSensor *text_sensor, const std::string &state) {

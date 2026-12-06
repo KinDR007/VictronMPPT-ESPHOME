@@ -293,6 +293,7 @@ class VictronComponent : public uart::UARTDevice, public Component {
   BlockThrottle *find_block_throttle_(uint32_t block_type);
   void mark_published_();
   void commit_staged_();
+  void stage_text_(text_sensor::TextSensor *text_sensor, const char *text, const std::string *owned);
   void clear_staged_();
   void publish_state_(binary_sensor::BinarySensor *binary_sensor, const bool &state);
   void publish_state_(sensor::Sensor *sensor, float value);
@@ -431,10 +432,22 @@ class VictronComponent : public uart::UARTDevice, public Component {
     binary_sensor::BinarySensor *sensor;
     bool state;
   };
+  // Static texts (lookup tables) are staged as pointers; only values of the
+  // frame itself need an own copy until the checksum is verified
   struct StagedText {
     text_sensor::TextSensor *sensor;
-    std::string state;
+    const char *text;
+    std::string owned;
   };
+  // Text of a bit mask (AR, WARN, OR), composed again only when the mask changes
+  struct ReasonCache {
+    uint32_t mask{0};
+    bool valid{false};
+    std::string text;
+  };
+  ReasonCache alarm_reason_cache_;
+  ReasonCache warning_reason_cache_;
+  ReasonCache off_reason_cache_;
 
   std::vector<StagedNumeric> staged_numerics_;
   std::vector<StagedBinary> staged_binaries_;

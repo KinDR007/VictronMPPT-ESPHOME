@@ -56,6 +56,8 @@ class TestableVictron : public VictronComponent {
   using VictronComponent::label_;
   using VictronComponent::last_rx_;
   using VictronComponent::value_;
+  using VictronComponent::staged_texts_;
+  using VictronComponent::alarm_reason_cache_;
 
   // Fake clock for the HEX tests; the Text-mode tests use the real one
   uint32_t get_millis() const override { return this->fake_clock ? this->clock : millis(); }
