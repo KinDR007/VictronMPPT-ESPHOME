@@ -568,10 +568,20 @@ static const char *charging_mode_text(int value) {
       return "Storage";
     case 7:
       return "Equalize (manual)";
+    case 8:
+      return "Passthru";
     case 9:
       return "Inverting";
+    case 10:
+      return "Assisting";
     case 11:
       return "Power supply";
+    case 242:
+      return "Reverse charging blocked";
+    case 243:
+      return "Reverse charging";
+    case 244:
+      return "Sustain";
     case 245:
       return "Starting-up";
     case 246:
@@ -580,6 +590,12 @@ static const char *charging_mode_text(int value) {
       return "Auto equalize / Recondition";
     case 248:
       return "BatterySafe";
+    case 249:
+      return "Load detect";
+    case 250:
+      return "Blocked";
+    case 251:
+      return "Test";
     case 252:
       return "External control";
     default:
@@ -587,12 +603,40 @@ static const char *charging_mode_text(int value) {
   }
 }
 
+// Codes 0..119 of the VE.Direct protocol document; the other texts follow the error list of
+// node-red-contrib-victron (MIT License, Copyright (c) 2018 Victron Energy BV)
 static const char *error_code_text(int value) {
   switch (value) {
     case 0:
       return "No error";
+    case 1:
+      return "Battery temperature too high";
     case 2:
       return "Battery voltage too high";
+    case 3:
+      return "Battery temperature sensor miswired (+)";
+    case 4:
+      return "Battery temperature sensor miswired (-)";
+    case 5:
+      return "Battery temperature sensor disconnected";
+    case 6:
+      return "Battery voltage sense miswired (+)";
+    case 7:
+      return "Battery voltage sense miswired (-)";
+    case 8:
+      return "Battery voltage sense disconnected";
+    case 9:
+      return "Battery voltage wire losses too high";
+    case 10:
+      return "Battery voltage too low";
+    case 11:
+      return "Battery ripple voltage too high";
+    case 12:
+      return "Battery low state of charge";
+    case 13:
+      return "Battery mid-point voltage issue";
+    case 14:
+      return "Battery temperature too low";
     case 17:
       return "Charger temperature too high";
     case 18:
@@ -603,18 +647,70 @@ static const char *error_code_text(int value) {
       return "Bulk time limit exceeded";
     case 21:
       return "Current sensor issue";
+    case 22:
+      return "Temperature sensor miswired";
+    case 23:
+      return "Charger temperature sensor disconnected";
+    case 24:
+      return "Charger internal fan not detected";
+    case 25:
+      return "Charger internal fan over-current";
     case 26:
       return "Terminals overheated";
+    case 27:
+      return "Charger short circuit";
     case 28:
       return "Converter issue";
+    case 29:
+      return "Over-charge protection";
+    case 31:
+      return "Input voltage out of range";
+    case 32:
+      return "Input voltage too low";
     case 33:
       return "Input voltage too high (solar panel)";
     case 34:
       return "Input current too high (solar panel)";
+    case 35:
+      return "Input excessive power";
+    case 36:
+      return "Input polarity issue";
+    case 37:
+      return "Input voltage absent";
     case 38:
       return "Input shutdown (excessive battery voltage)";
     case 39:
       return "Input shutdown (due to current flow during off mode)";
+    case 40:
+      return "Internal failure (input failed to shut down)";
+    case 41:
+      return "Inverter shutdown (panel isolation resistance too low)";
+    case 42:
+      return "Inverter shutdown (ground current too high)";
+    case 43:
+      return "Inverter shutdown (voltage over ground relay too high)";
+    case 50:
+      return "Inverter overload";
+    case 51:
+      return "Inverter temperature too high";
+    case 52:
+      return "Inverter excessive current";
+    case 53:
+      return "Inverter DC level";
+    case 54:
+      return "Inverter AC level";
+    case 55:
+      return "Inverter DC fail";
+    case 56:
+      return "Inverter AC fail";
+    case 57:
+      return "Inverter AC on output";
+    case 58:
+      return "Inverter bridge fault";
+    case 59:
+      return "ACIN1 relay test fault";
+    case 60:
+      return "ACIN2 relay test fault";
     case 65:
       return "Lost communication with one of devices";
     case 66:
@@ -623,12 +719,34 @@ static const char *error_code_text(int value) {
       return "BMS connection lost";
     case 68:
       return "Network misconfigured";
+    case 113:
+      return "Non-volatile storage write error";
+    case 114:
+      return "CPU temperature too high";
+    case 115:
+      return "CAN/SCI communication lost";
     case 116:
       return "Factory calibration data lost";
     case 117:
       return "Invalid/incompatible firmware";
+    case 118:
+      return "Incompatible hardware";
     case 119:
       return "User settings invalid";
+    case 120:
+      return "Reference voltage failure";
+    case 121:
+      return "Tester fail";
+    case 122:
+      return "Non-volatile history data invalid";
+    case 200:
+    case 201:
+    case 202:
+    case 203:
+    case 205:
+    case 212:
+    case 215:
+      return "Internal error";
     default:
       return "Unknown";
   }
@@ -669,6 +787,8 @@ static const char *tracking_mode_text(int value) {
       return "Limited";
     case 2:
       return "Active";
+    case 255:
+      return "Not available";
     default:
       return "Unknown";
   }
@@ -1050,6 +1170,14 @@ static const char *device_type_text(int value) {
       return "Phoenix Inverter 24V 1200VA 120Vac 64k HS";
     case 0xA2FC:
       return "Phoenix Inverter 48V 1200VA 120Vac 64k HS";
+    case 0xA350:
+      return "Phoenix Smart IP43 Charger 12|50 (1+1) 120-240V";
+    case 0xA401:
+      return "Inverter RS Solar 48V 6000VA";
+    case 0xA443:
+      return "Multi RS Solar 48V 6000VA";
+    case 0xC030:
+      return "SmartShunt IP65 500A/50mV";
     case 0xA3F0:
       return "Orion XS 12V/12V-50A";
     case 0xA3F1:
@@ -1083,6 +1211,9 @@ static const char *device_type_text(int value) {
     case 0xA117:
       return "BlueSolar MPPT VE.Can 150|100";
     default:
+      // Victron assigns the whole range 0xA3F0..0xA3FF to the Orion XS family
+      if (value >= 0xA3F0 && value <= 0xA3FF)
+        return "Orion XS";
       return "Unknown";
   }
 }

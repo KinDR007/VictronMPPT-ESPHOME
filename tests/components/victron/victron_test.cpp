@@ -989,6 +989,54 @@ TEST(VictronLookupTest, AlarmReasonBitmask) {
   }
 }
 
+// #295: values known from Victron's public data, beyond the VE.Direct protocol document
+TEST(VictronLookupTest, VictronPublicDataTables) {
+  struct Case {
+    const char *label;
+    const char *value;
+    const char *text;
+  };
+  static const Case CASES[] = {
+      {"ERR", "1", "Battery temperature too high"},
+      {"ERR", "14", "Battery temperature too low"},
+      {"ERR", "37", "Input voltage absent"},
+      {"ERR", "58", "Inverter bridge fault"},
+      {"ERR", "122", "Non-volatile history data invalid"},
+      {"ERR", "203", "Internal error"},
+      {"ERR", "2", "Battery voltage too high"},
+      {"CS", "8", "Passthru"},
+      {"CS", "10", "Assisting"},
+      {"CS", "242", "Reverse charging blocked"},
+      {"CS", "243", "Reverse charging"},
+      {"CS", "244", "Sustain"},
+      {"CS", "249", "Load detect"},
+      {"CS", "250", "Blocked"},
+      {"CS", "251", "Test"},
+      {"MPPT", "255", "Not available"},
+      {"PID", "0xA350", "Phoenix Smart IP43 Charger 12|50 (1+1) 120-240V"},
+      {"PID", "0xA401", "Inverter RS Solar 48V 6000VA"},
+      {"PID", "0xA443", "Multi RS Solar 48V 6000VA"},
+      {"PID", "0xC030", "SmartShunt IP65 500A/50mV"},
+      {"PID", "0xA3F9", "Orion XS"},
+      {"PID", "0xA3F0", "Orion XS 12V/12V-50A"},
+  };
+  for (const auto &c : CASES) {
+    TestableVictron v;
+    text_sensor::TextSensor err, cs, mppt, pid;
+    v.set_error_text_sensor(&err);
+    v.set_charging_mode_text_sensor(&cs);
+    v.set_tracking_mode_text_sensor(&mppt);
+    v.set_device_type_text_sensor(&pid);
+    decode(v, c.label, c.value);
+    const std::string label = c.label;
+    const std::string &state = label == "ERR"    ? err.state
+                               : label == "CS"   ? cs.state
+                               : label == "MPPT" ? mppt.state
+                                                 : pid.state;
+    EXPECT_EQ(state, c.text) << c.label << "=" << c.value;
+  }
+}
+
 TEST(VictronLookupTest, AllDcMonitorModes) {
   struct TestCase {
     const char *value;
