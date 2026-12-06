@@ -81,7 +81,7 @@ static const RegDef REGS[] = {
     {0x2205, Type::SN32, ACCESS_R, false, false, false, false, 0, 0, INIT_2205, 4},  // ac_out_apparent_power
     {0xEB4E, Type::SN16, ACCESS_R, false, false, false, false, 0, 0, INIT_EB4E, 2},  // inv_loop_get_iinv
     {0xED8D, Type::SN16, ACCESS_R, false, false, false, false, 0, 0, INIT_ED8D, 2},  // dc_channel1_voltage
-    {0x0230, Type::UN16, ACCESS_W, true, false, true, true, 21000, 25300, INIT_0230, 2},  // ac_out_voltage_setpoint
+    {0x0230, Type::UN16, ACCESS_W, true, false, false, false, 0, 0, INIT_0230, 2},  // ac_out_voltage_setpoint
     {0x0231, Type::UN16, ACCESS_R, false, false, false, false, 0, 0, INIT_0231, 2},  // ac_out_voltage_setpoint_min
     {0x0232, Type::UN16, ACCESS_R, false, false, false, false, 0, 0, INIT_0232, 2},  // ac_out_voltage_setpoint_max
     {0x2206, Type::UN16, ACCESS_W, true, false, false, false, 0, 0, INIT_2206, 2},  // ac_load_sense_power_threshold

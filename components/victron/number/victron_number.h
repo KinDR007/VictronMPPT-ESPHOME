@@ -1,5 +1,7 @@
 #pragma once
 
+#include <cmath>
+
 #include "esphome/components/number/number.h"
 #include "../hex_register.h"
 
@@ -7,6 +9,8 @@ namespace esphome::victron {
 
 class HexNumber final : public number::Number, public HexBinding {
  public:
+  // Unknown until the device reports the setting; number::Number starts at 0
+  HexNumber() { this->state = NAN; }
   void set_scale(float scale) { this->scale_ = scale; }
   // physical = raw * scale + offset
   void set_offset(float offset) { this->offset_ = offset; }

@@ -79,7 +79,7 @@ How to read the tables:
 - **Access**: `read` presets work with `sensor`, `text_sensor` and `binary_sensor`; `write` presets with `number`, `select`, `switch`, `button` and `victron.set_register`. Write-only presets are not polled.
 - **Scale**, **Offset**: physical value = raw value × scale + offset. Registers the documents give in Kelvin are shown in °C (offset −273.15). Actions (`victron.set_register`, `button` `value`, `switch` values) take the **raw** value.
 - **NVM**: the setting is stored in the device flash, writes are limited by [`min_write_interval`](hex-mode.md#write-safety).
-- **Raw range**: limits from the Victron documents, in raw units. `number` entities derive `min_value` / `max_value` from it; without a range they have to be set in the configuration.
+- **Raw range**: limits from the Victron documents, in raw units. `number` entities derive `min_value` / `max_value` from it; without a range they get the full range of the type, set `min_value` / `max_value` to narrow it.
 - **Options**: `raw: label` pairs used by `select` and `text_sensor`.
 
 Each family starts with its **controls**: the writable presets grouped by the entity that fits them. A `switch` preset has the values 0 and 1, a `select` preset has options, a `button` preset triggers an action. The entity is a suggestion, every writable preset works with `number` and `victron.set_register` as well. Presets for external control (BMS, VE.Smart networking, synchronised charging) are listed apart: they are meant to be written by a controller, not changed by hand.
@@ -105,7 +105,7 @@ def cell(text: str) -> str:
 
 def physical_range(preset: dict) -> str:
     if "min" not in preset or "max" not in preset:
-        return "set `min_value` / `max_value`"
+        return "range of the type, narrow it with `min_value` / `max_value`"
     scale = preset.get("scale", 1)
     offset = preset.get("offset", 0)
     low = round(preset["min"] * scale + offset, 6)

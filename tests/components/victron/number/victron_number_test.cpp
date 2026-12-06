@@ -23,6 +23,11 @@ class VictronNumberTest : public HexPlatformTest {
   HexNumber number_;
 };
 
+TEST_F(VictronNumberTest, UnknownBeforeTheDeviceAnswers) {
+  // Not 0: the device has not reported the setting yet
+  EXPECT_TRUE(std::isnan(this->number_.state));
+}
+
 TEST_F(VictronNumberTest, ShowsScaledValue) {
   answer_poll_(0xEDF0, {0x96, 0x00});
   EXPECT_FLOAT_EQ(this->number_.state, 15.0f);
