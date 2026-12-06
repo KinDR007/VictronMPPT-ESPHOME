@@ -161,10 +161,11 @@ TEST(VictronHexCodecTest, Versions) {
   EXPECT_EQ(format_version(0x4116), "1.16");
   EXPECT_EQ(format_version(0x0156), "1.56");
   EXPECT_EQ(format_version(0x4165), "1.65");
-  // #290: release candidate D of version 1.01 (BlueSolar HEX document)
-  EXPECT_EQ(format_version(0xD101), "1.01-rc-D");
   EXPECT_EQ(format_version_24bit(0x0112FF), "01.12-official");
   EXPECT_EQ(format_version_24bit(0x011205), "01.12-beta-05");
 }
+
+// #290: release candidate D of version 1.01 (BlueSolar HEX document)
+TEST(VictronHexCodecTest, ReleaseCandidateVersion) { EXPECT_EQ(format_version(0xD101), "1.01-rc-D"); }
 
 }  // namespace esphome::victron::hex::testing
