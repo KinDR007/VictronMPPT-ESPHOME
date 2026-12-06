@@ -43,8 +43,10 @@ class HexBinding {
   void handle_value(const uint8_t *data, size_t length);
   // A Set was rejected or not sent: show the last known value again
   void handle_rejected();
-  // The device does not know the register (flag 0x01)
+  // The device does not know or support the register (flag 0x01 or 0x02)
   void handle_unsupported();
+  // The device stopped answering: the value is unknown until the next answer
+  void handle_offline();
 
   // Polling state, owned by the hub
   uint32_t last_poll{0};
@@ -93,6 +95,7 @@ class HexBinarySensor final : public binary_sensor::BinarySensor, public HexBind
 
  protected:
   void publish_value() override;
+  void publish_unavailable() override;
   // 0: any non-zero value is "on"
   uint32_t bitmask_{0};
 };

@@ -117,7 +117,7 @@ victron:
 | Option | Type | Default | Description |
 | --- | --- | --- | --- |
 | `protocol` | `text` or `hex` | `text` | `hex` enables requests to the device. Needs `tx_pin`. |
-| `hex.update_interval` | time | `10s` | How often register entities are read, unless they set their own `update_interval`. |
+| `hex.update_interval` | time | `10s` | How often register entities are read, unless they set their own `update_interval`. At least 100 ms. |
 | `hex.request_timeout` | time | `500ms` | Time to wait for an answer. Minimum `100ms`. |
 | `hex.retries` | int | `2` | Repeats of a request without answer (0 to 5). After 3 failed requests in a row the device counts as offline; the component retries every 10 s. |
 | `hex.keepalive` | time | `20s` | Sends a ping when nothing else was sent for this long. Phoenix Inverters with hibernation stop talking after 24 s without traffic. `0s` disables it. |
@@ -164,7 +164,7 @@ Some devices send changed values on their own: MPPT chargers with firmware 1.17 
 
 ### Offline device
 
-After 3 failed requests in a row the device counts as offline: pending requests are dropped, writes are rejected (`Write to register 0x.... rejected: device offline`) and the component repeats the startup every 10 s. Text-mode values keep working as long as the device sends them.
+After 3 failed requests in a row the device counts as offline: pending requests are dropped, writes are rejected (`Write to register 0x.... rejected: device offline`) and the component repeats the startup every 10 s. Register entities become unknown, so old values are not shown as current: sensors and numbers at once, binary sensors with ESPHome 2025.7.0 or newer; text sensors, selects and switches keep their last state. They get values again with the next answer. Text-mode values keep working as long as the device sends them.
 
 ## Register entities
 
@@ -193,10 +193,10 @@ Options of all register entities:
 | `preset` | string | Name of a [preset](hex-presets.md); fills `register`, `type`, `scale`, `offset`, `nvm`, the unit, enum options and number limits. Options you set yourself win. |
 | `register` | hex | Register id, e.g. `0xEDF0`. Required without `preset`. |
 | `type` | `un8`, `sn8`, `un16`, `sn16`, `un24`, `un32`, `sn32`, `string` | Register type from the Victron documents. Required without `preset`. `string` only for `text_sensor`. |
-| `scale` | float | Value = raw value × scale + offset (`sensor`, `number`). Default 1. |
+| `scale` | float | Value = raw value × scale + offset (`sensor`, `number`). Default 1, must not be 0. |
 | `offset` | float | Added after scaling (`sensor`, `number`). Default 0. Presets of registers in Kelvin set `-273.15` and the unit °C. |
 | `nvm` | boolean | The register is stored in device flash; writes are limited by `min_write_interval`. Default `false`, presets set it. |
-| `update_interval` | time or `never` | Overrides `hex.update_interval`. `never`: only asynchronous messages and write confirmations update the entity. |
+| `update_interval` | time or `never` | Overrides `hex.update_interval`, at least 1 ms. `never`: only asynchronous messages and write confirmations update the entity. |
 
 Values the documents mark as "not available" (`0xFFFF` for `un16`, `0x7FFF` for `sn16`, `0xFFFFFFFF` for `un32`, `0x7FFFFFFF` for `sn32`) are published as unknown. When the device answers that a register does not exist, the entity becomes unknown and is no longer read.
 

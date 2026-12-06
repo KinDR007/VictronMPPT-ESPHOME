@@ -83,7 +83,7 @@ TEXT_MODE_SCHEMA = VICTRON_COMPONENT_SCHEMA.extend(
 HexTextSensor = victron_ns.class_("HexTextSensor", text_sensor.TextSensor)
 
 REGISTER_SCHEMA = cv.All(
-    resolve_preset(scale=False, options=True),
+    resolve_preset(scale=False, options=True, readable=True),
     text_sensor.text_sensor_schema(HexTextSensor).extend(
         {
             **register_keys(),

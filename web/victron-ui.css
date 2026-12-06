@@ -38,6 +38,7 @@ main{max-width:1100px;margin:0 auto;padding:18px;display:grid;gap:16px;grid-temp
 .tg i:after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.2s}
 .tg input:checked+i{background:var(--blue)}
 .tg input:checked+i:after{transform:translateX(20px)}
+.tg input:focus-visible+i,button:focus-visible,select:focus-visible,input[type=number]:focus-visible{outline:2px solid #8cc2f5;outline-offset:2px}
 select,input[type=number]{background:var(--card2);color:var(--text);border:1px solid var(--line);border-radius:9px;padding:7px 10px;font:inherit;max-width:58%}
 input[type=number]{width:76px;text-align:right}
 button{background:#3d8fe022;color:#8cc2f5;border:1px solid #3d8fe055;border-radius:9px;padding:7px 14px;font:inherit;font-weight:600;cursor:pointer}
@@ -61,3 +62,4 @@ footer{text-align:center;color:#5d7088;font-size:12px;padding:6px 0 24px}
 .arrow.off{animation:none;opacity:.15}
 @keyframes fl{to{background-position:-200% 0}}
 @media(max-width:560px){.hero{grid-template-columns:1fr}.hero svg.dev{max-height:140px}main{padding:12px;gap:12px}}
+@media(prefers-reduced-motion:reduce){.arrow{animation:none}.tg i,.tg i:after{transition:none}}

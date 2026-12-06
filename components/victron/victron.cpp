@@ -21,6 +21,9 @@ ESPHOME_LOG_TAG(TAG, "victron");
 static constexpr size_t MAX_BYTES_PER_LOOP = 128;
 // Longest HEX frame: ':', command, 255 payload bytes and checksum as hex
 static constexpr uint16_t MAX_HEX_FRAME_LENGTH = hex::MAX_FRAME_LENGTH;
+// VE.Direct labels have up to 9 characters, values up to 33: longer fields are noise
+static constexpr size_t MAX_LABEL_LENGTH = 32;
+static constexpr size_t MAX_VALUE_LENGTH = 64;
 // Startup (ping, product id) is retried at this interval while the device is offline
 static constexpr uint32_t HEX_START_RETRY_MS = 10000;
 // Consecutive request failures that mark the device offline
@@ -265,8 +268,11 @@ void VictronComponent::loop() {
         if (!this->in_block_ && label_ != "Checksum") {
           this->start_block_(now);
         }
-      } else {
+      } else if (label_.size() < MAX_LABEL_LENGTH) {
         label_.push_back(c);
+      } else {
+        ESP_LOGV(TAG, "Discarding overlong label");
+        state_ = 0;
       }
       continue;
     }
@@ -304,8 +310,11 @@ void VictronComponent::loop() {
           this->handle_value_();
         }
         state_ = 0;
-      } else {
+      } else if (value_.size() < MAX_VALUE_LENGTH) {
         value_.push_back(c);
+      } else {
+        ESP_LOGV(TAG, "Discarding overlong value of %s", label_.c_str());
+        state_ = 0;
       }
     }
   }
@@ -422,11 +431,15 @@ void VictronComponent::hex_go_offline_() {
   if (this->hex_online_) {
     ESP_LOGW(TAG, "Device does not answer HEX requests, retrying every %" PRIu32 " s", HEX_START_RETRY_MS / 1000);
   }
+  const bool was_online = this->hex_online_;
   this->hex_online_ = false;
   this->hex_starting_ = false;
   this->hex_client_.clear();
-  for (auto *binding : this->hex_bindings_)
+  for (auto *binding : this->hex_bindings_) {
     binding->polled = false;
+    if (was_online)
+      binding->handle_offline();
+  }
 }
 
 void VictronComponent::handle_hex_frame_(uint32_t now) {
@@ -460,7 +473,7 @@ void VictronComponent::dispatch_register_frame_(const hex::Frame &frame) {
       continue;
     if (flags == 0) {
       binding->handle_value(frame.value(), frame.value_length());
-    } else if (frame.command == hex::RSP_GET && (flags & hex::FLAG_UNKNOWN_ID)) {
+    } else if (frame.command == hex::RSP_GET && (flags & (hex::FLAG_UNKNOWN_ID | hex::FLAG_NOT_SUPPORTED))) {
       binding->handle_unsupported();
     } else if (frame.command == hex::RSP_SET) {
       binding->handle_rejected();
@@ -512,6 +525,15 @@ bool VictronComponent::write_register(uint16_t id, hex::Type type, int64_t value
                id, (now - it->second) / 1000, this->hex_min_write_interval_ / 1000);
       return reject();
     }
+  }
+  if (!this->hex_client_.request(hex::CMD_SET, id, data, length, 0, true)) {
+    ESP_LOGW(TAG, "Write to register 0x%04X rejected: request queue full", id);
+    return reject();
+  }
+  if (nvm) {
+    // Counted only once the write is queued: a rejected write does not lock the register
+    auto it = std::find_if(this->hex_nvm_last_write_.begin(), this->hex_nvm_last_write_.end(),
+                           [id](const std::pair<uint16_t, uint32_t> &entry) { return entry.first == id; });
     if (it == this->hex_nvm_last_write_.end()) {
       this->hex_nvm_last_write_.emplace_back(id, now);
     } else {
@@ -522,10 +544,6 @@ bool VictronComponent::write_register(uint16_t id, hex::Type type, int64_t value
              this->hex_nvm_writes_);
   } else {
     ESP_LOGD(TAG, "Writing register 0x%04X = %" PRId64, id, value);
-  }
-  if (!this->hex_client_.request(hex::CMD_SET, id, data, length, 0, true)) {
-    ESP_LOGW(TAG, "Write to register 0x%04X rejected: request queue full", id);
-    return reject();
   }
   return true;
 }

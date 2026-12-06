@@ -499,6 +499,23 @@ jobs:
             esphome -s external_components_source components config $YAML
           done
 
+      - name: Check that invalid configurations are rejected
+        run: |
+          . venv/bin/activate
+          echo -e "wifi_ssid: ssid\nwifi_password: password" > tests/hex/configs/secrets.yaml
+          status=0
+          for yaml in tests/hex/configs/invalid-*.yaml; do
+            expect=$(sed -n '1s/^# expect: //p' "$yaml")
+            if out=$(esphome config "$yaml" 2>&1); then
+              echo "::error file=$yaml::accepted, expected: $expect"; status=1
+            elif ! grep -qF -- "$expect" <<< "$out"; then
+              echo "::error file=$yaml::rejected without '$expect'"; echo "$out" | tail -5; status=1
+            else
+              echo "OK $yaml"
+            fi
+          done
+          exit $status
+
       - name: Validate test configurations
         run: |
           . venv/bin/activate

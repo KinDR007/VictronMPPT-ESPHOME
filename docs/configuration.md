@@ -85,10 +85,10 @@ When the device stops sending, e.g. a Phoenix Inverter that is switched off or a
 - Blocks dropped because of a checksum error do not count.
 - Binary sensors become unknown with ESPHome 2025.7.0 or newer; older versions keep their last state. ESPHome 2025.11.0 to 2025.11.4 do not pass the unknown state of binary sensors to Home Assistant.
 - Text sensors keep their last state: ESPHome has no way to make them unknown.
+- Register entities of [HEX-mode](hex-mode.md) are not affected; they become unknown when the device stops answering HEX requests, see [Offline device](hex-mode.md#offline-device).
 
 !!! note "Binary sensors and automations"
     Becoming unknown does not run `on_state`, `on_press` or `on_release`, and MQTT keeps the last value. When data returns, these automations and MQTT get the first value only with `trigger_on_initial_state: true` on the binary sensor; the native API always gets it.
-- Register entities of [HEX-mode](hex-mode.md) are not affected.
 
 ```yaml
 victron:

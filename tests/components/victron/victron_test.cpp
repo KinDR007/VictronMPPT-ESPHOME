@@ -17,6 +17,22 @@ namespace esphome::victron::testing {
 
 // ── SmartSolar MPPT 75|15 ─────────────────────────────────────────────────────
 
+// A line without separators (wrong level, inverted signal) must not grow the
+// field buffers without limit, and the next valid block is still decoded.
+TEST(VictronTextParserTest, GarbageWithoutSeparatorsIsBounded) {
+  TestableVictron v;
+  sensor::Sensor bat_v;
+  v.set_battery_voltage_sensor(&bat_v);
+  feed(v, std::vector<uint8_t>(5000, 'A'));
+  EXPECT_LE(v.label_.size(), 64u);
+  feed(v, std::vector<uint8_t>{'\r', '\n', 'V', '\t'});
+  feed(v, std::vector<uint8_t>(5000, '1'));
+  EXPECT_LE(v.value_.size(), 64u);
+  expire_rx_timeout(v);
+  process_frame(v, SMARTSOLAR_MPPT_FRAME);
+  EXPECT_NEAR(bat_v.state, 12.45f, 0.001f);
+}
+
 TEST(VictronSmartSolarMpptTest, VoltagesAndCurrents) {
   TestableVictron v;
   sensor::Sensor bat_v, bat_i, panel_v, panel_p, load_i;

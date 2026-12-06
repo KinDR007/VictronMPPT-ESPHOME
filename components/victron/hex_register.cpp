@@ -1,5 +1,6 @@
 #include "hex_register.h"
 #include "esphome/core/log.h"
+#include "esphome/core/version.h"
 
 #include <cinttypes>
 
@@ -64,6 +65,19 @@ void HexTextSensor::publish_value() {
   char buffer[24];
   snprintf(buffer, sizeof(buffer), "%" PRId64, this->raw_);
   this->publish_state(buffer);
+}
+
+void HexBinding::handle_offline() {
+  if (!this->has_value_)
+    return;
+  this->has_value_ = false;
+  this->publish_unavailable();
+}
+
+void HexBinarySensor::publish_unavailable() {
+#if ESPHOME_VERSION_CODE >= VERSION_CODE(2025, 7, 0)
+  this->invalidate_state();
+#endif
 }
 
 void HexBinarySensor::publish_value() {

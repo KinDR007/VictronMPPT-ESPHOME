@@ -1,12 +1,14 @@
 import esphome.codegen as cg
 from esphome.components import binary_sensor
 import esphome.config_validation as cv
+from esphome.const import CONF_TYPE
 
 from . import CONF_VICTRON_ID, VICTRON_COMPONENT_SCHEMA
 from .common import victron_ns
 from .hex_schema import (
     CONF_BITMASK,
     CONF_REGISTER,
+    TYPE_RANGES,
     dispatch,
     final_validate_register_entity,
     register_keys,
@@ -35,8 +37,20 @@ TEXT_MODE_SCHEMA = VICTRON_COMPONENT_SCHEMA.extend(
     }
 )
 
+
+def _validate_bitmask(config):
+    low, high = TYPE_RANGES[config[CONF_TYPE]]
+    # All bits of the raw value, also of signed types (sn16: 0xFFFF)
+    bits = high - low if low < 0 else high
+    if config[CONF_BITMASK] > bits:
+        raise cv.Invalid(
+            f"bitmask does not fit type {config[CONF_TYPE]}", [CONF_BITMASK]
+        )
+    return config
+
+
 REGISTER_SCHEMA = cv.All(
-    resolve_preset(scale=False),
+    resolve_preset(scale=False, readable=True),
     binary_sensor.binary_sensor_schema(HexBinarySensor).extend(
         {
             **register_keys(numeric=True),
@@ -44,6 +58,7 @@ REGISTER_SCHEMA = cv.All(
             cv.Optional(CONF_BITMASK, default=0): cv.hex_uint32_t,
         }
     ),
+    _validate_bitmask,
 )
 
 CONFIG_SCHEMA = dispatch(REGISTER_SCHEMA, TEXT_MODE_SCHEMA)

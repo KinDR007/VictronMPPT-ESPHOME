@@ -6,8 +6,10 @@ from esphome.const import CONF_ON_VALUE, CONF_TYPE
 from ..common import victron_ns
 from ..hex_schema import (
     CONF_BITMASK,
+    CONF_PRESET,
     TYPE_RANGES,
     final_validate_register_entity,
+    preset_access,
     register_keys,
     resolve_preset,
     setup_binding,
@@ -32,6 +34,12 @@ def _validate_values(config):
     if config[CONF_BITMASK] > high:
         raise cv.Invalid(
             f"bitmask does not fit type {config[CONF_TYPE]}", [CONF_BITMASK]
+        )
+    # Switching some bits needs the current value, which cannot be read
+    if config[CONF_BITMASK] and preset_access(config) == "w":
+        raise cv.Invalid(
+            f"Register preset '{config[CONF_PRESET]}' is write-only: bitmask needs a readable register",
+            [CONF_BITMASK],
         )
     return config
 

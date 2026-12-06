@@ -478,7 +478,7 @@ TEXT_MODE_SCHEMA = VICTRON_COMPONENT_SCHEMA.extend(
 )
 
 REGISTER_SCHEMA = cv.All(
-    resolve_preset(unit=True),
+    resolve_preset(unit=True, readable=True),
     default_accuracy,
     sensor.sensor_schema(HexSensor, state_class=STATE_CLASS_MEASUREMENT).extend(
         register_keys(scale=True, numeric=True)
