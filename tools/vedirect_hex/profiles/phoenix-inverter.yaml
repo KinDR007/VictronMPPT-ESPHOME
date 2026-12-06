@@ -269,6 +269,9 @@ hex:
       max: 1
       value: 1
       doc: "0 = 60 Hz, 1 = 50 Hz; effective only after NvmSave"
+      options:
+        0: "60 Hz"
+        1: "50 Hz"
     - id: 0xEB04
       name: inv_oper_eco_mode_inv_min
       type: sn16
@@ -399,3 +402,10 @@ hex:
       nvm: true
       value: 4
       doc: "4 normal, 0 warnings and alarms, 5 battery low, 6 external fan, 3 disabled, 2 remote"
+      options:
+        0: "Warnings and alarms"
+        2: "Remote"
+        3: "Disabled"
+        4: "Normal operation"
+        5: "Battery low"
+        6: "External fan"

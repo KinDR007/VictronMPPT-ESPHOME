@@ -482,6 +482,15 @@ hex:
       access: rw
       value: 1
       doc: "Load output control"
+      options:
+        0: "Off"
+        1: "Auto (BatteryLife)"
+        2: "Alternative 1"
+        3: "Alternative 2"
+        4: "On"
+        5: "User defined 1"
+        6: "User defined 2"
+        7: "Automatic energy selector"
     - id: 0xEDA9
       name: load_output_voltage
       type: un16
@@ -630,6 +639,12 @@ hex:
       max: 4
       value: 0
       doc: "TX Port operation mode"
+      options:
+        0: "Normal communication"
+        1: "Energy pulse (0.01 kWh)"
+        2: "Lighting PWM normal"
+        3: "Lighting PWM inverted"
+        4: "Virtual load output"
     - id: 0xED98
       name: rx_port_operation_mode
       type: un8
@@ -638,6 +653,11 @@ hex:
       max: 3
       value: 1
       doc: "RX Port operation mode"
+      options:
+        0: "Remote on/off"
+        1: "Load output configuration"
+        2: "Load remote control inverted"
+        3: "Load remote control normal"
     # History registers
     - id: 0x104F
       name: history_total

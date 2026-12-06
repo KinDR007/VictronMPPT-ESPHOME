@@ -197,6 +197,9 @@ hex:
       nvm: true
       value: 1
       doc: "1 DEFAULT (LiFePO4), 255 USER (user defined). Value 1 is a placeholder"
+      options:
+        1: "LiFePO4"
+        255: "User defined"
     - id: 0xEDF0
       name: battery_maximum_current
       type: un16
@@ -378,6 +381,9 @@ hex:
       max: 1
       value: 0
       doc: "0 Charger, 1 PSU. NVM not stated"
+      options:
+        0: "Charger"
+        1: "PSU"
     # Charger data
     - id: 0xEDBB
       name: input_voltage
