@@ -423,6 +423,15 @@ void VictronComponent::handle_hex_complete_(const hex::Request &request, const h
       return;
     }
     default:
+      // A Set without answer: show the device value again, the write may not have happened
+      if (request.command == hex::CMD_SET && response == nullptr) {
+        ESP_LOGW(TAG, "Write to register 0x%04X not confirmed", request.id);
+        this->forget_set_(request.id);
+        for (auto *binding : this->hex_bindings_) {
+          if (binding->get_register() == request.id)
+            binding->handle_rejected();
+        }
+      }
       return;
   }
 }
@@ -479,6 +488,27 @@ void VictronComponent::dispatch_register_frame_(const hex::Frame &frame) {
       binding->handle_rejected();
     }
   }
+  if (flags != 0 && frame.command == hex::RSP_SET)
+    this->forget_set_(id);
+}
+
+int64_t VictronComponent::expected_raw(uint16_t id, int64_t known) const {
+  if (!this->hex_client_.has_pending(hex::CMD_SET, id))
+    return known;
+  for (const auto &entry : this->hex_last_set_) {
+    if (entry.first == id)
+      return entry.second;
+  }
+  return known;
+}
+
+void VictronComponent::forget_set_(uint16_t id) {
+  for (auto it = this->hex_last_set_.begin(); it != this->hex_last_set_.end(); ++it) {
+    if (it->first == id) {
+      this->hex_last_set_.erase(it);
+      return;
+    }
+  }
 }
 
 bool VictronComponent::read_register(uint16_t id) {
@@ -507,12 +537,28 @@ bool VictronComponent::write_register(uint16_t id, hex::Type type, int64_t value
     ESP_LOGW(TAG, "Write to register 0x%04X rejected: %" PRId64 " does not fit the register type", id, value);
     return reject();
   }
+  // Skip a write of the value the register already has. Compared with queued Sets as well, so
+  // on -> off -> on before the echo is not lost; not for bindings that are never read, their value
+  // may be old (e.g. Phoenix settings after a restart without saving)
+  bool bound = false;
   for (auto *binding : this->hex_bindings_) {
-    if (!force && binding->get_register() == id && binding->has_value() && binding->get_type() == type &&
-        binding->get_raw() == value) {
+    if (binding->get_register() != id)
+      continue;
+    bound = true;
+    if (!force && binding->has_value() && binding->get_type() == type &&
+        binding->get_update_interval() != HEX_INTERVAL_NEVER && this->expected_raw(id, binding->get_raw()) == value) {
       ESP_LOGD(TAG, "Register 0x%04X already has value %" PRId64 ", not written", id, value);
       binding->handle_rejected();
       return true;
+    }
+  }
+  // victron.set_register without an entity: the same flash setting is not written again
+  if (!bound && nvm && !force && !this->hex_client_.has_pending(hex::CMD_SET, id)) {
+    for (const auto &entry : this->hex_last_set_) {
+      if (entry.first == id && entry.second == value) {
+        ESP_LOGD(TAG, "Register 0x%04X was already set to %" PRId64 ", not written", id, value);
+        return true;
+      }
     }
   }
   const uint32_t now = this->get_millis();
@@ -530,6 +576,15 @@ bool VictronComponent::write_register(uint16_t id, hex::Type type, int64_t value
     ESP_LOGW(TAG, "Write to register 0x%04X rejected: request queue full", id);
     return reject();
   }
+  bool known = false;
+  for (auto &entry : this->hex_last_set_) {
+    if (entry.first == id) {
+      entry.second = value;
+      known = true;
+    }
+  }
+  if (!known)
+    this->hex_last_set_.emplace_back(id, value);
   if (nvm) {
     // Counted only once the write is queued: a rejected write does not lock the register
     auto it = std::find_if(this->hex_nvm_last_write_.begin(), this->hex_nvm_last_write_.end(),

@@ -48,9 +48,9 @@ bool HexClient::request(uint8_t command, uint16_t id, const uint8_t *value, size
   return true;
 }
 
-bool HexClient::has_pending_get(uint16_t id) const {
+bool HexClient::has_pending(uint8_t command, uint16_t id) const {
   for (size_t i = 0; i < this->count_; i++) {
-    if (this->queue_[i].command == CMD_GET && this->queue_[i].id == id)
+    if (this->queue_[i].command == command && this->queue_[i].id == id)
       return true;
   }
   return false;

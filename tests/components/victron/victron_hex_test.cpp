@@ -392,6 +392,44 @@ TEST_F(VictronHexTest, NvmWriteRejectedByFullQueueIsNotRateLimited) {
   EXPECT_TRUE(this->v_.write_register(0xEDF0, Type::UN16, 100, true));
 }
 
+// #290: an update_interval never binding may hold an old value: the same value is written again
+TEST_F(VictronHexTest, NeverBindingWritesTheSameValueAgain) {
+  HexSensor setting;
+  setting.set_register(0x2210);
+  setting.set_type(Type::UN16);
+  setting.set_update_interval(HEX_INTERVAL_NEVER);
+  this->v_.register_hex_binding(&setting);
+  start_();
+  answer_max_current_(150);
+  EXPECT_TRUE(this->v_.write_register(0x2210, Type::UN16, 1050, false));
+  run_();
+  sent_();
+  receive_(reg(hex::RSP_SET, 0x2210, {0x1A, 0x04}));
+  EXPECT_TRUE(this->v_.write_register(0x2210, Type::UN16, 1050, false));
+  run_();
+  EXPECT_NE(sent_().find(":81022"), std::string::npos);  // Set of 0x2210, little endian
+}
+
+// #290: victron.set_register without an entity does not write the same NVM value again
+TEST_F(VictronHexTest, UnboundNvmSameValueIsNotRewritten) {
+  start_();
+  EXPECT_TRUE(this->v_.write_register(0xEDF7, Type::UN16, 1440, true));
+  run_();
+  sent_();
+  receive_(reg(hex::RSP_SET, 0xEDF7, {0xA0, 0x05}));
+  run_(61000);
+  sent_();
+  // The poll of 0xEDF0 that is due now
+  receive_(reg(hex::RSP_GET, 0xEDF0, {0x96, 0x00}));
+  EXPECT_TRUE(this->v_.write_register(0xEDF7, Type::UN16, 1440, true));
+  run_();
+  EXPECT_EQ(sent_().find(":8F7ED"), std::string::npos);
+  // A different value is written
+  EXPECT_TRUE(this->v_.write_register(0xEDF7, Type::UN16, 1450, true));
+  run_();
+  EXPECT_NE(sent_().find(":8F7ED"), std::string::npos);
+}
+
 TEST_F(VictronHexTest, KeepalivePing) {
   start_();
   answer_max_current_(150);
@@ -427,6 +465,10 @@ TEST(VictronHexBindingTest, TextSensorOptionsAndStrings) {
   const uint8_t text[6] = {'M', 'P', 'P', 'T', 0, 0};
   name.handle_value(text, sizeof(text));
   EXPECT_EQ(name.state, "MPPT");
+  // #290: zero ended, anything after the first NUL is not part of the text
+  const uint8_t padded[8] = {'B', 'M', 'V', 0, 'x', 'y', 0, 0};
+  name.handle_value(padded, sizeof(padded));
+  EXPECT_EQ(name.state, "BMV");
 }
 
 TEST(VictronHexBindingTest, BinarySensorBitmask) {

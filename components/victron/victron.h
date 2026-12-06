@@ -54,6 +54,9 @@ class VictronComponent : public uart::UARTDevice, public Component {
   bool write_register(uint16_t id, hex::Type type, int64_t value, bool nvm, bool force = false);
   // Queues a Get; the value reaches the bindings and the on_hex_frame trigger
   bool read_register(uint16_t id);
+  // Value the register will have once queued writes are done: the last queued
+  // Set, or `known` (the last value read) when no Set of it is pending
+  int64_t expected_raw(uint16_t id, int64_t known) const;
   template<typename F> void add_on_hex_frame_callback(F &&callback) {
     this->collect_hex_frames_ = true;
     this->hex_frame_callback_.add(std::forward<F>(callback));
@@ -394,6 +397,9 @@ class VictronComponent : public uart::UARTDevice, public Component {
   std::vector<HexBinding *> hex_bindings_;
   // Last write time per NVM register
   std::vector<std::pair<uint16_t, uint32_t>> hex_nvm_last_write_;
+  // Last value queued with Set per register, forgotten when the Set fails
+  std::vector<std::pair<uint16_t, int64_t>> hex_last_set_;
+  void forget_set_(uint16_t id);
   CallbackManager<void(const std::string &)> hex_frame_callback_;
   CallbackManager<void(uint16_t, const std::vector<uint8_t> &)> async_callback_;
   std::string label_;
