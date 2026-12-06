@@ -473,8 +473,10 @@ void VictronComponent::dispatch_register_frame_(const hex::Frame &frame) {
              (flags & hex::FLAG_UNKNOWN_ID) ? LOG_STR_LITERAL(" unknown id") : LOG_STR_LITERAL(""),
              (flags & hex::FLAG_NOT_SUPPORTED) ? LOG_STR_LITERAL(" not supported") : LOG_STR_LITERAL(""),
              (flags & hex::FLAG_PARAMETER_ERROR) ? LOG_STR_LITERAL(" parameter error") : LOG_STR_LITERAL(""));
-  } else if (frame.command == hex::RSP_ASYNC) {
-    this->async_callback_.call(id, std::vector<uint8_t>(frame.value(), frame.value() + frame.value_length()));
+  } else if (frame.command == hex::RSP_ASYNC && this->async_callback_.size() > 0) {
+    // Only with an on_async trigger, in a reused buffer: Async frames arrive all the time
+    this->async_value_.assign(frame.value(), frame.value() + frame.value_length());
+    this->async_callback_.call(id, this->async_value_);
   }
   for (auto *binding : this->hex_bindings_) {
     if (binding->get_register() != id)

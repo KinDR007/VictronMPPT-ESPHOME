@@ -60,6 +60,8 @@ class VictronComponent : public uart::UARTDevice, public Component {
   }
   template<typename F> void add_on_async_callback(F &&callback) {
     this->collect_hex_frames_ = true;
+    // Once for all Async frames: the value buffer keeps its capacity
+    this->async_value_.reserve(hex::MAX_PAYLOAD);
     this->async_callback_.add(std::forward<F>(callback));
   }
   void reserve_staged_numerics(size_t count) {
@@ -397,6 +399,8 @@ class VictronComponent : public uart::UARTDevice, public Component {
   std::vector<std::pair<uint16_t, uint32_t>> hex_nvm_last_write_;
   CallbackManager<void(const std::string &)> hex_frame_callback_;
   CallbackManager<void(uint16_t, const std::vector<uint8_t> &)> async_callback_;
+  // Value of the last Async frame for on_async, reused to avoid an allocation per frame
+  std::vector<uint8_t> async_value_;
   std::string label_;
   std::string value_;
   uint32_t last_rx_{0};

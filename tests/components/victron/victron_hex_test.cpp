@@ -194,6 +194,28 @@ TEST_F(VictronHexTest, NeverPolledBindingUpdatedByAsync) {
   EXPECT_EQ(asyncs[0].second, std::vector<uint8_t>{0x05});
 }
 
+// #282: without an on_async trigger the value of an Async frame is not copied
+TEST_F(VictronHexTest, AsyncWithoutTriggerKeepsNoBuffer) {
+  start_();
+  receive_(":A0102000543\n");
+  EXPECT_EQ(this->v_.async_value_.capacity(), 0u);
+}
+
+// With a trigger the value buffer is reused, later frames do not allocate
+TEST_F(VictronHexTest, AsyncValueBufferIsReused) {
+  std::vector<std::vector<uint8_t>> values;
+  this->v_.add_on_async_callback([&values](uint16_t, const std::vector<uint8_t> &value) { values.push_back(value); });
+  start_();
+  receive_(":A0102000543\n");
+  const uint8_t *buffer = this->v_.async_value_.data();
+  ASSERT_NE(buffer, nullptr);
+  receive_(reg(hex::RSP_ASYNC, 0xEDF0, {0x96, 0x00}));
+  ASSERT_EQ(values.size(), 2u);
+  EXPECT_EQ(values[0], std::vector<uint8_t>{0x05});
+  EXPECT_EQ(values[1], (std::vector<uint8_t>{0x96, 0x00}));
+  EXPECT_EQ(this->v_.async_value_.data(), buffer);
+}
+
 TEST_F(VictronHexTest, NotAvailableIsNan) {
   start_();
   answer_max_current_(0xFFFF);
