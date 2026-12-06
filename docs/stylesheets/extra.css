@@ -51,3 +51,20 @@
 .md-typeset table:not([class]) {
   font-size: .72rem;
 }
+
+/* Documentation version switch in the header */
+.md-header__button.docs-version {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.7rem;
+  font-weight: 600;
+}
+.md-header__button.docs-version svg {
+  width: 1rem;
+  height: 1rem;
+  fill: currentcolor;
+}
+.md-select__link[aria-current] {
+  font-weight: 700;
+}

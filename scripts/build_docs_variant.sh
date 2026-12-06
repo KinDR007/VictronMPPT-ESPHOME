@@ -18,6 +18,7 @@ if [[ "$branch" != main ]]; then
     -e "s|^site_url: .*|site_url: ${base%/}/${branch}/|" \
     -e "s|^site_name: \(.*\)|site_name: \1 (${branch})|" \
     -e "s|^edit_uri: edit/main/|edit_uri: edit/${branch}/|" \
+    -e "s|^  docs_version: main|  docs_version: ${branch}|" \
     mkdocs.yml
   rm -f mkdocs.yml.bak
 fi

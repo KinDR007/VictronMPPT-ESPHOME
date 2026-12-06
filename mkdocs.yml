@@ -12,6 +12,7 @@ exclude_docs: |
 
 theme:
   name: material
+  custom_dir: overrides
   icon:
     logo: material/solar-power-variant
     repo: fontawesome/brands/github
@@ -49,6 +50,17 @@ theme:
     - content.tabs.link
     - content.action.edit
     - toc.follow
+
+extra:
+  # Version switch in the header; scripts/build_docs_variant.sh sets docs_version
+  docs_version: main
+  docs_versions:
+    - name: main
+      title: main (release)
+      link: https://kindr007.github.io/VictronMPPT-ESPHOME/
+    - name: dev
+      title: dev (next release)
+      link: https://kindr007.github.io/VictronMPPT-ESPHOME/dev/
 
 extra_css:
   - stylesheets/extra.css
