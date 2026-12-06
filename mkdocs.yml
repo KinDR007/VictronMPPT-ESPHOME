@@ -90,6 +90,7 @@ nav:
       - Configuration: configuration.md
       - HEX-mode (settings): hex-mode.md
       - HEX presets: hex-presets.md
+      - Web interface: web-ui.md
       - Entities: entities.md
       - Supported devices: devices.md
   - Examples:

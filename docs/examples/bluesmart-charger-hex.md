@@ -7,6 +7,7 @@ Blue Smart IP22 / IP65 charger with Text-mode values plus settings over [HEX-mod
 - Text-mode values next to HEX-mode (`protocol: hex`)
 - A register sensor read once an hour
 - Maximum charge current (number)
+- [Web interface](../web-ui.md) with the files from `web/` (`js_include`, `css_include`) and the device family in `comment`
 
 The TX line must be connected, see [Wiring](../hex-mode.md#wiring). All controls of this device: [HEX presets](../hex-presets.md#charger).
 

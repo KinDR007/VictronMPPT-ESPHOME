@@ -9,6 +9,7 @@ Phoenix Inverter with Text-mode values plus settings over [HEX-mode](../hex-mode
 - Inverter mode and relay mode (select), relay (switch)
 - A write-only setting (low battery shutdown) with explicit limits
 - A button that saves the settings (`nvm_command` 1)
+- [Web interface](../web-ui.md) with the files from `web/` (`js_include`, `css_include`) and the device family in `comment`
 
 The TX line must be connected, see [Wiring](../hex-mode.md#wiring). All controls of this device: [HEX presets](../hex-presets.md#inverter).
 

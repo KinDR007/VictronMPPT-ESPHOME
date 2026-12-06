@@ -8,6 +8,7 @@ Orion XS DC-DC charger with Text-mode values plus settings over [HEX-mode](../he
 - Charger mode and device function charger or power supply (select)
 - Maximum charge current and the engine detection voltages (number)
 - Adaptive absorption (switch)
+- [Web interface](../web-ui.md) with the files from `web/` (`js_include`, `css_include`) and the device family in `comment`
 
 The TX line must be connected, see [Wiring](../hex-mode.md#wiring). All controls of this device: [HEX presets](../hex-presets.md#orion).
 
