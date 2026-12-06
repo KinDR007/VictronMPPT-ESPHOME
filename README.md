@@ -284,6 +284,12 @@ number:
 - [HEX presets](docs/hex-presets.md): all register presets per product family
 - Documentation site: [kindr007.github.io/VictronMPPT-ESPHOME](https://kindr007.github.io/VictronMPPT-ESPHOME/)
 
+### Web interface
+
+An optional page for the ESPHome web server with a picture of the device, the main values with charts, the energy flow and the settings. It adds 8.4 kB to the firmware and works without internet. See [Web interface](docs/web-ui.md).
+
+<img src="docs/assets/images/web-ui/mppt.png" alt="Web interface of an MPPT solar charger" width="100%">
+
 ## Entities
 
 ### Binary sensors

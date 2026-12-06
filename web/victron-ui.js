@@ -300,7 +300,7 @@ function build() {
 
   const header = $("header");
   header.innerHTML = `<span class="dot"></span><h1>${esc(cfg.title)}</h1><span class="sub">${esc(fam.title)}</span>`;
-  const footer = $("footer", null, "VictronMPPT-ESPHOME · not affiliated with Victron Energy");
+  const footer = $("footer", null, "VictronMPPT-ESPHOME");
   document.body.replaceChildren(header, main, footer);
   document.title = cfg.title;
   for (const e of ents.values()) paint(e);

@@ -22,10 +22,16 @@ import time
 from urllib.parse import parse_qs, unquote, urlparse
 
 WEB = Path(__file__).resolve().parent.parent
+# The page web_server builds for js_include/css_include, and for js_url/css_url (--url)
 INDEX = (
     "<!DOCTYPE html><html><head><meta charset=UTF-8><link rel=icon href=data:>"
     "<link rel=stylesheet href=/0.css></head><body>"
     "<script type=module src=/0.js></script><esp-app></esp-app></body></html>"
+)
+INDEX_URL = (
+    "<!DOCTYPE html><html><head><meta charset=UTF-8><link rel=icon href=data:>"
+    '<link rel=stylesheet href="/0.css"></head><body>'
+    '<esp-app></esp-app><script src="/0.js"></script></body></html>'
 )
 
 CONFIG, DIAG = 1, 2
@@ -310,7 +316,7 @@ class Device:
         return False
 
 
-def handler(dev: Device):
+def handler(dev: Device, index: str):
     class H(BaseHTTPRequestHandler):
         def log_message(self, *_):
             pass
@@ -325,7 +331,7 @@ def handler(dev: Device):
         def do_GET(self):
             path = urlparse(self.path).path
             if path == "/":
-                self.send_body(200, "text/html", INDEX.encode())
+                self.send_body(200, "text/html", index.encode())
             elif path == "/0.js":
                 self.send_body(
                     200, "text/javascript", (WEB / "victron-ui.js").read_bytes()
@@ -393,11 +399,18 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("family", choices=sorted(DEVICES))
     ap.add_argument("--port", type=int, default=8080)
+    ap.add_argument(
+        "--url",
+        action="store_true",
+        help="serve the page of js_url/css_url instead of js_include",
+    )
     args = ap.parse_args()
     dev = Device(args.family)
     threading.Thread(target=dev.run, daemon=True).start()
     print(f"http://localhost:{args.port}/ ({args.family})", flush=True)
-    ThreadingHTTPServer(("127.0.0.1", args.port), handler(dev)).serve_forever()
+    ThreadingHTTPServer(
+        ("127.0.0.1", args.port), handler(dev, INDEX_URL if args.url else INDEX)
+    ).serve_forever()
 
 
 if __name__ == "__main__":
