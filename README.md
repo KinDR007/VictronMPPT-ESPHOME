@@ -20,6 +20,22 @@ ESPHome component to monitor a Victron device _(MPPT, SmartShunt, BMV, Phoenix I
 
 ---
 
+> [!NOTE]
+> **Coming with the next release: try it now on the [`dev`](https://github.com/KinDR007/VictronMPPT-ESPHOME/tree/dev) branch**
+>
+> - **VE.Direct HEX protocol**: read any register and change settings from Home Assistant (charge current and voltages, charger mode, load output, relay, battery monitor settings) with `number`, `select`, `switch` and `button`. Ready-made presets for SmartSolar/BlueSolar MPPT, BMV/SmartShunt, Phoenix Inverter, Orion XS and Blue Smart chargers.
+> - **New web interface** for the ESPHome web server: device picture, live values with charts, energy flow and settings. 8.4 kB, works without internet.
+> - **Data timeout**: sensors become unknown when the device stops sending, instead of keeping old values.
+> - Alarm and warning reasons decoded as bit masks, ESP32 example per device family, more fixes.
+>
+> ```yaml
+> external_components:
+>   - source: github://KinDR007/VictronMPPT-ESPHOME@dev
+>     refresh: 0s
+> ```
+>
+> [Documentation of `dev`](https://kindr007.github.io/VictronMPPT-ESPHOME/dev/) • [Wiki](https://github.com/KinDR007/VictronMPPT-ESPHOME/wiki) • HEX-mode needs the TX line connected. `dev` passes CI but is not yet tested on every device: feedback in the [issues](https://github.com/KinDR007/VictronMPPT-ESPHOME/issues) is welcome.
+
 ## Supported devices
 
 All Victron devices providing a ve.direct port.
