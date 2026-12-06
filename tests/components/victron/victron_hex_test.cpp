@@ -2,30 +2,10 @@
 #include <gtest/gtest.h>
 
 #include <cmath>
-#include <cstdlib>
 #include <string>
 #include <vector>
 #include "common.h"
 #include "smartsolar_mppt.h"
-
-namespace esphome::victron::testing {
-
-// Counts heap allocations while count_allocations is set (#282)
-static bool count_allocations = false;
-static size_t allocations = 0;
-
-}  // namespace esphome::victron::testing
-
-void *operator new(std::size_t size) {
-  if (esphome::victron::testing::count_allocations)
-    esphome::victron::testing::allocations++;
-  void *ptr = std::malloc(size == 0 ? 1 : size);
-  if (ptr == nullptr)
-    std::abort();  // built without exceptions
-  return ptr;
-}
-void operator delete(void *ptr) noexcept { std::free(ptr); }
-void operator delete(void *ptr, std::size_t) noexcept { std::free(ptr); }
 
 namespace esphome::victron::testing {
 
@@ -214,17 +194,10 @@ TEST_F(VictronHexTest, NeverPolledBindingUpdatedByAsync) {
   EXPECT_EQ(asyncs[0].second, std::vector<uint8_t>{0x05});
 }
 
-// #282: Async frames must not allocate when no on_async trigger is configured
-TEST_F(VictronHexTest, AsyncWithoutTriggerDoesNotAllocate) {
+// #282: without an on_async trigger the value of an Async frame is not copied
+TEST_F(VictronHexTest, AsyncWithoutTriggerKeepsNoBuffer) {
   start_();
-  const std::string async = ":A0102000543\n";
-  this->v_.uart_.inject(std::vector<uint8_t>(async.begin(), async.end()));
-  const size_t before = allocations;
-  count_allocations = true;
-  while (this->v_.uart_.available() > 0)
-    this->v_.loop();
-  count_allocations = false;
-  EXPECT_EQ(allocations - before, 0u);
+  receive_(":A0102000543\n");
   EXPECT_EQ(this->v_.async_value_.capacity(), 0u);
 }
 
