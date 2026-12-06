@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Generate docs/hex-presets.md from components/victron/hex_registers.py.
 
-Exits non-zero if a product family has no description below, so a CI build
-fails instead of publishing an incomplete page.
+Descriptions come from scripts/hex_preset_descriptions.py. Exits non-zero if a
+product family or a preset has no description, so a CI build fails instead of
+publishing an incomplete page.
 """
 
 from __future__ import annotations
@@ -15,28 +16,46 @@ ROOT = Path(__file__).resolve().parent.parent
 CATALOGUE = ROOT / "components" / "victron" / "hex_registers.py"
 OUTPUT = ROOT / "docs" / "hex-presets.md"
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from hex_preset_descriptions import ADVANCED, COMMANDS, DESCRIPTIONS  # noqa: E402
+
+# family: (products, source, example page)
 FAMILIES = {
     "mppt": (
         "SmartSolar / BlueSolar MPPT",
         "BlueSolar HEX protocol document",
+        "examples/smartsolar-mppt-hex.md",
     ),
     "bmv": (
         "BMV-70x, BMV-712, SmartShunt",
         "BMV-7xx HEX protocol document",
+        "examples/smartshunt-hex.md",
     ),
     "inverter": (
         "Phoenix Inverter",
         "Phoenix Inverter HEX protocol document",
+        "examples/phoenix-inverter-hex.md",
     ),
     "orion": (
         "Orion XS",
         "Orion XS HEX protocol document",
+        "examples/orion-xs-hex.md",
     ),
     "charger": (
         "Blue Smart IP22 / IP65 chargers",
         "derived, not verified on a device",
+        "examples/bluesmart-charger-hex.md",
     ),
 }
+
+# Shown below the family heading
+NOTES = {
+    "inverter": "The inverter keeps changed settings only after a save: add a `button` with `preset: nvm_command` and `value: 1`, see [device notes](hex-mode.md#device-notes).",
+    "charger": "The presets are derived from other Victron documents and frames of a real IP22, not from a HEX document of the chargers. Check every setting on the device.",
+}
+
+# Order and names of the control tabs
+KINDS = ("switch", "select", "number", "button")
 
 ACCESS = {"r": "read", "rw": "read, write", "w": "write"}
 
@@ -63,6 +82,8 @@ How to read the tables:
 - **Raw range**: limits from the Victron documents, in raw units. `number` entities derive `min_value` / `max_value` from it; without a range they have to be set in the configuration.
 - **Options**: `raw: label` pairs used by `select` and `text_sensor`.
 
+Each family starts with its **controls**: the writable presets grouped by the entity that fits them. A `switch` preset has the values 0 and 1, a `select` preset has options, a `button` preset triggers an action. The entity is a suggestion, every writable preset works with `number` and `victron.set_register` as well. Presets for external control (BMS, VE.Smart networking, synchronised charging) are listed apart: they are meant to be written by a controller, not changed by hand.
+
 A name that exists in several families with different registers needs the family: set [`hex.device_family`](hex-mode.md#hub) or write `family/name`. The meaning of each register is described in the HEX protocol documents of Victron, see [Victron technical information](https://www.victronenergy.com/support-and-downloads/technical-information).
 """
 
@@ -82,15 +103,106 @@ def cell(text: str) -> str:
     return text.replace("|", "\\|")
 
 
-def row(name: str, preset: dict) -> str:
+def physical_range(preset: dict) -> str:
+    if "min" not in preset or "max" not in preset:
+        return "set `min_value` / `max_value`"
+    scale = preset.get("scale", 1)
+    offset = preset.get("offset", 0)
+    low = round(preset["min"] * scale + offset, 6)
+    high = round(preset["max"] * scale + offset, 6)
+    unit = preset.get("unit", "")
+    return f"{number(low)} … {number(high)} {unit}".strip()
+
+
+def options_text(preset: dict) -> str:
+    return ", ".join(
+        f"{raw}: {label}" for raw, label in preset.get("options", {}).items()
+    )
+
+
+def kind(family: str, name: str, preset: dict) -> str | None:
+    """The entity a writable preset fits, None for presets without a control."""
+    if "w" not in preset["access"] or preset["type"] == "string":
+        return None
+    if name in COMMANDS[family]:
+        return "button"
+    if "options" in preset:
+        return "select"
+    if (preset.get("min"), preset.get("max")) == (0, 1):
+        return "switch"
+    return "number"
+
+
+def table(header: list[str], rows: list[list[str]]) -> list[str]:
+    lines = ["| " + " | ".join(header) + " |", "|" + " --- |" * len(header)]
+    lines += ["| " + " | ".join(cell(c) for c in r) + " |" for r in rows]
+    return lines
+
+
+def control_rows(family: str, k: str, entries: dict) -> list[str]:
+    nvm = {True: "yes", False: ""}
+    rows = []
+    for name, preset in entries:
+        desc = DESCRIPTIONS[family][name]
+        if preset["access"] == "w" and k != "button":
+            desc += " Write-only: the state shows the last written value."
+        flag = nvm[bool(preset.get("nvm"))]
+        if k == "switch":
+            rows.append([f"`{name}`", desc, flag])
+        elif k == "select":
+            rows.append([f"`{name}`", desc, options_text(preset), flag])
+        elif k == "number":
+            rows.append([f"`{name}`", desc, physical_range(preset), flag])
+        else:
+            rows.append([f"`{name}`", desc, COMMANDS[family][name]])
+    headers = {
+        "switch": ["Preset", "Description", "NVM"],
+        "select": ["Preset", "Description", "Options", "NVM"],
+        "number": ["Preset", "Description", "Range", "NVM"],
+        "button": ["Preset", "Description", "Value"],
+    }
+    return table(headers[k], rows)
+
+
+def controls(family: str, entries: dict[str, dict]) -> list[str]:
+    groups: dict[str, list] = {k: [] for k in KINDS}
+    advanced = []
+    for name, preset in sorted(entries.items()):
+        k = kind(family, name, preset)
+        if name in ADVANCED[family]:
+            advanced.append((name, preset))
+        elif k:
+            groups[k].append((name, preset))
+    lines = ["### Controls", ""]
+    for k in KINDS:
+        if not groups[k]:
+            continue
+        lines.append(f'=== "{k.capitalize()} ({len(groups[k])})"')
+        lines.append("")
+        lines += ["    " + line for line in control_rows(family, k, groups[k])]
+        lines.append("")
+    if advanced:
+        lines.append(f'??? note "External control and advanced ({len(advanced)})"')
+        lines.append("")
+        rows = [
+            [f"`{name}`", DESCRIPTIONS[family][name], ACCESS[preset["access"]]]
+            for name, preset in advanced
+        ]
+        lines += [
+            "    " + line for line in table(["Preset", "Description", "Access"], rows)
+        ]
+        lines.append("")
+    return lines
+
+
+def row(family: str, name: str, preset: dict) -> str:
     raw_range = ""
     if "min" in preset or "max" in preset:
         raw_range = f"{preset.get('min', '')} … {preset.get('max', '')}"
-    options = ", ".join(
-        f"{raw}: {label}" for raw, label in preset.get("options", {}).items()
-    )
+    options = options_text(preset)
     cells = [
         f"`{name}`",
+        DESCRIPTIONS[family][name],
         f"`0x{preset['register']:04X}`",
         preset["type"],
         ACCESS[preset["access"]],
@@ -114,29 +226,61 @@ def main() -> int:
         )
         return 1
 
+    undescribed = sorted(
+        f"{family}/{name}"
+        for family, entries in presets.items()
+        for name in entries
+        if name not in DESCRIPTIONS.get(family, {})
+    )
+    if undescribed:
+        print(f"No description for presets: {', '.join(undescribed)}", file=sys.stderr)
+        return 1
+    stale = sorted(
+        f"{family}/{name}"
+        for family, names in (
+            *DESCRIPTIONS.items(),
+            *COMMANDS.items(),
+            *ADVANCED.items(),
+        )
+        for name in names
+        if name not in presets.get(family, {})
+    )
+    if stale:
+        print(f"Descriptions of unknown presets: {', '.join(stale)}", file=sys.stderr)
+        return 1
+
     lines = [HEADER]
     lines.append("| Family | Products | Presets | Source |")
     lines.append("| --- | --- | --- | --- |")
     for family, entries in presets.items():
-        products, source = FAMILIES[family]
+        products, source, _ = FAMILIES[family]
         lines.append(
             f"| [`{family}`](#{family}) | {products} | {len(entries)} | {source} |"
         )
     for family, entries in presets.items():
-        products, _ = FAMILIES[family]
+        products, _, example = FAMILIES[family]
         lines.append("")
         lines.append(f"## {family}")
         lines.append("")
-        lines.append(f"{products}. `device_family: {family}`")
+        lines.append(
+            f"{products}. `device_family: {family}` · [Example configuration]({example})"
+        )
+        lines.append("")
+        if family in NOTES:
+            lines += ["!!! warning", "", f"    {NOTES[family]}", ""]
+        lines += controls(family, entries)
+        lines.append("### All presets")
         lines.append("")
         lines.append(f'??? abstract "Show all {len(entries)} presets"')
         lines.append("")
-        table = [
-            "| Preset | Register | Type | Access | Scale | Offset | Unit | NVM | Raw range | Options |",
-            "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
+        all_rows = [
+            "| Preset | Description | Register | Type | Access | Scale | Offset | Unit | NVM | Raw range | Options |",
+            "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
         ]
-        table += [row(name, preset) for name, preset in sorted(entries.items())]
-        lines += ["    " + line for line in table]
+        all_rows += [
+            row(family, name, preset) for name, preset in sorted(entries.items())
+        ]
+        lines += ["    " + line for line in all_rows]
     OUTPUT.write_text("\n".join(lines) + "\n", encoding="utf-8")
     return 0
 

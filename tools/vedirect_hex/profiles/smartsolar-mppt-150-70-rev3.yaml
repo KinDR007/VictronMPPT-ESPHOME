@@ -489,6 +489,18 @@ hex:
       max: 10
       value: 0
       doc: "Relay operation mode"
+      options:
+        0: "Always off"
+        1: "Panel voltage high"
+        2: "Internal temperature high"
+        3: "Battery voltage low"
+        4: "Equalisation active"
+        5: "Error condition"
+        6: "Internal temperature low"
+        7: "Battery voltage high"
+        8: "Float or storage"
+        9: "Day detection"
+        10: "Load control"
     - id: 0x0350
       name: relay_battery_low_voltage_set
       type: un16
@@ -553,6 +565,12 @@ hex:
       max: 4
       value: 0
       doc: "TX Port operation mode"
+      options:
+        0: "Normal communication"
+        1: "Energy pulse (0.01 kWh)"
+        2: "Lighting PWM normal"
+        3: "Lighting PWM inverted"
+        4: "Virtual load output"
     # History registers
     - id: 0x104F
       name: history_total

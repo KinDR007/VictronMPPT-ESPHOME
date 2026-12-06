@@ -9,7 +9,7 @@ Two MPPT chargers on one ESP, each on its own UART bus, and an MPPT with a BMV i
 - Every entity references its hub with `victron_id`
 
 !!! tip
-    The ESP8266 has only one full hardware UART for receiving, the second bus runs as software serial. For more than two devices prefer an ESP32 with its additional hardware UARTs.
+    The ESP8266 has only one full hardware UART for receiving, the second bus runs as software serial. Use an ESP32 for more than one device: it has additional hardware UARTs and more memory, see [Requirements](../installation.md#requirements).
 
 ## Configuration
 

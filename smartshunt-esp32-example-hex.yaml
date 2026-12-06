@@ -1,0 +1,119 @@
+# SmartShunt / BMV-712 with VE.Direct HEX-mode: Text-mode values plus settings.
+# HEX-mode needs the TX line: connect the ESP TX to the VE.Direct RX pin.
+# ESP32 is recommended for HEX-mode, see docs/installation.md#requirements.
+# All presets of this device: docs/hex-presets.md#bmv
+substitutions:
+  name: victron-smartshunt-hex
+  external_components_source: github://KinDR007/VictronMPPT-ESPHOME@main
+
+esphome:
+  name: ${name}
+  friendly_name: ${name}
+  project:
+    name: "KinDR007.VictronMPPT-ESPHOME"
+    version: 2.0.0
+
+esp32:
+  board: esp32dev
+  framework:
+    type: esp-idf
+
+external_components:
+  - source: ${external_components_source}
+    refresh: 0s
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+
+ota:
+  platform: esphome
+
+logger:
+  baud_rate: 0
+
+api:
+
+uart:
+  id: uart_0
+  tx_pin: GPIO16  # Connect to the RX pin of the VE.Direct port
+  rx_pin: GPIO17  # Connect to the TX pin of the VE.Direct port
+  baud_rate: 19200
+  rx_buffer_size: 256
+
+victron:
+  uart_id: uart_0
+  id: victron0
+  throttle: 10s
+  protocol: hex
+  hex:
+    device_family: bmv
+    update_interval: 60s
+    # Settings stored in the device flash are written at most once a minute
+    min_write_interval: 60s
+
+sensor:
+  # Text-mode values, as without HEX-mode
+  - platform: victron
+    victron_id: victron0
+    battery_voltage:
+      name: "Battery voltage"
+    battery_current:
+      name: "Battery current"
+    state_of_charge:
+      name: "State of charge"
+    time_to_go:
+      name: "Time to go"
+  # Registers not sent in Text-mode
+  - platform: victron
+    victron_id: victron0
+    preset: current_high_resolution
+    name: "Battery current (high resolution)"
+
+number:
+  # Battery settings
+  - platform: victron
+    victron_id: victron0
+    preset: battery_capacity
+    name: "Battery capacity"
+    entity_category: config
+  - platform: victron
+    victron_id: victron0
+    preset: charged_voltage
+    name: "Charged voltage"
+    entity_category: config
+  - platform: victron
+    victron_id: victron0
+    preset: tail_current
+    name: "Tail current"
+    entity_category: config
+  - platform: victron
+    victron_id: victron0
+    preset: discharge_floor
+    name: "Discharge floor"
+    entity_category: config
+  # Alarm level, 0 disables the alarm
+  - platform: victron
+    victron_id: victron0
+    preset: alarm_low_soc
+    name: "Alarm low SOC"
+    entity_category: config
+
+select:
+  - platform: victron
+    victron_id: victron0
+    preset: relay_mode
+    name: "Relay mode"
+    entity_category: config
+
+switch:
+  # Takes effect only with relay mode "Remote"
+  - platform: victron
+    victron_id: victron0
+    preset: relay_state_control
+    name: "Relay"
+  - platform: victron
+    victron_id: victron0
+    preset: alarm_buzzer
+    name: "Alarm buzzer"
+    entity_category: config

@@ -20,6 +20,8 @@ How to read the tables:
 - **Raw range**: limits from the Victron documents, in raw units. `number` entities derive `min_value` / `max_value` from it; without a range they have to be set in the configuration.
 - **Options**: `raw: label` pairs used by `select` and `text_sensor`.
 
+Each family starts with its **controls**: the writable presets grouped by the entity that fits them. A `switch` preset has the values 0 and 1, a `select` preset has options, a `button` preset triggers an action. The entity is a suggestion, every writable preset works with `number` and `victron.set_register` as well. Presets for external control (BMS, VE.Smart networking, synchronised charging) are listed apart: they are meant to be written by a controller, not changed by hand.
+
 A name that exists in several families with different registers needs the family: set [`hex.device_family`](hex-mode.md#hub) or write `family/name`. The meaning of each register is described in the HEX protocol documents of Victron, see [Victron technical information](https://www.victronenergy.com/support-and-downloads/technical-information).
 
 | Family | Products | Presets | Source |
@@ -32,389 +34,727 @@ A name that exists in several families with different registers needs the family
 
 ## mppt
 
-SmartSolar / BlueSolar MPPT. `device_family: mppt`
+SmartSolar / BlueSolar MPPT. `device_family: mppt` · [Example configuration](examples/smartsolar-mppt-hex.md)
+
+### Controls
+
+=== "Switch (3)"
+
+    | Preset | Description | NVM |
+    | --- | --- | --- |
+    | `adaptive_mode` | Adaptive absorption time: the charger shortens absorption after a shallow discharge. | yes |
+    | `auto_equalise_stop_on_voltage` | Stops automatic equalisation when the equalisation voltage is reached. | yes |
+    | `bms_present` | A BMS controls the charger. Set automatically when a BMS is detected, clear it to return to stand-alone operation. | yes |
+
+=== "Select (5)"
+
+    | Preset | Description | Options | NVM |
+    | --- | --- | --- | --- |
+    | `device_mode` | Switches the charger on or off. | 1: On, 4: Off |  |
+    | `load_output_control` | Load output mode: off, BatteryLife, fixed levels, user defined levels, on, automatic energy selector. | 0: Off, 1: Auto (BatteryLife), 2: Alternative 1, 3: Alternative 2, 4: On, 5: User defined 1, 6: User defined 2, 7: Automatic energy selector |  |
+    | `relay_operation_mode` | What drives the relay: panel or battery voltage, temperature, error, float, day detection, load control. | 0: Always off, 1: Panel voltage high, 2: Internal temperature high, 3: Battery voltage low, 4: Equalisation active, 5: Error condition, 6: Internal temperature low, 7: Battery voltage high, 8: Float or storage, 9: Day detection, 10: Load control |  |
+    | `rx_port_operation_mode` | Function of the VE.Direct RX pin: remote on/off or load output control. | 0: Remote on/off, 1: Load output configuration, 2: Load remote control inverted, 3: Load remote control normal |  |
+    | `tx_port_operation_mode` | Function of the VE.Direct TX pin. Anything but 0 stops the communication with the ESP. | 0: Normal communication, 1: Energy pulse (0.01 kWh), 2: Lighting PWM normal, 3: Lighting PWM inverted, 4: Virtual load output |  |
+
+=== "Number (34)"
+
+    | Preset | Description | Range | NVM |
+    | --- | --- | --- | --- |
+    | `automatic_equalisation_mode` | Automatic equalisation interval: 0 off, 1 every day, 2 every other day and so on (days). | 0 … 250 | yes |
+    | `battery_absorption_time_limit` | Maximum time in absorption. | set `min_value` / `max_value` | yes |
+    | `battery_absorption_voltage` | Absorption voltage. Needs `battery_type` user defined (255). | set `min_value` / `max_value` | yes |
+    | `battery_equalisation_voltage` | Equalisation voltage. Needs `battery_type` user defined (255). | set `min_value` / `max_value` | yes |
+    | `battery_float_voltage` | Float voltage. Needs `battery_type` user defined (255). | set `min_value` / `max_value` | yes |
+    | `battery_low_temperature_level` | Charging stops or is reduced below this battery temperature. | set `min_value` / `max_value` | yes |
+    | `battery_maximum_current` | Maximum charge current. | set `min_value` / `max_value` | yes |
+    | `battery_temperature_compensation` | Temperature compensation of the charge voltages. Needs `battery_type` user defined (255). | set `min_value` / `max_value` | yes |
+    | `battery_type` | Battery type: 255 user defined, other values select the built-in types, which differ per model (rotary switch). | set `min_value` / `max_value` | yes |
+    | `battery_voltage` | System voltage (12, 24, 36, 48 V). Read-only on fixed voltage models. | set `min_value` / `max_value` | yes |
+    | `battery_voltage_setting` | System voltage setting, writing it has the same effect as `battery_voltage`. | set `min_value` / `max_value` | yes |
+    | `equalisation_current_level` | Equalisation current in % of `battery_maximum_current`. | set `min_value` / `max_value` | yes |
+    | `equalisation_duration` | Duration of an equalisation. | set `min_value` / `max_value` | yes |
+    | `gradual_dim_speed` | Lighting controller: 0 dims immediately, n dims 1 % every n seconds. | set `min_value` / `max_value` |  |
+    | `load_aes_timer` | Load output: on duration of the automatic energy selector between the on and off levels. | set `min_value` / `max_value` |  |
+    | `load_offset_voltage` | Load output: offset of the switch levels. | set `min_value` / `max_value` |  |
+    | `load_switch_high_level` | Load output: switch on level of the user defined modes. | set `min_value` / `max_value` |  |
+    | `load_switch_low_level` | Load output: switch off level of the user defined modes. | set `min_value` / `max_value` |  |
+    | `low_temperature_charge_current` | Charge current below `battery_low_temperature_level`. 6553.5 A (0xFFFF) uses the maximum. | set `min_value` / `max_value` | yes |
+    | `mid_point_shift` | Lighting controller: difference between solar mid-night and clock mid-night. | set `min_value` / `max_value` |  |
+    | `panel_voltage_day` | Lighting controller: day is detected above this panel voltage, 0 uses the default. | set `min_value` / `max_value` |  |
+    | `panel_voltage_night` | Lighting controller: night is detected below this panel voltage, 0 uses the default. | set `min_value` / `max_value` |  |
+    | `rebulk_voltage_offset` | The charger returns to bulk when the voltage drops this far below float. | set `min_value` / `max_value` | yes |
+    | `relay_battery_high_voltage_clear` | Relay mode battery voltage high: release level. | set `min_value` / `max_value` |  |
+    | `relay_battery_high_voltage_set` | Relay mode battery voltage high: switch level. | set `min_value` / `max_value` |  |
+    | `relay_battery_low_voltage_clear` | Relay mode battery voltage low: release level. | set `min_value` / `max_value` |  |
+    | `relay_battery_low_voltage_set` | Relay mode battery voltage low: switch level. | set `min_value` / `max_value` |  |
+    | `relay_minimum_enabled_time` | Minimum time the relay stays on. | set `min_value` / `max_value` |  |
+    | `relay_panel_high_voltage_clear` | Relay mode panel voltage high: release level. | set `min_value` / `max_value` |  |
+    | `relay_panel_high_voltage_set` | Relay mode panel voltage high: switch level. | set `min_value` / `max_value` |  |
+    | `sunrise_delay` | Lighting controller: delay of the sunrise detection, against passing clouds. | set `min_value` / `max_value` |  |
+    | `sunset_delay` | Lighting controller: delay of the sunset detection, against passing clouds. | set `min_value` / `max_value` |  |
+    | `tail_current` | Absorption ends when the charge current drops below this value. | set `min_value` / `max_value` | yes |
+    | `voltage_compensation` | Compensation of the voltage drop in the battery cables. | set `min_value` / `max_value` | yes |
+
+=== "Button (2)"
+
+    | Preset | Description | Value |
+    | --- | --- | --- |
+    | `remote_command` | Command: 1 starts, 2 stops a manual equalisation (models with manual equalisation). | 1 start, 2 stop equalisation |
+    | `remote_control_used` | Bit mask, write 2 to enable remote on/off with `device_mode` (firmware below 1.42). | 2 (enable remote on/off) |
+
+??? note "External control and advanced (21)"
+
+    | Preset | Description | Access |
+    | --- | --- | --- |
+    | `absorption_time` | Absorption time of the charge cycle, copied from the master to slave units. | read, write |
+    | `battery_charge_current` | Battery charge current of the group, written to slave units. | read, write |
+    | `battery_idle_voltage` | Battery voltage without charge current, written to slave units. | read, write |
+    | `battery_temperature_sense` | Battery temperature from an external sensor, must be written at least once a minute. | read, write |
+    | `battery_voltage_sense` | Battery voltage from an external sensor, must be written at least once a minute. | read, write |
+    | `charge_current_limit` | Charge current limit set by external control (ESS, DVCC, BMS). | read, write |
+    | `charge_state_elapsed_time` | Time in the current charge state, copied from the master to slave units. | read, write |
+    | `charge_voltage_setpoint` | Charge voltage set by external control or the master unit. | read, write |
+    | `link_device_state` | Charge state of the group, written to slave units. | read, write |
+    | `network_mode` | Bit mask: stand-alone (0), charge master, slave, external control or BMS mode. | read, write |
+    | `network_status` | Status of the network communication. | read, write |
+    | `remote_error_code` | Error code of the group, written to slave units. | read, write |
+    | `time_of_day` | Lighting controller clock in minutes since mid-night, 65535 unknown. | read, write |
+    | `timer_event_0` | Lighting controller timer event: time offset, anchor (sunset, mid-night, sunrise) and dim level. | read, write |
+    | `timer_event_1` | Lighting controller timer event, see `timer_event_0`. | read, write |
+    | `timer_event_2` | Lighting controller timer event, see `timer_event_0`. | read, write |
+    | `timer_event_3` | Lighting controller timer event, see `timer_event_0`. | read, write |
+    | `timer_event_4` | Lighting controller timer event, see `timer_event_0`. | read, write |
+    | `timer_event_5` | Lighting controller timer event, see `timer_event_0`. | read, write |
+    | `total_charge_current` | Charge current of the whole group. | read, write |
+    | `total_dc_input_power` | Input power of the whole group. | read, write |
+
+### All presets
 
 ??? abstract "Show all 103 presets"
 
-    | Preset | Register | Type | Access | Scale | Offset | Unit | NVM | Raw range | Options |
-    | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-    | `absorption_time` | `0x2008` | un16 | read, write | 0.01 |  | h |  |  |  |
-    | `adaptive_mode` | `0xEDFE` | un8 | read, write |  |  |  | yes | 0 … 1 |  |
-    | `additional_charger_state_info` | `0xEDD4` | un8 | read |  |  |  |  |  |  |
-    | `adjustable_voltage_maximum` | `0x2212` | un16 | read | 0.01 |  | V |  |  |  |
-    | `adjustable_voltage_minimum` | `0x2211` | un16 | read | 0.01 |  | V |  |  |  |
-    | `auto_equalise_stop_on_voltage` | `0xEDE5` | un8 | read, write |  |  |  | yes | 0 … 1 |  |
-    | `automatic_equalisation_mode` | `0xEDFD` | un8 | read, write |  |  |  | yes | 0 … 250 |  |
-    | `battery_absorption_time_limit` | `0xEDFB` | un16 | read, write | 0.01 |  | h | yes |  |  |
-    | `battery_absorption_voltage` | `0xEDF7` | un16 | read, write | 0.01 |  | V | yes |  |  |
-    | `battery_charge_current` | `0x200A` | sn32 | read, write | 0.001 |  | A |  |  |  |
-    | `battery_equalisation_voltage` | `0xEDF4` | un16 | read, write | 0.01 |  | V | yes |  |  |
-    | `battery_float_voltage` | `0xEDF6` | un16 | read, write | 0.01 |  | V | yes |  |  |
-    | `battery_idle_voltage` | `0x200B` | un16 | read, write | 0.01 |  | V |  |  |  |
-    | `battery_low_temperature_level` | `0xEDE0` | sn16 | read, write | 0.01 |  | °C | yes |  |  |
-    | `battery_maximum_current` | `0xEDF0` | un16 | read, write | 0.1 |  | A | yes |  |  |
-    | `battery_temperature` | `0xEDEC` | un16 | read | 0.01 | -273.15 | °C |  |  |  |
-    | `battery_temperature_compensation` | `0xEDF2` | sn16 | read, write | 0.01 |  | mV/K | yes |  |  |
-    | `battery_temperature_sense` | `0x2003` | sn16 | read, write | 0.01 |  | °C |  |  |  |
-    | `battery_type` | `0xEDF1` | un8 | read, write |  |  |  | yes |  |  |
-    | `battery_voltage` | `0xEDEF` | un8 | read, write |  |  | V | yes |  |  |
-    | `battery_voltage_sense` | `0x2002` | un16 | read, write | 0.01 |  | V |  |  |  |
-    | `battery_voltage_setting` | `0xEDEA` | un8 | read, write |  |  | V | yes |  |  |
-    | `bms_present` | `0xEDE8` | un8 | read, write |  |  |  | yes | 0 … 1 |  |
-    | `capabilities` | `0x0140` | un32 | read |  |  |  |  |  |  |
-    | `charge_algorithm_version` | `0x2000` | un8 | read |  |  |  |  |  |  |
-    | `charge_current_limit` | `0x2015` | un16 | read, write | 0.1 |  | A |  |  |  |
-    | `charge_state_elapsed_time` | `0x2007` | un32 | read, write |  |  | ms |  |  |  |
-    | `charge_voltage_setpoint` | `0x2001` | un16 | read, write | 0.01 |  | V |  |  |  |
-    | `charger_current` | `0xEDD7` | un16 | read | 0.1 |  | A |  |  |  |
-    | `charger_error_code` | `0xEDDA` | un8 | read |  |  |  |  |  |  |
-    | `charger_internal_temperature` | `0xEDDB` | sn16 | read | 0.01 |  | °C |  |  |  |
-    | `charger_maximum_current` | `0xEDDF` | un16 | read | 0.1 |  | A |  |  |  |
-    | `charger_voltage` | `0xEDD5` | un16 | read | 0.01 |  | V |  |  |  |
-    | `device_mode` | `0x0200` | un8 | read, write |  |  |  |  |  | 1: On, 4: Off |
-    | `device_off_reason` | `0x0207` | un32 | read |  |  |  |  |  |  |
-    | `device_state` | `0x0201` | un8 | read |  |  |  |  |  | 0: Not charging, 2: Fault, 3: Bulk, 4: Absorption, 5: Float, 6: Storage, 7: Manual equalise, 245: Wake-up, 247: Auto equalise, 250: Blocked, 252: External control, 255: Unavailable |
-    | `equalisation_current_level` | `0xEDE4` | un8 | read, write |  |  | % | yes |  |  |
-    | `equalisation_duration` | `0xEDE3` | un16 | read, write | 0.01 |  | h | yes |  |  |
-    | `gradual_dim_speed` | `0xED9B` | un8 | read, write |  |  | s |  |  |  |
-    | `group_id` | `0x0104` | un8 | read |  |  |  |  |  |  |
-    | `history_version` | `0xEDCD` | un8 | read |  |  |  |  |  |  |
-    | `link_device_state` | `0x200C` | un8 | read, write |  |  |  |  |  |  |
-    | `load_aes_timer` | `0xED90` | un16 | read, write |  |  | min |  |  |  |
-    | `load_current` | `0xEDAD` | un16 | read | 0.1 |  | A |  |  |  |
-    | `load_offset_voltage` | `0xEDAC` | un8 | read, write | 0.01 |  | V |  |  |  |
-    | `load_output_control` | `0xEDAB` | un8 | read, write |  |  |  |  |  |  |
-    | `load_output_off_reason` | `0xED91` | un8 | read |  |  |  |  |  |  |
-    | `load_output_state` | `0xEDA8` | un8 | read |  |  |  |  |  |  |
-    | `load_output_voltage` | `0xEDA9` | un16 | read | 0.01 |  | V |  |  |  |
-    | `load_switch_high_level` | `0xED9D` | un16 | read, write | 0.01 |  | V |  |  |  |
-    | `load_switch_low_level` | `0xED9C` | un16 | read, write | 0.01 |  | V |  |  |  |
-    | `low_temperature_charge_current` | `0xEDE6` | un16 | read, write | 0.1 |  | A | yes |  |  |
-    | `manual_equalisation_pending` | `0x2018` | un8 | read |  |  |  |  |  |  |
-    | `maximum_power_today` | `0xEDD2` | un16 | read |  |  | W |  |  |  |
-    | `maximum_power_yesterday` | `0xEDD0` | un16 | read |  |  | W |  |  |  |
-    | `mid_point_shift` | `0xEDA7` | sn16 | read, write |  |  | min |  |  |  |
-    | `model_name` | `0x010B` | string | read |  |  |  |  |  |  |
-    | `network_info` | `0x200D` | un8 | read |  |  |  |  |  |  |
-    | `network_mode` | `0x200E` | un8 | read, write |  |  |  |  |  |  |
-    | `network_status` | `0x200F` | un8 | read, write |  |  |  |  |  |  |
-    | `panel_current` | `0xEDBD` | un16 | read | 0.1 |  | A |  |  |  |
-    | `panel_maximum_voltage` | `0xEDB8` | un16 | read | 0.01 |  | V |  |  |  |
-    | `panel_power` | `0xEDBC` | un32 | read | 0.01 |  | W |  |  |  |
-    | `panel_voltage` | `0xEDBB` | un16 | read | 0.01 |  | V |  |  |  |
-    | `panel_voltage_day` | `0xED99` | un16 | read, write | 0.01 |  | V |  |  |  |
-    | `panel_voltage_night` | `0xED9A` | un16 | read, write | 0.01 |  | V |  |  |  |
-    | `product_id` | `0x0100` | un32 | read |  |  |  |  |  |  |
-    | `rebulk_voltage_offset` | `0xED2E` | un16 | read, write | 0.01 |  | V | yes |  |  |
-    | `relay_battery_high_voltage_clear` | `0x0353` | un16 | read, write | 0.01 |  | V |  |  |  |
-    | `relay_battery_high_voltage_set` | `0x0352` | un16 | read, write | 0.01 |  | V |  |  |  |
-    | `relay_battery_low_voltage_clear` | `0x0351` | un16 | read, write | 0.01 |  | V |  |  |  |
-    | `relay_battery_low_voltage_set` | `0x0350` | un16 | read, write | 0.01 |  | V |  |  |  |
-    | `relay_minimum_enabled_time` | `0x100A` | un16 | read, write |  |  | min |  |  |  |
-    | `relay_operation_mode` | `0xEDD9` | un8 | read, write |  |  |  |  | 0 … 10 |  |
-    | `relay_panel_high_voltage_clear` | `0xEDB9` | un16 | read, write | 0.01 |  | V |  |  |  |
-    | `relay_panel_high_voltage_set` | `0xEDBA` | un16 | read, write | 0.01 |  | V |  |  |  |
-    | `remote_command` | `0x2004` | un8 | read, write |  |  |  |  |  |  |
-    | `remote_control_used` | `0x0202` | un32 | read, write |  |  |  |  |  |  |
-    | `remote_error_code` | `0x2009` | un8 | read, write |  |  |  |  |  |  |
-    | `rx_port_operation_mode` | `0xED98` | un8 | read, write |  |  |  |  | 0 … 3 |  |
-    | `serial_number` | `0x010A` | string | read |  |  |  |  |  |  |
-    | `solar_activity` | `0x2030` | un8 | read |  |  |  |  | 0 … 1 |  |
-    | `streetlight_version` | `0xEDCC` | un8 | read |  |  |  |  |  |  |
-    | `sunrise_delay` | `0xED97` | un16 | read, write |  |  | min |  |  |  |
-    | `sunset_delay` | `0xED96` | un16 | read, write |  |  | min |  |  |  |
-    | `system_yield` | `0xEDDD` | un32 | read | 0.01 |  | kWh |  |  |  |
-    | `tail_current` | `0xEDE7` | un16 | read, write | 0.1 |  | A | yes |  |  |
-    | `time_of_day` | `0x2031` | un16 | read, write |  |  |  |  |  |  |
-    | `timer_event_0` | `0xEDA0` | un32 | read, write |  |  |  |  |  |  |
-    | `timer_event_1` | `0xEDA1` | un32 | read, write |  |  |  |  |  |  |
-    | `timer_event_2` | `0xEDA2` | un32 | read, write |  |  |  |  |  |  |
-    | `timer_event_3` | `0xEDA3` | un32 | read, write |  |  |  |  |  |  |
-    | `timer_event_4` | `0xEDA4` | un32 | read, write |  |  |  |  |  |  |
-    | `timer_event_5` | `0xEDA5` | un32 | read, write |  |  |  |  |  |  |
-    | `total_charge_current` | `0x2013` | sn32 | read, write | 0.001 |  | A |  |  |  |
-    | `total_dc_input_power` | `0x2027` | un32 | read, write | 0.01 |  | W |  |  |  |
-    | `tracker_mode` | `0xEDB3` | un8 | read |  |  |  |  |  |  |
-    | `tx_port_operation_mode` | `0xED9E` | un8 | read, write |  |  |  |  | 0 … 4 |  |
-    | `user_yield` | `0xEDDC` | un32 | read | 0.01 |  | kWh |  |  |  |
-    | `voltage_compensation` | `0xEDCA` | un16 | read, write | 0.01 |  | V | yes |  |  |
-    | `voltage_settings_range` | `0xEDCE` | un16 | read |  |  |  |  |  |  |
-    | `yield_today` | `0xEDD3` | un16 | read | 0.01 |  | kWh |  |  |  |
-    | `yield_yesterday` | `0xEDD1` | un16 | read | 0.01 |  | kWh |  |  |  |
+    | Preset | Description | Register | Type | Access | Scale | Offset | Unit | NVM | Raw range | Options |
+    | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+    | `absorption_time` | Absorption time of the charge cycle, copied from the master to slave units. | `0x2008` | un16 | read, write | 0.01 |  | h |  |  |  |
+    | `adaptive_mode` | Adaptive absorption time: the charger shortens absorption after a shallow discharge. | `0xEDFE` | un8 | read, write |  |  |  | yes | 0 … 1 |  |
+    | `additional_charger_state_info` | Bit mask: safe mode, automatic equalisation, temperature and input current dimming active. | `0xEDD4` | un8 | read |  |  |  |  |  |  |
+    | `adjustable_voltage_maximum` | Highest value the absorption, float and equalisation voltages accept. | `0x2212` | un16 | read | 0.01 |  | V |  |  |  |
+    | `adjustable_voltage_minimum` | Lowest value the absorption, float and equalisation voltages accept. | `0x2211` | un16 | read | 0.01 |  | V |  |  |  |
+    | `auto_equalise_stop_on_voltage` | Stops automatic equalisation when the equalisation voltage is reached. | `0xEDE5` | un8 | read, write |  |  |  | yes | 0 … 1 |  |
+    | `automatic_equalisation_mode` | Automatic equalisation interval: 0 off, 1 every day, 2 every other day and so on (days). | `0xEDFD` | un8 | read, write |  |  |  | yes | 0 … 250 |  |
+    | `battery_absorption_time_limit` | Maximum time in absorption. | `0xEDFB` | un16 | read, write | 0.01 |  | h | yes |  |  |
+    | `battery_absorption_voltage` | Absorption voltage. Needs `battery_type` user defined (255). | `0xEDF7` | un16 | read, write | 0.01 |  | V | yes |  |  |
+    | `battery_charge_current` | Battery charge current of the group, written to slave units. | `0x200A` | sn32 | read, write | 0.001 |  | A |  |  |  |
+    | `battery_equalisation_voltage` | Equalisation voltage. Needs `battery_type` user defined (255). | `0xEDF4` | un16 | read, write | 0.01 |  | V | yes |  |  |
+    | `battery_float_voltage` | Float voltage. Needs `battery_type` user defined (255). | `0xEDF6` | un16 | read, write | 0.01 |  | V | yes |  |  |
+    | `battery_idle_voltage` | Battery voltage without charge current, written to slave units. | `0x200B` | un16 | read, write | 0.01 |  | V |  |  |  |
+    | `battery_low_temperature_level` | Charging stops or is reduced below this battery temperature. | `0xEDE0` | sn16 | read, write | 0.01 |  | °C | yes |  |  |
+    | `battery_maximum_current` | Maximum charge current. | `0xEDF0` | un16 | read, write | 0.1 |  | A | yes |  |  |
+    | `battery_temperature` | Battery temperature from a BMV or Smart Battery Sense via VE.Smart networking. | `0xEDEC` | un16 | read | 0.01 | -273.15 | °C |  |  |  |
+    | `battery_temperature_compensation` | Temperature compensation of the charge voltages. Needs `battery_type` user defined (255). | `0xEDF2` | sn16 | read, write | 0.01 |  | mV/K | yes |  |  |
+    | `battery_temperature_sense` | Battery temperature from an external sensor, must be written at least once a minute. | `0x2003` | sn16 | read, write | 0.01 |  | °C |  |  |  |
+    | `battery_type` | Battery type: 255 user defined, other values select the built-in types, which differ per model (rotary switch). | `0xEDF1` | un8 | read, write |  |  |  | yes |  |  |
+    | `battery_voltage` | System voltage (12, 24, 36, 48 V). Read-only on fixed voltage models. | `0xEDEF` | un8 | read, write |  |  | V | yes |  |  |
+    | `battery_voltage_sense` | Battery voltage from an external sensor, must be written at least once a minute. | `0x2002` | un16 | read, write | 0.01 |  | V |  |  |  |
+    | `battery_voltage_setting` | System voltage setting, writing it has the same effect as `battery_voltage`. | `0xEDEA` | un8 | read, write |  |  | V | yes |  |  |
+    | `bms_present` | A BMS controls the charger. Set automatically when a BMS is detected, clear it to return to stand-alone operation. | `0xEDE8` | un8 | read, write |  |  |  | yes | 0 … 1 |  |
+    | `capabilities` | Bit mask of the features the model supports (load output, history, relay, BMS, ...). | `0x0140` | un32 | read |  |  |  |  |  |  |
+    | `charge_algorithm_version` | Charge algorithm version, used to group chargers for synchronised charging. | `0x2000` | un8 | read |  |  |  |  |  |  |
+    | `charge_current_limit` | Charge current limit set by external control (ESS, DVCC, BMS). | `0x2015` | un16 | read, write | 0.1 |  | A |  |  |  |
+    | `charge_state_elapsed_time` | Time in the current charge state, copied from the master to slave units. | `0x2007` | un32 | read, write |  |  | ms |  |  |  |
+    | `charge_voltage_setpoint` | Charge voltage set by external control or the master unit. | `0x2001` | un16 | read, write | 0.01 |  | V |  |  |  |
+    | `charger_current` | Charger output current: battery plus load output. | `0xEDD7` | un16 | read | 0.1 |  | A |  |  |  |
+    | `charger_error_code` | Charger error code, 0 no error. The meanings are listed in the MPPT HEX document. | `0xEDDA` | un8 | read |  |  |  |  |  |  |
+    | `charger_internal_temperature` | Internal temperature of the charger. | `0xEDDB` | sn16 | read | 0.01 |  | °C |  |  |  |
+    | `charger_maximum_current` | Rated output current of the charger. | `0xEDDF` | un16 | read | 0.1 |  | A |  |  |  |
+    | `charger_voltage` | Voltage at the battery terminals of the charger. | `0xEDD5` | un16 | read | 0.01 |  | V |  |  |  |
+    | `device_mode` | Switches the charger on or off. | `0x0200` | un8 | read, write |  |  |  |  |  | 1: On, 4: Off |
+    | `device_off_reason` | Bit mask why the charger is off: no input power, power switch, soft switch, remote input, BMS, ... | `0x0207` | un32 | read |  |  |  |  |  |  |
+    | `device_state` | Charge state: bulk, absorption, float, storage, equalise, external control, ... | `0x0201` | un8 | read |  |  |  |  |  | 0: Not charging, 2: Fault, 3: Bulk, 4: Absorption, 5: Float, 6: Storage, 7: Manual equalise, 245: Wake-up, 247: Auto equalise, 250: Blocked, 252: External control, 255: Unavailable |
+    | `equalisation_current_level` | Equalisation current in % of `battery_maximum_current`. | `0xEDE4` | un8 | read, write |  |  | % | yes |  |  |
+    | `equalisation_duration` | Duration of an equalisation. | `0xEDE3` | un16 | read, write | 0.01 |  | h | yes |  |  |
+    | `gradual_dim_speed` | Lighting controller: 0 dims immediately, n dims 1 % every n seconds. | `0xED9B` | un8 | read, write |  |  | s |  |  |  |
+    | `group_id` | Group of chargers for synchronised charging. | `0x0104` | un8 | read |  |  |  |  |  |  |
+    | `history_version` | Version of the history data format. | `0xEDCD` | un8 | read |  |  |  |  |  |  |
+    | `link_device_state` | Charge state of the group, written to slave units. | `0x200C` | un8 | read, write |  |  |  |  |  |  |
+    | `load_aes_timer` | Load output: on duration of the automatic energy selector between the on and off levels. | `0xED90` | un16 | read, write |  |  | min |  |  |  |
+    | `load_current` | Load output current. | `0xEDAD` | un16 | read | 0.1 |  | A |  |  |  |
+    | `load_offset_voltage` | Load output: offset of the switch levels. | `0xEDAC` | un8 | read, write | 0.01 |  | V |  |  |  |
+    | `load_output_control` | Load output mode: off, BatteryLife, fixed levels, user defined levels, on, automatic energy selector. | `0xEDAB` | un8 | read, write |  |  |  |  |  | 0: Off, 1: Auto (BatteryLife), 2: Alternative 1, 3: Alternative 2, 4: On, 5: User defined 1, 6: User defined 2, 7: Automatic energy selector |
+    | `load_output_off_reason` | Bit mask why the load output is off: battery low, short circuit, timer, remote input, ... | `0xED91` | un8 | read |  |  |  |  |  |  |
+    | `load_output_state` | Load output on or off. | `0xEDA8` | un8 | read |  |  |  |  |  |  |
+    | `load_output_voltage` | Load output voltage. | `0xEDA9` | un16 | read | 0.01 |  | V |  |  |  |
+    | `load_switch_high_level` | Load output: switch on level of the user defined modes. | `0xED9D` | un16 | read, write | 0.01 |  | V |  |  |  |
+    | `load_switch_low_level` | Load output: switch off level of the user defined modes. | `0xED9C` | un16 | read, write | 0.01 |  | V |  |  |  |
+    | `low_temperature_charge_current` | Charge current below `battery_low_temperature_level`. 6553.5 A (0xFFFF) uses the maximum. | `0xEDE6` | un16 | read, write | 0.1 |  | A | yes |  |  |
+    | `manual_equalisation_pending` | A manual equalisation is pending. | `0x2018` | un8 | read |  |  |  |  |  |  |
+    | `maximum_power_today` | Highest panel power today. | `0xEDD2` | un16 | read |  |  | W |  |  |  |
+    | `maximum_power_yesterday` | Highest panel power yesterday. | `0xEDD0` | un16 | read |  |  | W |  |  |  |
+    | `mid_point_shift` | Lighting controller: difference between solar mid-night and clock mid-night. | `0xEDA7` | sn16 | read, write |  |  | min |  |  |  |
+    | `model_name` | Model name. | `0x010B` | string | read |  |  |  |  |  |  |
+    | `network_info` | Bit mask of the VE.Smart network role. | `0x200D` | un8 | read |  |  |  |  |  |  |
+    | `network_mode` | Bit mask: stand-alone (0), charge master, slave, external control or BMS mode. | `0x200E` | un8 | read, write |  |  |  |  |  |  |
+    | `network_status` | Status of the network communication. | `0x200F` | un8 | read, write |  |  |  |  |  |  |
+    | `panel_current` | Panel current. Not on 10, 15 and 20 A models. | `0xEDBD` | un16 | read | 0.1 |  | A |  |  |  |
+    | `panel_maximum_voltage` | Highest allowed panel voltage of the model. | `0xEDB8` | un16 | read | 0.01 |  | V |  |  |  |
+    | `panel_power` | Panel power. | `0xEDBC` | un32 | read | 0.01 |  | W |  |  |  |
+    | `panel_voltage` | Panel voltage. | `0xEDBB` | un16 | read | 0.01 |  | V |  |  |  |
+    | `panel_voltage_day` | Lighting controller: day is detected above this panel voltage, 0 uses the default. | `0xED99` | un16 | read, write | 0.01 |  | V |  |  |  |
+    | `panel_voltage_night` | Lighting controller: night is detected below this panel voltage, 0 uses the default. | `0xED9A` | un16 | read, write | 0.01 |  | V |  |  |  |
+    | `product_id` | Product id: byte 0 instance, bytes 1 and 2 product id. | `0x0100` | un32 | read |  |  |  |  |  |  |
+    | `rebulk_voltage_offset` | The charger returns to bulk when the voltage drops this far below float. | `0xED2E` | un16 | read, write | 0.01 |  | V | yes |  |  |
+    | `relay_battery_high_voltage_clear` | Relay mode battery voltage high: release level. | `0x0353` | un16 | read, write | 0.01 |  | V |  |  |  |
+    | `relay_battery_high_voltage_set` | Relay mode battery voltage high: switch level. | `0x0352` | un16 | read, write | 0.01 |  | V |  |  |  |
+    | `relay_battery_low_voltage_clear` | Relay mode battery voltage low: release level. | `0x0351` | un16 | read, write | 0.01 |  | V |  |  |  |
+    | `relay_battery_low_voltage_set` | Relay mode battery voltage low: switch level. | `0x0350` | un16 | read, write | 0.01 |  | V |  |  |  |
+    | `relay_minimum_enabled_time` | Minimum time the relay stays on. | `0x100A` | un16 | read, write |  |  | min |  |  |  |
+    | `relay_operation_mode` | What drives the relay: panel or battery voltage, temperature, error, float, day detection, load control. | `0xEDD9` | un8 | read, write |  |  |  |  | 0 … 10 | 0: Always off, 1: Panel voltage high, 2: Internal temperature high, 3: Battery voltage low, 4: Equalisation active, 5: Error condition, 6: Internal temperature low, 7: Battery voltage high, 8: Float or storage, 9: Day detection, 10: Load control |
+    | `relay_panel_high_voltage_clear` | Relay mode panel voltage high: release level. | `0xEDB9` | un16 | read, write | 0.01 |  | V |  |  |  |
+    | `relay_panel_high_voltage_set` | Relay mode panel voltage high: switch level. | `0xEDBA` | un16 | read, write | 0.01 |  | V |  |  |  |
+    | `remote_command` | Command: 1 starts, 2 stops a manual equalisation (models with manual equalisation). | `0x2004` | un8 | read, write |  |  |  |  |  |  |
+    | `remote_control_used` | Bit mask, write 2 to enable remote on/off with `device_mode` (firmware below 1.42). | `0x0202` | un32 | read, write |  |  |  |  |  |  |
+    | `remote_error_code` | Error code of the group, written to slave units. | `0x2009` | un8 | read, write |  |  |  |  |  |  |
+    | `rx_port_operation_mode` | Function of the VE.Direct RX pin: remote on/off or load output control. | `0xED98` | un8 | read, write |  |  |  |  | 0 … 3 | 0: Remote on/off, 1: Load output configuration, 2: Load remote control inverted, 3: Load remote control normal |
+    | `serial_number` | Serial number. | `0x010A` | string | read |  |  |  |  |  |  |
+    | `solar_activity` | 0 dark, 1 light. | `0x2030` | un8 | read |  |  |  |  | 0 … 1 |  |
+    | `streetlight_version` | Version of the lighting controller. | `0xEDCC` | un8 | read |  |  |  |  |  |  |
+    | `sunrise_delay` | Lighting controller: delay of the sunrise detection, against passing clouds. | `0xED97` | un16 | read, write |  |  | min |  |  |  |
+    | `sunset_delay` | Lighting controller: delay of the sunset detection, against passing clouds. | `0xED96` | un16 | read, write |  |  | min |  |  |  |
+    | `system_yield` | Total yield since installation. | `0xEDDD` | un32 | read | 0.01 |  | kWh |  |  |  |
+    | `tail_current` | Absorption ends when the charge current drops below this value. | `0xEDE7` | un16 | read, write | 0.1 |  | A | yes |  |  |
+    | `time_of_day` | Lighting controller clock in minutes since mid-night, 65535 unknown. | `0x2031` | un16 | read, write |  |  |  |  |  |  |
+    | `timer_event_0` | Lighting controller timer event: time offset, anchor (sunset, mid-night, sunrise) and dim level. | `0xEDA0` | un32 | read, write |  |  |  |  |  |  |
+    | `timer_event_1` | Lighting controller timer event, see `timer_event_0`. | `0xEDA1` | un32 | read, write |  |  |  |  |  |  |
+    | `timer_event_2` | Lighting controller timer event, see `timer_event_0`. | `0xEDA2` | un32 | read, write |  |  |  |  |  |  |
+    | `timer_event_3` | Lighting controller timer event, see `timer_event_0`. | `0xEDA3` | un32 | read, write |  |  |  |  |  |  |
+    | `timer_event_4` | Lighting controller timer event, see `timer_event_0`. | `0xEDA4` | un32 | read, write |  |  |  |  |  |  |
+    | `timer_event_5` | Lighting controller timer event, see `timer_event_0`. | `0xEDA5` | un32 | read, write |  |  |  |  |  |  |
+    | `total_charge_current` | Charge current of the whole group. | `0x2013` | sn32 | read, write | 0.001 |  | A |  |  |  |
+    | `total_dc_input_power` | Input power of the whole group. | `0x2027` | un32 | read, write | 0.01 |  | W |  |  |  |
+    | `tracker_mode` | 0 off, 1 voltage or current limited, 2 MPP tracking. | `0xEDB3` | un8 | read |  |  |  |  |  |  |
+    | `tx_port_operation_mode` | Function of the VE.Direct TX pin. Anything but 0 stops the communication with the ESP. | `0xED9E` | un8 | read, write |  |  |  |  | 0 … 4 | 0: Normal communication, 1: Energy pulse (0.01 kWh), 2: Lighting PWM normal, 3: Lighting PWM inverted, 4: Virtual load output |
+    | `user_yield` | Resettable yield. | `0xEDDC` | un32 | read | 0.01 |  | kWh |  |  |  |
+    | `voltage_compensation` | Compensation of the voltage drop in the battery cables. | `0xEDCA` | un16 | read, write | 0.01 |  | V | yes |  |  |
+    | `voltage_settings_range` | Low byte lowest, high byte highest system voltage in V. | `0xEDCE` | un16 | read |  |  |  |  |  |  |
+    | `yield_today` | Yield today. | `0xEDD3` | un16 | read | 0.01 |  | kWh |  |  |  |
+    | `yield_yesterday` | Yield yesterday. | `0xEDD1` | un16 | read | 0.01 |  | kWh |  |  |  |
 
 ## bmv
 
-BMV-70x, BMV-712, SmartShunt. `device_family: bmv`
+BMV-70x, BMV-712, SmartShunt. `device_family: bmv` · [Example configuration](examples/smartshunt-hex.md)
+
+### Controls
+
+=== "Switch (16)"
+
+    | Preset | Description | NVM |
+    | --- | --- | --- |
+    | `alarm_buzzer` | Sounds the buzzer on an alarm. | yes |
+    | `backlight_always_on` | Keeps the display backlight on. | yes |
+    | `bluetooth_mode` | Switches Bluetooth on or off. BMV-712 v4.01+. | yes |
+    | `relay_invert` | Inverts the relay: normally open becomes normally closed. | yes |
+    | `relay_state_control` | Opens (0) or closes (1) the relay. Takes effect only with `relay_mode` Remote. | yes |
+    | `setup_lock` | Locks the settings against changes on the device keys. | yes |
+    | `show_aux_voltage` | Shows the auxiliary voltage on the display. BMV-702/712. | yes |
+    | `show_consumed_ah` | Shows the consumed Ah on the display. | yes |
+    | `show_current` | Shows the current on the display. | yes |
+    | `show_mid_voltage` | Shows the midpoint voltage on the display. BMV-702/712. | yes |
+    | `show_power` | Shows the power on the display. | yes |
+    | `show_soc` | Shows the state of charge on the display. | yes |
+    | `show_temperature` | Shows the temperature on the display. BMV-702/712. | yes |
+    | `show_ttg` | Shows the time-to-go on the display. | yes |
+    | `show_voltage` | Shows the voltage on the display. | yes |
+    | `start_synchronized` | Reports 100 % state of charge after power-up instead of waiting for the first full charge. | yes |
+
+=== "Select (4)"
+
+    | Preset | Description | Options | NVM |
+    | --- | --- | --- | --- |
+    | `auxiliary_input` | Use of the auxiliary input: starter battery, midpoint or temperature. BMV-702/712. | 0: Starter battery, 1: Midpoint, 2: Temperature | yes |
+    | `dc_monitor_mode` | Use as battery monitor or as DC meter of a source or load (solar charger, alternator, fridge, ...). BMV-712 v4.07+. | -9: Solar charger, -8: Wind turbine, -7: Shaft generator, -6: Alternator, -5: Fuel cell, -4: Water generator, -3: DC/DC charger, -2: AC charger, -1: Generic source, 0: Battery monitor, 1: Generic load, 2: Electric drive, 3: Fridge, 4: Water pump, 5: Bilge pump, 6: DC system, 7: Inverter, 8: Water heater | yes |
+    | `relay_mode` | What drives the relay: Default (alarm conditions), Charge (charger control) or Remote (`relay_state_control`). | 0: Default, 1: Charge, 2: Remote | yes |
+    | `temperature_unit` | Temperature unit of the display. BMV-702/712. | 0: Celsius, 1: Fahrenheit | yes |
+
+=== "Number (47)"
+
+    | Preset | Description | Range | NVM |
+    | --- | --- | --- | --- |
+    | `alarm_high_starter` | Starter battery high voltage alarm on level, 0 disables. BMV-702/712. | 0 … 95 V | yes |
+    | `alarm_high_starter_clear` | Starter battery high voltage alarm off level. BMV-702/712. | 0 … 95 V | yes |
+    | `alarm_high_temperature` | High temperature alarm on level, raw 0 (−273.15 °C) disables. BMV-702/712. | -273.15 … 98.85 °C | yes |
+    | `alarm_high_temperature_clear` | High temperature alarm off level. BMV-702/712. | -273.15 … 98.85 °C | yes |
+    | `alarm_high_voltage` | High voltage alarm on level, 0 disables. | 0 … 95 V | yes |
+    | `alarm_high_voltage_clear` | High voltage alarm off level. | 0 … 95 V | yes |
+    | `alarm_low_soc` | Low state of charge alarm on level, 0 disables. | 0 … 99 % | yes |
+    | `alarm_low_soc_clear` | Low state of charge alarm off level. | 0 … 99 % | yes |
+    | `alarm_low_starter` | Starter battery low voltage alarm on level, 0 disables. BMV-702/712. | 0 … 95 V | yes |
+    | `alarm_low_starter_clear` | Starter battery low voltage alarm off level. BMV-702/712. | 0 … 95 V | yes |
+    | `alarm_low_temperature` | Low temperature alarm on level, raw 0 (−273.15 °C) disables. BMV-702/712. | -273.15 … 98.85 °C | yes |
+    | `alarm_low_temperature_clear` | Low temperature alarm off level. BMV-702/712. | -273.15 … 98.85 °C | yes |
+    | `alarm_low_voltage` | Low voltage alarm on level, 0 disables. | 0 … 95 V | yes |
+    | `alarm_low_voltage_clear` | Low voltage alarm off level. | 0 … 95 V | yes |
+    | `alarm_mid_voltage` | Midpoint deviation alarm on level, 0 disables. | 0 … 99 % | yes |
+    | `alarm_mid_voltage_clear` | Midpoint deviation alarm off level. | 0 … 99 % | yes |
+    | `backlight_intensity` | Display backlight intensity. | 0 … 9 | yes |
+    | `battery_capacity` | Battery capacity. | 1 … 9999 Ah | yes |
+    | `charge_efficiency` | Share of the charge that ends up stored in the battery. | 50 … 99 % | yes |
+    | `charged_detection_time` | How long the charged voltage and tail current conditions have to hold. | 1 … 50 min | yes |
+    | `charged_voltage` | The battery counts as full above this voltage, together with `tail_current` and `charged_detection_time`. | 0 … 95 V | yes |
+    | `current_threshold` | Currents below this value count as zero. | 0 … 2 A | yes |
+    | `discharge_floor` | State of charge the time-to-go counts down to; also the relay low SOC switch level. | 0 … 99 % | yes |
+    | `peukert_coefficient` | Peukert exponent of the battery. | 1 … 1.5 | yes |
+    | `relay_disable_time` | Minimum time the relay stays off. | 0 … 500 min | yes |
+    | `relay_high_starter` | Relay starter battery high voltage switch level, 0 disables. BMV-702/712. | 0 … 95 V | yes |
+    | `relay_high_starter_clear` | Relay starter battery high voltage release level. BMV-702/712. | 0 … 95 V | yes |
+    | `relay_high_temperature` | Relay high temperature switch level, raw 0 (−273.15 °C) disables. BMV-702/712. | -273.15 … 98.85 °C | yes |
+    | `relay_high_temperature_clear` | Relay high temperature release level. BMV-702/712. | -273.15 … 98.85 °C | yes |
+    | `relay_high_voltage` | Relay high voltage switch level, 0 disables. | 0 … 95 V | yes |
+    | `relay_high_voltage_clear` | Relay high voltage release level. | 0 … 95 V | yes |
+    | `relay_low_soc_clear` | Relay low state of charge release level; the switch level is `discharge_floor`. | 0 … 99 % | yes |
+    | `relay_low_starter` | Relay starter battery low voltage switch level, 0 disables. BMV-702/712. | 0 … 95 V | yes |
+    | `relay_low_starter_clear` | Relay starter battery low voltage release level. BMV-702/712. | 0 … 95 V | yes |
+    | `relay_low_temperature` | Relay low temperature switch level, raw 0 (−273.15 °C) disables. BMV-702/712. | -273.15 … 98.85 °C | yes |
+    | `relay_low_temperature_clear` | Relay low temperature release level. BMV-702/712. | -273.15 … 98.85 °C | yes |
+    | `relay_low_voltage` | Relay low voltage switch level, 0 disables. | 0 … 95 V | yes |
+    | `relay_low_voltage_clear` | Relay low voltage release level. | 0 … 95 V | yes |
+    | `relay_mid_voltage` | Relay midpoint deviation switch level, 0 disables. BMV-702/712. | 0 … 99 % | yes |
+    | `relay_mid_voltage_clear` | Relay midpoint deviation release level. BMV-702/712. | 0 … 99 % | yes |
+    | `relay_minimal_enable_time` | Minimum time the relay stays on. | 0 … 500 min | yes |
+    | `scroll_speed` | Scroll speed of the display. | 1 … 5 | yes |
+    | `shunt_amps` | Rated current of the shunt, for a third-party shunt. | 1 … 9999 A | yes |
+    | `shunt_volts` | Voltage drop of the shunt at rated current, for a third-party shunt. | 0.001 … 0.1 V | yes |
+    | `tail_current` | The battery counts as full below this charge current, in % of the capacity. | 0.5 … 10 % | yes |
+    | `temperature_coefficient` | Capacity change of the battery per °C. BMV-702/712. | 0 … 20 %CAP/degC | yes |
+    | `ttg_delta_t` | Averaging window of the time-to-go calculation. | 0 … 12 min | yes |
+
+=== "Button (5)"
+
+    | Preset | Description | Value |
+    | --- | --- | --- |
+    | `alarm_acknowledge` | Acknowledges an active alarm. | not documented, untested |
+    | `clear_history` | Clears the history data. | not documented, untested |
+    | `restore_defaults` | Restores the factory settings. | not documented, untested |
+    | `synchronize` | Sets the state of charge to 100 % (manual synchronisation). | not documented, untested |
+    | `zero_current` | Calibrates the zero point of the current measurement. Run it with no load and no charge. | not documented, untested |
+
+??? note "External control and advanced (2)"
+
+    | Preset | Description | Access |
+    | --- | --- | --- |
+    | `description` | Free text name of the device, 20 characters. BMV-712. | read, write |
+    | `settings_changed_timestamp` | When the settings were last changed: 0 on the device, Unix time from VictronConnect. BMV-712 v4.01+. | read, write |
+
+### All presets
 
 ??? abstract "Show all 107 presets"
 
-    | Preset | Register | Type | Access | Scale | Offset | Unit | NVM | Raw range | Options |
-    | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-    | `alarm_acknowledge` | `0x031F` | un8 | write |  |  |  |  |  |  |
-    | `alarm_buzzer` | `0xEEFC` | un8 | read, write |  |  |  | yes | 0 … 1 |  |
-    | `alarm_high_starter` | `0x0326` | un16 | read, write | 0.1 |  | V | yes | 0 … 950 |  |
-    | `alarm_high_starter_clear` | `0x0327` | un16 | read, write | 0.1 |  | V | yes | 0 … 950 |  |
-    | `alarm_high_temperature` | `0x032C` | un16 | read, write | 0.01 | -273.15 | °C | yes | 0 … 37200 |  |
-    | `alarm_high_temperature_clear` | `0x032D` | un16 | read, write | 0.01 | -273.15 | °C | yes | 0 … 37200 |  |
-    | `alarm_high_voltage` | `0x0322` | un16 | read, write | 0.1 |  | V | yes | 0 … 950 |  |
-    | `alarm_high_voltage_clear` | `0x0323` | un16 | read, write | 0.1 |  | V | yes | 0 … 950 |  |
-    | `alarm_low_soc` | `0x0328` | un16 | read, write | 0.1 |  | % | yes | 0 … 990 |  |
-    | `alarm_low_soc_clear` | `0x0329` | un16 | read, write | 0.1 |  | % | yes | 0 … 990 |  |
-    | `alarm_low_starter` | `0x0324` | un16 | read, write | 0.1 |  | V | yes | 0 … 950 |  |
-    | `alarm_low_starter_clear` | `0x0325` | un16 | read, write | 0.1 |  | V | yes | 0 … 950 |  |
-    | `alarm_low_temperature` | `0x032A` | un16 | read, write | 0.01 | -273.15 | °C | yes | 0 … 37200 |  |
-    | `alarm_low_temperature_clear` | `0x032B` | un16 | read, write | 0.01 | -273.15 | °C | yes | 0 … 37200 |  |
-    | `alarm_low_voltage` | `0x0320` | un16 | read, write | 0.1 |  | V | yes | 0 … 950 |  |
-    | `alarm_low_voltage_clear` | `0x0321` | un16 | read, write | 0.1 |  | V | yes | 0 … 950 |  |
-    | `alarm_mid_voltage` | `0x0331` | un16 | read, write | 0.1 |  | % | yes | 0 … 990 |  |
-    | `alarm_mid_voltage_clear` | `0x0332` | un16 | read, write | 0.1 |  | % | yes | 0 … 990 |  |
-    | `auto_syncs` | `0x0309` | un32 | read |  |  |  |  |  |  |
-    | `aux_voltage` | `0xED7D` | sn16 | read | 0.01 |  | V |  |  |  |
-    | `auxiliary_input` | `0xEEF8` | un8 | read, write |  |  |  | yes | 0 … 2 |  |
-    | `average_discharge` | `0x0302` | sn32 | read | 0.1 |  | Ah |  |  |  |
-    | `backlight_always_on` | `0x0400` | un8 | read, write |  |  |  | yes | 0 … 1 |  |
-    | `backlight_intensity` | `0xEEFE` | un8 | read, write |  |  |  | yes | 0 … 9 |  |
-    | `battery_capacity` | `0x1000` | un16 | read, write |  |  | Ah | yes | 1 … 9999 |  |
-    | `bluetooth_capabilities` | `0x0150` | un32 | read |  |  |  |  |  |  |
-    | `bluetooth_mode` | `0x0090` | un8 | read, write |  |  |  | yes | 0 … 1 |  |
-    | `charge_cycles` | `0x0303` | un32 | read |  |  |  |  |  |  |
-    | `charge_efficiency` | `0x1004` | un16 | read, write |  |  | % | yes | 50 … 99 |  |
-    | `charged_detection_time` | `0x1003` | un16 | read, write |  |  | min | yes | 1 … 50 |  |
-    | `charged_energy` | `0x0311` | un32 | read | 0.01 |  | kWh |  |  |  |
-    | `charged_voltage` | `0x1001` | un16 | read, write | 0.1 |  | V | yes | 0 … 950 |  |
-    | `clear_history` | `0x1030` | un8 | write |  |  |  |  |  |  |
-    | `consumed_ah` | `0xEEFF` | sn32 | read | 0.1 |  | Ah |  |  |  |
-    | `cumulative_ah` | `0x0305` | sn32 | read | 0.1 |  | Ah |  |  |  |
-    | `current` | `0xED8F` | sn16 | read | 0.1 |  | A |  |  |  |
-    | `current_high_resolution` | `0xED8C` | sn32 | read | 0.001 |  | A |  |  |  |
-    | `current_threshold` | `0x1006` | un16 | read, write | 0.01 |  | A | yes | 0 … 200 |  |
-    | `dc_monitor_mode` | `0xEEB8` | sn16 | read, write |  |  |  | yes | -9 … 8 |  |
-    | `deepest_discharge` | `0x0300` | sn32 | read | 0.1 |  | Ah |  |  |  |
-    | `description` | `0x010C` | string | read, write |  |  |  |  |  |  |
-    | `device_uptime` | `0x0120` | un32 | read |  |  | s |  |  |  |
-    | `discharge_floor` | `0x1008` | un16 | read, write | 0.1 |  | % | yes | 0 … 990 |  |
-    | `discharged_energy` | `0x0310` | un32 | read | 0.01 |  | kWh |  |  |  |
-    | `full_discharges` | `0x0304` | un32 | read |  |  |  |  |  |  |
-    | `high_voltage_alarms` | `0x030B` | un32 | read |  |  |  |  |  |  |
-    | `last_discharge` | `0x0301` | sn32 | read | 0.1 |  | Ah |  |  |  |
-    | `low_voltage_alarms` | `0x030A` | un32 | read |  |  |  |  |  |  |
-    | `main_voltage` | `0xED8D` | sn16 | read | 0.01 |  | V |  |  |  |
-    | `max_starter_voltage` | `0x030F` | sn32 | read | 0.01 |  | V |  |  |  |
-    | `max_voltage` | `0x0307` | sn32 | read | 0.01 |  | V |  |  |  |
-    | `min_starter_voltage` | `0x030E` | sn32 | read | 0.01 |  | V |  |  |  |
-    | `min_voltage` | `0x0306` | sn32 | read | 0.01 |  | V |  |  |  |
-    | `model_name` | `0x010B` | string | read |  |  |  |  |  |  |
-    | `peukert_coefficient` | `0x1005` | un16 | read, write | 0.01 |  |  | yes | 100 … 150 |  |
-    | `power` | `0xED8E` | sn16 | read |  |  | W |  |  |  |
-    | `product_id` | `0x0100` | un32 | read |  |  |  |  |  |  |
-    | `product_revision` | `0x0101` | un24 | read |  |  |  |  |  |  |
-    | `relay_disable_time` | `0x100B` | un16 | read, write |  |  | min | yes | 0 … 500 |  |
-    | `relay_high_starter` | `0x0356` | un16 | read, write | 0.1 |  | V | yes | 0 … 950 |  |
-    | `relay_high_starter_clear` | `0x0357` | un16 | read, write | 0.1 |  | V | yes | 0 … 950 |  |
-    | `relay_high_temperature` | `0x035C` | un16 | read, write | 0.01 | -273.15 | °C | yes | 0 … 37200 |  |
-    | `relay_high_temperature_clear` | `0x035D` | un16 | read, write | 0.01 | -273.15 | °C | yes | 0 … 37200 |  |
-    | `relay_high_voltage` | `0x0352` | un16 | read, write | 0.1 |  | V | yes | 0 … 950 |  |
-    | `relay_high_voltage_clear` | `0x0353` | un16 | read, write | 0.1 |  | V | yes | 0 … 950 |  |
-    | `relay_invert` | `0x034D` | un8 | read, write |  |  |  | yes | 0 … 1 |  |
-    | `relay_low_soc_clear` | `0x1009` | un16 | read, write | 0.1 |  | % | yes | 0 … 990 |  |
-    | `relay_low_starter` | `0x0354` | un16 | read, write | 0.1 |  | V | yes | 0 … 950 |  |
-    | `relay_low_starter_clear` | `0x0355` | un16 | read, write | 0.1 |  | V | yes | 0 … 950 |  |
-    | `relay_low_temperature` | `0x035A` | un16 | read, write | 0.01 | -273.15 | °C | yes | 0 … 37200 |  |
-    | `relay_low_temperature_clear` | `0x035B` | un16 | read, write | 0.01 | -273.15 | °C | yes | 0 … 37200 |  |
-    | `relay_low_voltage` | `0x0350` | un16 | read, write | 0.1 |  | V | yes | 0 … 950 |  |
-    | `relay_low_voltage_clear` | `0x0351` | un16 | read, write | 0.1 |  | V | yes | 0 … 950 |  |
-    | `relay_mid_voltage` | `0x0361` | un16 | read, write | 0.1 |  | % | yes | 0 … 990 |  |
-    | `relay_mid_voltage_clear` | `0x0362` | un16 | read, write | 0.1 |  | % | yes | 0 … 990 |  |
-    | `relay_minimal_enable_time` | `0x100A` | un16 | read, write |  |  | min | yes | 0 … 500 |  |
-    | `relay_mode` | `0x034F` | un8 | read, write |  |  |  | yes | 0 … 2 | 0: Default, 1: Charge, 2: Remote |
-    | `relay_state_control` | `0x034E` | un8 | read, write |  |  |  | yes | 0 … 1 |  |
-    | `restore_defaults` | `0x0004` | un8 | write |  |  |  |  |  |  |
-    | `scroll_speed` | `0xEEF5` | un8 | read, write |  |  |  | yes | 1 … 5 |  |
-    | `seconds_since_full_charge` | `0x0308` | un32 | read |  |  | s |  |  |  |
-    | `serial_number` | `0x010A` | string | read |  |  |  |  |  |  |
-    | `settings_changed_timestamp` | `0xEC41` | un32 | read, write |  |  | s | yes | 0 … 4294967295 |  |
-    | `setup_lock` | `0xEEF6` | un8 | read, write |  |  |  | yes | 0 … 1 |  |
-    | `show_aux_voltage` | `0xEEE1` | un8 | read, write |  |  |  | yes | 0 … 1 |  |
-    | `show_consumed_ah` | `0xEEE4` | un8 | read, write |  |  |  | yes | 0 … 1 |  |
-    | `show_current` | `0xEEE3` | un8 | read, write |  |  |  | yes | 0 … 1 |  |
-    | `show_mid_voltage` | `0xEEE2` | un8 | read, write |  |  |  | yes | 0 … 1 |  |
-    | `show_power` | `0xEEE8` | un8 | read, write |  |  |  | yes | 0 … 1 |  |
-    | `show_soc` | `0xEEE5` | un8 | read, write |  |  |  | yes | 0 … 1 |  |
-    | `show_temperature` | `0xEEE7` | un8 | read, write |  |  |  | yes | 0 … 1 |  |
-    | `show_ttg` | `0xEEE6` | un8 | read, write |  |  |  | yes | 0 … 1 |  |
-    | `show_voltage` | `0xEEE0` | un8 | read, write |  |  |  | yes | 0 … 1 |  |
-    | `shunt_amps` | `0xEEFB` | un16 | read, write |  |  | A | yes | 1 … 9999 |  |
-    | `shunt_volts` | `0xEEFA` | un16 | read, write | 0.001 |  | V | yes | 1 … 100 |  |
-    | `start_synchronized` | `0x0FFD` | un8 | read, write |  |  |  | yes | 0 … 1 |  |
-    | `state_of_charge` | `0x0FFF` | un16 | read | 0.01 |  | % |  |  |  |
-    | `sw_version` | `0xEEF9` | un16 | read |  |  |  |  | 0 … 65535 |  |
-    | `synchronization_state` | `0xEEB6` | un8 | read |  |  |  |  |  |  |
-    | `synchronize` | `0x102C` | un8 | write |  |  |  |  |  |  |
-    | `tail_current` | `0x1002` | un16 | read, write | 0.1 |  | % | yes | 5 … 100 |  |
-    | `temperature_coefficient` | `0xEEF4` | un16 | read, write | 0.1 |  | %CAP/degC | yes | 0 … 200 |  |
-    | `temperature_unit` | `0xEEF7` | un8 | read, write |  |  |  | yes | 0 … 1 |  |
-    | `time_to_go` | `0x0FFE` | un16 | read |  |  | min |  |  |  |
-    | `ttg_delta_t` | `0x1007` | un16 | read, write |  |  | min | yes | 0 … 12 |  |
-    | `user_current_zero` | `0x1034` | sn16 | read |  |  | ADC count |  | -32768 … 32767 |  |
-    | `zero_current` | `0x1029` | un8 | write |  |  |  |  |  |  |
+    | Preset | Description | Register | Type | Access | Scale | Offset | Unit | NVM | Raw range | Options |
+    | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+    | `alarm_acknowledge` | Acknowledges an active alarm. | `0x031F` | un8 | write |  |  |  |  |  |  |
+    | `alarm_buzzer` | Sounds the buzzer on an alarm. | `0xEEFC` | un8 | read, write |  |  |  | yes | 0 … 1 |  |
+    | `alarm_high_starter` | Starter battery high voltage alarm on level, 0 disables. BMV-702/712. | `0x0326` | un16 | read, write | 0.1 |  | V | yes | 0 … 950 |  |
+    | `alarm_high_starter_clear` | Starter battery high voltage alarm off level. BMV-702/712. | `0x0327` | un16 | read, write | 0.1 |  | V | yes | 0 … 950 |  |
+    | `alarm_high_temperature` | High temperature alarm on level, raw 0 (−273.15 °C) disables. BMV-702/712. | `0x032C` | un16 | read, write | 0.01 | -273.15 | °C | yes | 0 … 37200 |  |
+    | `alarm_high_temperature_clear` | High temperature alarm off level. BMV-702/712. | `0x032D` | un16 | read, write | 0.01 | -273.15 | °C | yes | 0 … 37200 |  |
+    | `alarm_high_voltage` | High voltage alarm on level, 0 disables. | `0x0322` | un16 | read, write | 0.1 |  | V | yes | 0 … 950 |  |
+    | `alarm_high_voltage_clear` | High voltage alarm off level. | `0x0323` | un16 | read, write | 0.1 |  | V | yes | 0 … 950 |  |
+    | `alarm_low_soc` | Low state of charge alarm on level, 0 disables. | `0x0328` | un16 | read, write | 0.1 |  | % | yes | 0 … 990 |  |
+    | `alarm_low_soc_clear` | Low state of charge alarm off level. | `0x0329` | un16 | read, write | 0.1 |  | % | yes | 0 … 990 |  |
+    | `alarm_low_starter` | Starter battery low voltage alarm on level, 0 disables. BMV-702/712. | `0x0324` | un16 | read, write | 0.1 |  | V | yes | 0 … 950 |  |
+    | `alarm_low_starter_clear` | Starter battery low voltage alarm off level. BMV-702/712. | `0x0325` | un16 | read, write | 0.1 |  | V | yes | 0 … 950 |  |
+    | `alarm_low_temperature` | Low temperature alarm on level, raw 0 (−273.15 °C) disables. BMV-702/712. | `0x032A` | un16 | read, write | 0.01 | -273.15 | °C | yes | 0 … 37200 |  |
+    | `alarm_low_temperature_clear` | Low temperature alarm off level. BMV-702/712. | `0x032B` | un16 | read, write | 0.01 | -273.15 | °C | yes | 0 … 37200 |  |
+    | `alarm_low_voltage` | Low voltage alarm on level, 0 disables. | `0x0320` | un16 | read, write | 0.1 |  | V | yes | 0 … 950 |  |
+    | `alarm_low_voltage_clear` | Low voltage alarm off level. | `0x0321` | un16 | read, write | 0.1 |  | V | yes | 0 … 950 |  |
+    | `alarm_mid_voltage` | Midpoint deviation alarm on level, 0 disables. | `0x0331` | un16 | read, write | 0.1 |  | % | yes | 0 … 990 |  |
+    | `alarm_mid_voltage_clear` | Midpoint deviation alarm off level. | `0x0332` | un16 | read, write | 0.1 |  | % | yes | 0 … 990 |  |
+    | `auto_syncs` | Number of automatic synchronisations. | `0x0309` | un32 | read |  |  |  |  |  |  |
+    | `aux_voltage` | Auxiliary (starter battery) voltage. BMV-702/712. | `0xED7D` | sn16 | read | 0.01 |  | V |  |  |  |
+    | `auxiliary_input` | Use of the auxiliary input: starter battery, midpoint or temperature. BMV-702/712. | `0xEEF8` | un8 | read, write |  |  |  | yes | 0 … 2 | 0: Starter battery, 1: Midpoint, 2: Temperature |
+    | `average_discharge` | Depth of the average discharge. | `0x0302` | sn32 | read | 0.1 |  | Ah |  |  |  |
+    | `backlight_always_on` | Keeps the display backlight on. | `0x0400` | un8 | read, write |  |  |  | yes | 0 … 1 |  |
+    | `backlight_intensity` | Display backlight intensity. | `0xEEFE` | un8 | read, write |  |  |  | yes | 0 … 9 |  |
+    | `battery_capacity` | Battery capacity. | `0x1000` | un16 | read, write |  |  | Ah | yes | 1 … 9999 |  |
+    | `bluetooth_capabilities` | Bit mask of the Bluetooth features. BMV-712. | `0x0150` | un32 | read |  |  |  |  |  |  |
+    | `bluetooth_mode` | Switches Bluetooth on or off. BMV-712 v4.01+. | `0x0090` | un8 | read, write |  |  |  | yes | 0 … 1 |  |
+    | `charge_cycles` | Number of charge cycles. | `0x0303` | un32 | read |  |  |  |  |  |  |
+    | `charge_efficiency` | Share of the charge that ends up stored in the battery. | `0x1004` | un16 | read, write |  |  | % | yes | 50 … 99 |  |
+    | `charged_detection_time` | How long the charged voltage and tail current conditions have to hold. | `0x1003` | un16 | read, write |  |  | min | yes | 1 … 50 |  |
+    | `charged_energy` | Charged energy (consumed energy in DC monitor mode). | `0x0311` | un32 | read | 0.01 |  | kWh |  |  |  |
+    | `charged_voltage` | The battery counts as full above this voltage, together with `tail_current` and `charged_detection_time`. | `0x1001` | un16 | read, write | 0.1 |  | V | yes | 0 … 950 |  |
+    | `clear_history` | Clears the history data. | `0x1030` | un8 | write |  |  |  |  |  |  |
+    | `consumed_ah` | Charge taken from the battery since it was full. | `0xEEFF` | sn32 | read | 0.1 |  | Ah |  |  |  |
+    | `cumulative_ah` | Sum of all charge taken from the battery. | `0x0305` | sn32 | read | 0.1 |  | Ah |  |  |  |
+    | `current` | Battery current. | `0xED8F` | sn16 | read | 0.1 |  | A |  |  |  |
+    | `current_high_resolution` | Battery current with higher resolution. BMV-712 v4.01+, BMV-70x v3.09+. | `0xED8C` | sn32 | read | 0.001 |  | A |  |  |  |
+    | `current_threshold` | Currents below this value count as zero. | `0x1006` | un16 | read, write | 0.01 |  | A | yes | 0 … 200 |  |
+    | `dc_monitor_mode` | Use as battery monitor or as DC meter of a source or load (solar charger, alternator, fridge, ...). BMV-712 v4.07+. | `0xEEB8` | sn16 | read, write |  |  |  | yes | -9 … 8 | -9: Solar charger, -8: Wind turbine, -7: Shaft generator, -6: Alternator, -5: Fuel cell, -4: Water generator, -3: DC/DC charger, -2: AC charger, -1: Generic source, 0: Battery monitor, 1: Generic load, 2: Electric drive, 3: Fridge, 4: Water pump, 5: Bilge pump, 6: DC system, 7: Inverter, 8: Water heater |
+    | `deepest_discharge` | Depth of the deepest discharge. | `0x0300` | sn32 | read | 0.1 |  | Ah |  |  |  |
+    | `description` | Free text name of the device, 20 characters. BMV-712. | `0x010C` | string | read, write |  |  |  |  |  |  |
+    | `device_uptime` | Seconds since the device started. | `0x0120` | un32 | read |  |  | s |  |  |  |
+    | `discharge_floor` | State of charge the time-to-go counts down to; also the relay low SOC switch level. | `0x1008` | un16 | read, write | 0.1 |  | % | yes | 0 … 990 |  |
+    | `discharged_energy` | Discharged energy (produced energy in DC monitor mode). | `0x0310` | un32 | read | 0.01 |  | kWh |  |  |  |
+    | `full_discharges` | Number of full discharges. | `0x0304` | un32 | read |  |  |  |  |  |  |
+    | `high_voltage_alarms` | Number of high voltage alarms. | `0x030B` | un32 | read |  |  |  |  |  |  |
+    | `last_discharge` | Depth of the last discharge. | `0x0301` | sn32 | read | 0.1 |  | Ah |  |  |  |
+    | `low_voltage_alarms` | Number of low voltage alarms. | `0x030A` | un32 | read |  |  |  |  |  |  |
+    | `main_voltage` | Battery voltage. | `0xED8D` | sn16 | read | 0.01 |  | V |  |  |  |
+    | `max_starter_voltage` | Highest starter battery voltage. BMV-702/712. | `0x030F` | sn32 | read | 0.01 |  | V |  |  |  |
+    | `max_voltage` | Highest battery voltage. | `0x0307` | sn32 | read | 0.01 |  | V |  |  |  |
+    | `min_starter_voltage` | Lowest starter battery voltage. BMV-702/712. | `0x030E` | sn32 | read | 0.01 |  | V |  |  |  |
+    | `min_voltage` | Lowest battery voltage. | `0x0306` | sn32 | read | 0.01 |  | V |  |  |  |
+    | `model_name` | Model name. | `0x010B` | string | read |  |  |  |  |  |  |
+    | `peukert_coefficient` | Peukert exponent of the battery. | `0x1005` | un16 | read, write | 0.01 |  |  | yes | 100 … 150 |  |
+    | `power` | Battery power. | `0xED8E` | sn16 | read |  |  | W |  |  |  |
+    | `product_id` | Product id. | `0x0100` | un32 | read |  |  |  |  |  |  |
+    | `product_revision` | Hardware revision. BMV-712. | `0x0101` | un24 | read |  |  |  |  |  |  |
+    | `relay_disable_time` | Minimum time the relay stays off. | `0x100B` | un16 | read, write |  |  | min | yes | 0 … 500 |  |
+    | `relay_high_starter` | Relay starter battery high voltage switch level, 0 disables. BMV-702/712. | `0x0356` | un16 | read, write | 0.1 |  | V | yes | 0 … 950 |  |
+    | `relay_high_starter_clear` | Relay starter battery high voltage release level. BMV-702/712. | `0x0357` | un16 | read, write | 0.1 |  | V | yes | 0 … 950 |  |
+    | `relay_high_temperature` | Relay high temperature switch level, raw 0 (−273.15 °C) disables. BMV-702/712. | `0x035C` | un16 | read, write | 0.01 | -273.15 | °C | yes | 0 … 37200 |  |
+    | `relay_high_temperature_clear` | Relay high temperature release level. BMV-702/712. | `0x035D` | un16 | read, write | 0.01 | -273.15 | °C | yes | 0 … 37200 |  |
+    | `relay_high_voltage` | Relay high voltage switch level, 0 disables. | `0x0352` | un16 | read, write | 0.1 |  | V | yes | 0 … 950 |  |
+    | `relay_high_voltage_clear` | Relay high voltage release level. | `0x0353` | un16 | read, write | 0.1 |  | V | yes | 0 … 950 |  |
+    | `relay_invert` | Inverts the relay: normally open becomes normally closed. | `0x034D` | un8 | read, write |  |  |  | yes | 0 … 1 |  |
+    | `relay_low_soc_clear` | Relay low state of charge release level; the switch level is `discharge_floor`. | `0x1009` | un16 | read, write | 0.1 |  | % | yes | 0 … 990 |  |
+    | `relay_low_starter` | Relay starter battery low voltage switch level, 0 disables. BMV-702/712. | `0x0354` | un16 | read, write | 0.1 |  | V | yes | 0 … 950 |  |
+    | `relay_low_starter_clear` | Relay starter battery low voltage release level. BMV-702/712. | `0x0355` | un16 | read, write | 0.1 |  | V | yes | 0 … 950 |  |
+    | `relay_low_temperature` | Relay low temperature switch level, raw 0 (−273.15 °C) disables. BMV-702/712. | `0x035A` | un16 | read, write | 0.01 | -273.15 | °C | yes | 0 … 37200 |  |
+    | `relay_low_temperature_clear` | Relay low temperature release level. BMV-702/712. | `0x035B` | un16 | read, write | 0.01 | -273.15 | °C | yes | 0 … 37200 |  |
+    | `relay_low_voltage` | Relay low voltage switch level, 0 disables. | `0x0350` | un16 | read, write | 0.1 |  | V | yes | 0 … 950 |  |
+    | `relay_low_voltage_clear` | Relay low voltage release level. | `0x0351` | un16 | read, write | 0.1 |  | V | yes | 0 … 950 |  |
+    | `relay_mid_voltage` | Relay midpoint deviation switch level, 0 disables. BMV-702/712. | `0x0361` | un16 | read, write | 0.1 |  | % | yes | 0 … 990 |  |
+    | `relay_mid_voltage_clear` | Relay midpoint deviation release level. BMV-702/712. | `0x0362` | un16 | read, write | 0.1 |  | % | yes | 0 … 990 |  |
+    | `relay_minimal_enable_time` | Minimum time the relay stays on. | `0x100A` | un16 | read, write |  |  | min | yes | 0 … 500 |  |
+    | `relay_mode` | What drives the relay: Default (alarm conditions), Charge (charger control) or Remote (`relay_state_control`). | `0x034F` | un8 | read, write |  |  |  | yes | 0 … 2 | 0: Default, 1: Charge, 2: Remote |
+    | `relay_state_control` | Opens (0) or closes (1) the relay. Takes effect only with `relay_mode` Remote. | `0x034E` | un8 | read, write |  |  |  | yes | 0 … 1 |  |
+    | `restore_defaults` | Restores the factory settings. | `0x0004` | un8 | write |  |  |  |  |  |  |
+    | `scroll_speed` | Scroll speed of the display. | `0xEEF5` | un8 | read, write |  |  |  | yes | 1 … 5 |  |
+    | `seconds_since_full_charge` | Time since the last full charge. | `0x0308` | un32 | read |  |  | s |  |  |  |
+    | `serial_number` | Serial number. | `0x010A` | string | read |  |  |  |  |  |  |
+    | `settings_changed_timestamp` | When the settings were last changed: 0 on the device, Unix time from VictronConnect. BMV-712 v4.01+. | `0xEC41` | un32 | read, write |  |  | s | yes | 0 … 4294967295 |  |
+    | `setup_lock` | Locks the settings against changes on the device keys. | `0xEEF6` | un8 | read, write |  |  |  | yes | 0 … 1 |  |
+    | `show_aux_voltage` | Shows the auxiliary voltage on the display. BMV-702/712. | `0xEEE1` | un8 | read, write |  |  |  | yes | 0 … 1 |  |
+    | `show_consumed_ah` | Shows the consumed Ah on the display. | `0xEEE4` | un8 | read, write |  |  |  | yes | 0 … 1 |  |
+    | `show_current` | Shows the current on the display. | `0xEEE3` | un8 | read, write |  |  |  | yes | 0 … 1 |  |
+    | `show_mid_voltage` | Shows the midpoint voltage on the display. BMV-702/712. | `0xEEE2` | un8 | read, write |  |  |  | yes | 0 … 1 |  |
+    | `show_power` | Shows the power on the display. | `0xEEE8` | un8 | read, write |  |  |  | yes | 0 … 1 |  |
+    | `show_soc` | Shows the state of charge on the display. | `0xEEE5` | un8 | read, write |  |  |  | yes | 0 … 1 |  |
+    | `show_temperature` | Shows the temperature on the display. BMV-702/712. | `0xEEE7` | un8 | read, write |  |  |  | yes | 0 … 1 |  |
+    | `show_ttg` | Shows the time-to-go on the display. | `0xEEE6` | un8 | read, write |  |  |  | yes | 0 … 1 |  |
+    | `show_voltage` | Shows the voltage on the display. | `0xEEE0` | un8 | read, write |  |  |  | yes | 0 … 1 |  |
+    | `shunt_amps` | Rated current of the shunt, for a third-party shunt. | `0xEEFB` | un16 | read, write |  |  | A | yes | 1 … 9999 |  |
+    | `shunt_volts` | Voltage drop of the shunt at rated current, for a third-party shunt. | `0xEEFA` | un16 | read, write | 0.001 |  | V | yes | 1 … 100 |  |
+    | `start_synchronized` | Reports 100 % state of charge after power-up instead of waiting for the first full charge. | `0x0FFD` | un8 | read, write |  |  |  | yes | 0 … 1 |  |
+    | `state_of_charge` | State of charge. | `0x0FFF` | un16 | read | 0.01 |  | % |  |  |  |
+    | `sw_version` | Firmware version. | `0xEEF9` | un16 | read |  |  |  |  | 0 … 65535 |  |
+    | `synchronization_state` | Whether the state of charge is synchronised. | `0xEEB6` | un8 | read |  |  |  |  |  |  |
+    | `synchronize` | Sets the state of charge to 100 % (manual synchronisation). | `0x102C` | un8 | write |  |  |  |  |  |  |
+    | `tail_current` | The battery counts as full below this charge current, in % of the capacity. | `0x1002` | un16 | read, write | 0.1 |  | % | yes | 5 … 100 |  |
+    | `temperature_coefficient` | Capacity change of the battery per °C. BMV-702/712. | `0xEEF4` | un16 | read, write | 0.1 |  | %CAP/degC | yes | 0 … 200 |  |
+    | `temperature_unit` | Temperature unit of the display. BMV-702/712. | `0xEEF7` | un8 | read, write |  |  |  | yes | 0 … 1 | 0: Celsius, 1: Fahrenheit |
+    | `time_to_go` | Time until the battery reaches `discharge_floor` at the present current. | `0x0FFE` | un16 | read |  |  | min |  |  |  |
+    | `ttg_delta_t` | Averaging window of the time-to-go calculation. | `0x1007` | un16 | read, write |  |  | min | yes | 0 … 12 |  |
+    | `user_current_zero` | Zero offset of the current measurement set by `zero_current`, in ADC counts. | `0x1034` | sn16 | read |  |  | ADC count |  | -32768 … 32767 |  |
+    | `zero_current` | Calibrates the zero point of the current measurement. Run it with no load and no charge. | `0x1029` | un8 | write |  |  |  |  |  |  |
 
 ## inverter
 
-Phoenix Inverter. `device_family: inverter`
+Phoenix Inverter. `device_family: inverter` · [Example configuration](examples/phoenix-inverter-hex.md)
+
+!!! warning
+
+    The inverter keeps changed settings only after a save: add a `button` with `preset: nvm_command` and `value: 1`, see [device notes](hex-mode.md#device-notes).
+
+### Controls
+
+=== "Switch (3)"
+
+    | Preset | Description | NVM |
+    | --- | --- | --- |
+    | `ble_mode` | Switches Bluetooth on or off. Smart models, firmware 1.17+. |  |
+    | `inv_prot_ubat_dyn_cutoff_enable` | Dynamic cut-off: the low battery shutdown level depends on the AC output current. Write-only: the state shows the last written value. | yes |
+    | `relay_control` | Opens (0) or closes (1) the relay. Takes effect only with `relay_mode` Remote; reads the actual state. |  |
+
+=== "Select (3)"
+
+    | Preset | Description | Options | NVM |
+    | --- | --- | --- | --- |
+    | `device_mode` | Inverter on, off or eco mode. | 2: Inverter on, 4: Off, 5: Eco | yes |
+    | `inv_wave_set50hz_not60hz` | Output frequency 50 or 60 Hz. Takes effect after `nvm_command` save. Write-only: the state shows the last written value. | 0: 60 Hz, 1: 50 Hz | yes |
+    | `relay_mode` | What drives the relay: normal operation, warnings and alarms, battery low, external fan, disabled or remote. Write-only: the state shows the last written value. | 0: Warnings and alarms, 2: Remote, 3: Disabled, 4: Normal operation, 5: Battery low, 6: External fan | yes |
+
+=== "Number (9)"
+
+    | Preset | Description | Range | NVM |
+    | --- | --- | --- | --- |
+    | `ac_load_sense_power_clear` | Eco mode: load search ends above this load. Firmware 1.15+. Write-only: the state shows the last written value. | set `min_value` / `max_value` | yes |
+    | `ac_load_sense_power_threshold` | Eco mode: load search starts below this load. Firmware 1.15+. Write-only: the state shows the last written value. | set `min_value` / `max_value` | yes |
+    | `ac_out_voltage_setpoint` | AC output voltage, limited by `ac_out_voltage_setpoint_min` and `_max`. The preset range assumes a 230 V model. Write-only: the state shows the last written value. | 210 … 253 V | yes |
+    | `alarm_low_voltage_clear` | After a low battery shutdown the inverter restarts above this voltage. Write-only: the state shows the last written value. | set `min_value` / `max_value` | yes |
+    | `alarm_low_voltage_set` | Low battery warning level. Write-only: the state shows the last written value. | set `min_value` / `max_value` | yes |
+    | `inv_oper_eco_load_detect_periods` | Eco mode: length of a load search burst in AC periods. Firmware 1.17+. Write-only: the state shows the last written value. | set `min_value` / `max_value` | yes |
+    | `inv_oper_eco_mode_inv_min` | Eco mode threshold on the AC current. Firmware 1.00 to 1.14 only. Write-only: the state shows the last written value. | set `min_value` / `max_value` | yes |
+    | `inv_oper_eco_mode_retry_time` | Eco mode: interval between load search bursts. Write-only: the state shows the last written value. | set `min_value` / `max_value` | yes |
+    | `shutdown_low_voltage_set` | Low battery shutdown level. Write-only: the state shows the last written value. | set `min_value` / `max_value` | yes |
+
+=== "Button (2)"
+
+    | Preset | Description | Value |
+    | --- | --- | --- |
+    | `nvm_command` | Settings storage: 1 save, 2 revert, 3 backup, 4 factory defaults. Changed settings are lost on restart until saved. | 1 save, 2 revert, 3 backup, 4 defaults |
+    | `restore_default` | Restores the factory settings. | any, ignored |
+
+??? note "External control and advanced (5)"
+
+    | Preset | Description | Access |
+    | --- | --- | --- |
+    | `inv_prot_ubat_dyn_cutoff_factor` | Dynamic cut-off factor, meaning not described by Victron. | write |
+    | `inv_prot_ubat_dyn_cutoff_factor2000` | Dynamic cut-off factor, meaning not described by Victron. | write |
+    | `inv_prot_ubat_dyn_cutoff_factor250` | Dynamic cut-off factor, meaning not described by Victron. | write |
+    | `inv_prot_ubat_dyn_cutoff_factor5` | Dynamic cut-off factor, meaning not described by Victron. | write |
+    | `settings_changed` | Unix time set by apps when they change settings, no effect on the inverter. Firmware 1.17+. | read, write |
+
+### All presets
 
 ??? abstract "Show all 48 presets"
 
-    | Preset | Register | Type | Access | Scale | Offset | Unit | NVM | Raw range | Options |
-    | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-    | `ac_load_sense_power_clear` | `0x2207` | un16 | write |  |  | VA | yes |  |  |
-    | `ac_load_sense_power_threshold` | `0x2206` | un16 | write |  |  | VA | yes |  |  |
-    | `ac_out_apparent_power` | `0x2205` | sn32 | read |  |  | VA |  |  |  |
-    | `ac_out_current` | `0x2201` | sn16 | read | 0.1 |  | A |  |  |  |
-    | `ac_out_nom_voltage` | `0x2202` | un8 | read |  |  | V |  |  |  |
-    | `ac_out_rated_power` | `0x2203` | sn16 | read |  |  | VA |  |  |  |
-    | `ac_out_voltage` | `0x2200` | sn16 | read | 0.01 |  | V |  |  |  |
-    | `ac_out_voltage_setpoint` | `0x0230` | un16 | write | 0.01 |  | V | yes | 21000 … 25300 |  |
-    | `ac_out_voltage_setpoint_max` | `0x0232` | un16 | read | 0.01 |  | V |  |  |  |
-    | `ac_out_voltage_setpoint_min` | `0x0231` | un16 | read | 0.01 |  | V |  |  |  |
-    | `alarm_low_voltage_clear` | `0x0321` | un16 | write | 0.01 |  | V | yes |  |  |
-    | `alarm_low_voltage_set` | `0x0320` | un16 | write | 0.01 |  | V | yes |  |  |
-    | `alarm_reason` | `0x031E` | un16 | read |  |  |  |  |  |  |
-    | `app_version` | `0x0102` | un32 | read |  |  |  |  |  |  |
-    | `bat_voltage` | `0xEDEF` | un8 | read |  |  | V |  |  |  |
-    | `ble_mode` | `0x0090` | un8 | read, write |  |  |  |  | 0 … 1 |  |
-    | `capabilities1` | `0x0140` | un32 | read |  |  |  |  |  |  |
-    | `capabilities_ble` | `0x0150` | un32 | read |  |  |  |  |  |  |
-    | `dc_channel1_voltage` | `0xED8D` | sn16 | read | 0.01 |  | V |  |  |  |
-    | `device_mode` | `0x0200` | un8 | read, write |  |  |  | yes |  | 2: Inverter on, 4: Off, 5: Eco |
-    | `device_off_reason_2` | `0x0207` | un32 | read |  |  |  |  |  |  |
-    | `device_state` | `0x0201` | un8 | read |  |  |  |  |  |  |
-    | `history_energy` | `0x1041` | un32 | read | 0.01 |  | kVAh |  |  |  |
-    | `history_time` | `0x1040` | un32 | read |  |  | s |  |  |  |
-    | `inv_loop_get_iinv` | `0xEB4E` | sn16 | read | 0.001 |  | A |  |  |  |
-    | `inv_oper_eco_load_detect_periods` | `0xEB10` | un8 | write | 0.02 |  | s | yes |  |  |
-    | `inv_oper_eco_mode_inv_min` | `0xEB04` | sn16 | write | 0.001 |  | A | yes |  |  |
-    | `inv_oper_eco_mode_retry_time` | `0xEB06` | un8 | write | 0.25 |  | s | yes |  |  |
-    | `inv_prot_ubat_dyn_cutoff_enable` | `0xEBBA` | un8 | write |  |  |  | yes | 0 … 1 |  |
-    | `inv_prot_ubat_dyn_cutoff_factor` | `0xEBB7` | un16 | write |  |  |  | yes |  |  |
-    | `inv_prot_ubat_dyn_cutoff_factor2000` | `0xEBB5` | un16 | write |  |  |  | yes |  |  |
-    | `inv_prot_ubat_dyn_cutoff_factor250` | `0xEBB3` | un16 | write |  |  |  | yes |  |  |
-    | `inv_prot_ubat_dyn_cutoff_factor5` | `0xEBB2` | un16 | write |  |  |  | yes |  |  |
-    | `inv_prot_ubat_dyn_cutoff_voltage` | `0xEBB1` | un16 | read | 0.001 |  | V |  |  |  |
-    | `inv_wave_set50hz_not60hz` | `0xEB03` | un8 | write |  |  |  | yes | 0 … 1 |  |
-    | `model_name` | `0x010B` | string | read |  |  |  |  |  |  |
-    | `nvm_command` | `0xEB99` | un8 | write |  |  |  |  | 0 … 4 |  |
-    | `product_id` | `0x0100` | un32 | read |  |  |  |  |  |  |
-    | `product_revision` | `0x0101` | un24 | read |  |  |  |  |  |  |
-    | `relay_control` | `0x034E` | un8 | read, write |  |  |  |  | 0 … 1 |  |
-    | `relay_mode` | `0x034F` | un8 | write |  |  |  | yes |  |  |
-    | `restore_default` | `0x0004` | un8 | write |  |  |  |  |  |  |
-    | `serial_number` | `0x010A` | string | read |  |  |  |  |  |  |
-    | `settings_changed` | `0xEC41` | un32 | read, write |  |  |  |  |  |  |
-    | `shutdown_low_voltage_set` | `0x2210` | un16 | write | 0.01 |  | V | yes |  |  |
-    | `voltage_range_max` | `0x2212` | un16 | read | 0.01 |  | V |  |  |  |
-    | `voltage_range_min` | `0x2211` | un16 | read | 0.01 |  | V |  |  |  |
-    | `warning_reason` | `0x031C` | un16 | read |  |  |  |  |  |  |
+    | Preset | Description | Register | Type | Access | Scale | Offset | Unit | NVM | Raw range | Options |
+    | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+    | `ac_load_sense_power_clear` | Eco mode: load search ends above this load. Firmware 1.15+. | `0x2207` | un16 | write |  |  | VA | yes |  |  |
+    | `ac_load_sense_power_threshold` | Eco mode: load search starts below this load. Firmware 1.15+. | `0x2206` | un16 | write |  |  | VA | yes |  |  |
+    | `ac_out_apparent_power` | Apparent output power. Firmware 1.15+. | `0x2205` | sn32 | read |  |  | VA |  |  |  |
+    | `ac_out_current` | AC output current. | `0x2201` | sn16 | read | 0.1 |  | A |  |  |  |
+    | `ac_out_nom_voltage` | Nominal AC output voltage. | `0x2202` | un8 | read |  |  | V |  |  |  |
+    | `ac_out_rated_power` | Rated AC output power. | `0x2203` | sn16 | read |  |  | VA |  |  |  |
+    | `ac_out_voltage` | AC output voltage. | `0x2200` | sn16 | read | 0.01 |  | V |  |  |  |
+    | `ac_out_voltage_setpoint` | AC output voltage, limited by `ac_out_voltage_setpoint_min` and `_max`. The preset range assumes a 230 V model. | `0x0230` | un16 | write | 0.01 |  | V | yes | 21000 … 25300 |  |
+    | `ac_out_voltage_setpoint_max` | Highest allowed `ac_out_voltage_setpoint`. | `0x0232` | un16 | read | 0.01 |  | V |  |  |  |
+    | `ac_out_voltage_setpoint_min` | Lowest allowed `ac_out_voltage_setpoint`. | `0x0231` | un16 | read | 0.01 |  | V |  |  |  |
+    | `alarm_low_voltage_clear` | After a low battery shutdown the inverter restarts above this voltage. | `0x0321` | un16 | write | 0.01 |  | V | yes |  |  |
+    | `alarm_low_voltage_set` | Low battery warning level. | `0x0320` | un16 | write | 0.01 |  | V | yes |  |  |
+    | `alarm_reason` | Bit mask of the reason that triggered an alarm, same bits as `warning_reason`. | `0x031E` | un16 | read |  |  |  |  |  |  |
+    | `app_version` | Firmware version. | `0x0102` | un32 | read |  |  |  |  |  |  |
+    | `bat_voltage` | Nominal battery voltage. | `0xEDEF` | un8 | read |  |  | V |  |  |  |
+    | `ble_mode` | Switches Bluetooth on or off. Smart models, firmware 1.17+. | `0x0090` | un8 | read, write |  |  |  |  | 0 … 1 |  |
+    | `capabilities1` | Bit mask of the features the model supports. | `0x0140` | un32 | read |  |  |  |  |  |  |
+    | `capabilities_ble` | Bit mask of the Bluetooth features. Smart models. | `0x0150` | un32 | read |  |  |  |  |  |  |
+    | `dc_channel1_voltage` | Battery voltage. | `0xED8D` | sn16 | read | 0.01 |  | V |  |  |  |
+    | `device_mode` | Inverter on, off or eco mode. | `0x0200` | un8 | read, write |  |  |  | yes |  | 2: Inverter on, 4: Off, 5: Eco |
+    | `device_off_reason_2` | Bit mask why the inverter is off: no input power, soft switch, remote input, internal. Firmware 1.17+. | `0x0207` | un32 | read |  |  |  |  |  |  |
+    | `device_state` | Operating state: off, low power (eco search), fault, inverting. | `0x0201` | un8 | read |  |  |  |  |  |  |
+    | `history_energy` | Lifetime output energy. Firmware 1.17+. | `0x1041` | un32 | read | 0.01 |  | kVAh |  |  |  |
+    | `history_time` | Lifetime operating time. Firmware 1.17+. | `0x1040` | un32 | read |  |  | s |  |  |  |
+    | `inv_loop_get_iinv` | Current of the inverter control loop. | `0xEB4E` | sn16 | read | 0.001 |  | A |  |  |  |
+    | `inv_oper_eco_load_detect_periods` | Eco mode: length of a load search burst in AC periods. Firmware 1.17+. | `0xEB10` | un8 | write | 0.02 |  | s | yes |  |  |
+    | `inv_oper_eco_mode_inv_min` | Eco mode threshold on the AC current. Firmware 1.00 to 1.14 only. | `0xEB04` | sn16 | write | 0.001 |  | A | yes |  |  |
+    | `inv_oper_eco_mode_retry_time` | Eco mode: interval between load search bursts. | `0xEB06` | un8 | write | 0.25 |  | s | yes |  |  |
+    | `inv_prot_ubat_dyn_cutoff_enable` | Dynamic cut-off: the low battery shutdown level depends on the AC output current. | `0xEBBA` | un8 | write |  |  |  | yes | 0 … 1 |  |
+    | `inv_prot_ubat_dyn_cutoff_factor` | Dynamic cut-off factor, meaning not described by Victron. | `0xEBB7` | un16 | write |  |  |  | yes |  |  |
+    | `inv_prot_ubat_dyn_cutoff_factor2000` | Dynamic cut-off factor, meaning not described by Victron. | `0xEBB5` | un16 | write |  |  |  | yes |  |  |
+    | `inv_prot_ubat_dyn_cutoff_factor250` | Dynamic cut-off factor, meaning not described by Victron. | `0xEBB3` | un16 | write |  |  |  | yes |  |  |
+    | `inv_prot_ubat_dyn_cutoff_factor5` | Dynamic cut-off factor, meaning not described by Victron. | `0xEBB2` | un16 | write |  |  |  | yes |  |  |
+    | `inv_prot_ubat_dyn_cutoff_voltage` | Effective shutdown level of the dynamic cut-off. | `0xEBB1` | un16 | read | 0.001 |  | V |  |  |  |
+    | `inv_wave_set50hz_not60hz` | Output frequency 50 or 60 Hz. Takes effect after `nvm_command` save. | `0xEB03` | un8 | write |  |  |  | yes | 0 … 1 | 0: 60 Hz, 1: 50 Hz |
+    | `model_name` | Model name. | `0x010B` | string | read |  |  |  |  |  |  |
+    | `nvm_command` | Settings storage: 1 save, 2 revert, 3 backup, 4 factory defaults. Changed settings are lost on restart until saved. | `0xEB99` | un8 | write |  |  |  |  | 0 … 4 |  |
+    | `product_id` | Product id. | `0x0100` | un32 | read |  |  |  |  |  |  |
+    | `product_revision` | Hardware revision. | `0x0101` | un24 | read |  |  |  |  |  |  |
+    | `relay_control` | Opens (0) or closes (1) the relay. Takes effect only with `relay_mode` Remote; reads the actual state. | `0x034E` | un8 | read, write |  |  |  |  | 0 … 1 |  |
+    | `relay_mode` | What drives the relay: normal operation, warnings and alarms, battery low, external fan, disabled or remote. | `0x034F` | un8 | write |  |  |  | yes |  | 0: Warnings and alarms, 2: Remote, 3: Disabled, 4: Normal operation, 5: Battery low, 6: External fan |
+    | `restore_default` | Restores the factory settings. | `0x0004` | un8 | write |  |  |  |  |  |  |
+    | `serial_number` | Serial number. | `0x010A` | string | read |  |  |  |  |  |  |
+    | `settings_changed` | Unix time set by apps when they change settings, no effect on the inverter. Firmware 1.17+. | `0xEC41` | un32 | read, write |  |  |  |  |  |  |
+    | `shutdown_low_voltage_set` | Low battery shutdown level. | `0x2210` | un16 | write | 0.01 |  | V | yes |  |  |
+    | `voltage_range_max` | Highest value the battery voltage levels accept. | `0x2212` | un16 | read | 0.01 |  | V |  |  |  |
+    | `voltage_range_min` | Lowest value the battery voltage levels accept. | `0x2211` | un16 | read | 0.01 |  | V |  |  |  |
+    | `warning_reason` | Bit mask of active warnings: battery voltage, temperature, overload, poor DC connection, AC voltage. | `0x031C` | un16 | read |  |  |  |  |  |  |
 
 ## orion
 
-Orion XS. `device_family: orion`
+Orion XS. `device_family: orion` · [Example configuration](examples/orion-xs-hex.md)
+
+### Controls
+
+=== "Switch (5)"
+
+    | Preset | Description | NVM |
+    | --- | --- | --- |
+    | `adaptive_mode` | Adaptive absorption time: the charger shortens absorption after a shallow discharge. | yes |
+    | `auto_equalise_stop_on_voltage` | Stops automatic equalisation when the equalisation voltage is reached. | yes |
+    | `batterysafe_mode` | BatterySafe: limits the rate of the voltage rise in absorption. | yes |
+    | `ble_mode` | Switches Bluetooth on or off. |  |
+    | `bms_present` | A BMS controls the charger. Clear it to return to stand-alone operation. | yes |
+
+=== "Select (3)"
+
+    | Preset | Description | Options | NVM |
+    | --- | --- | --- | --- |
+    | `battery_type` | Battery type: built-in LiFePO4 or user defined. | 1: LiFePO4, 255: User defined | yes |
+    | `device_function` | Operating mode: battery charger or power supply (PSU). | 0: Charger, 1: PSU | yes |
+    | `device_mode` | Switches the device on or off. | 1: On, 4: Off |  |
+
+=== "Number (23)"
+
+    | Preset | Description | Range | NVM |
+    | --- | --- | --- | --- |
+    | `automatic_equalisation_mode` | Automatic equalisation interval: 0 off, 1 every day, 2 every other day and so on (days). | 0 … 250 | yes |
+    | `battery_absorption_time_limit` | Maximum time in absorption. | set `min_value` / `max_value` | yes |
+    | `battery_absorption_voltage` | Absorption voltage. Needs `battery_type` user defined. | set `min_value` / `max_value` | yes |
+    | `battery_bulk_time_limit` | Maximum time in bulk. | set `min_value` / `max_value` | yes |
+    | `battery_equalisation_voltage` | Equalisation voltage. Needs `battery_type` user defined. | set `min_value` / `max_value` | yes |
+    | `battery_float_voltage` | Float voltage. Needs `battery_type` user defined. | set `min_value` / `max_value` | yes |
+    | `battery_low_temperature_level` | Charging stops or is reduced below this battery temperature. | set `min_value` / `max_value` | yes |
+    | `battery_maximum_current` | Maximum charge current. | set `min_value` / `max_value` | yes |
+    | `battery_temperature_compensation` | Temperature compensation of the charge voltages. Needs `battery_type` user defined. | set `min_value` / `max_value` | yes |
+    | `battery_voltage` | System voltage: 12, 24 or 48 V. | set `min_value` / `max_value` | yes |
+    | `battery_voltage_setting` | System voltage setting: 12, 24 or 48 V. | set `min_value` / `max_value` | yes |
+    | `delayed_start_voltage` | Input voltage for the delayed start (with `start_delay`). | set `min_value` / `max_value` | yes |
+    | `equalisation_current_level` | Equalisation current in % of `battery_maximum_current`. | set `min_value` / `max_value` | yes |
+    | `equalisation_duration` | Duration of an equalisation. | set `min_value` / `max_value` | yes |
+    | `input_voltage_lockout` | The device stops below this input voltage. | set `min_value` / `max_value` | yes |
+    | `input_voltage_restart` | After a lockout the device restarts above this input voltage. | set `min_value` / `max_value` | yes |
+    | `low_temperature_charge_current` | Charge current below `battery_low_temperature_level`. 6553.5 A (0xFFFF) uses the maximum. | set `min_value` / `max_value` | yes |
+    | `re_bulk_voltage_offset` | The charger returns to bulk when the voltage drops this far below float. | set `min_value` / `max_value` | yes |
+    | `shutdown_voltage` | Engine shutdown detection: the charger stops below this input voltage. | set `min_value` / `max_value` | yes |
+    | `start_delay` | Delay of the start after the input voltage exceeded `delayed_start_voltage`. | set `min_value` / `max_value` | yes |
+    | `start_voltage` | Engine running detection: the charger starts above this input voltage. | set `min_value` / `max_value` | yes |
+    | `tail_current` | Absorption ends when the charge current drops below this value. | set `min_value` / `max_value` | yes |
+    | `voltage_compensation` | Compensation of the voltage drop in the battery cables. | set `min_value` / `max_value` | yes |
+
+=== "Button (2)"
+
+    | Preset | Description | Value |
+    | --- | --- | --- |
+    | `clear_history` | Clears the history data. | not documented, untested |
+    | `restore_default` | Restores the factory settings except calibration data. | any, ignored |
+
+??? note "External control and advanced (5)"
+
+    | Preset | Description | Access |
+    | --- | --- | --- |
+    | `battery_temperature_sense` | Battery temperature from an external sensor, must be written at least once a minute. | read, write |
+    | `battery_voltage_sense` | Battery voltage from an external sensor, must be written at least once a minute. | read, write |
+    | `charge_current_limit` | Charge current limit set by external control. | read, write |
+    | `charge_voltage_setpoint` | Charge voltage set by external control or the master unit. | read, write |
+    | `network_mode` | Bit mask of the network mode, 0 stand-alone. | read, write |
+
+### All presets
 
 ??? abstract "Show all 65 presets"
 
-    | Preset | Register | Type | Access | Scale | Offset | Unit | NVM | Raw range | Options |
-    | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-    | `adaptive_mode` | `0xEDFE` | un8 | read, write |  |  |  | yes | 0 … 1 |  |
-    | `auto_equalise_stop_on_voltage` | `0xEDE5` | un8 | read, write |  |  |  | yes | 0 … 1 |  |
-    | `automatic_equalisation_mode` | `0xEDFD` | un8 | read, write |  |  |  | yes | 0 … 250 |  |
-    | `battery_absorption_time_limit` | `0xEDFB` | un16 | read, write | 0.01 |  | h | yes |  |  |
-    | `battery_absorption_voltage` | `0xEDF7` | un16 | read, write | 0.01 |  | V | yes |  |  |
-    | `battery_bulk_time_limit` | `0xEDFC` | un16 | read, write | 0.01 |  | h | yes |  |  |
-    | `battery_charge_current` | `0x200A` | sn32 | read | 0.001 |  | A |  |  |  |
-    | `battery_equalisation_voltage` | `0xEDF4` | un16 | read, write | 0.01 |  | V | yes |  |  |
-    | `battery_float_voltage` | `0xEDF6` | un16 | read, write | 0.01 |  | V | yes |  |  |
-    | `battery_low_temperature_level` | `0xEDE0` | sn16 | read, write | 0.01 |  | °C | yes |  |  |
-    | `battery_maximum_current` | `0xEDF0` | un16 | read, write | 0.1 |  | A | yes |  |  |
-    | `battery_temperature` | `0xEDEC` | un16 | read | 0.01 | -273.15 | °C |  |  |  |
-    | `battery_temperature_compensation` | `0xEDF2` | sn16 | read, write | 0.01 |  | mV/K | yes |  |  |
-    | `battery_temperature_sense` | `0x2003` | sn16 | read, write | 0.01 |  | °C |  |  |  |
-    | `battery_type` | `0xEDF1` | un8 | read, write |  |  |  | yes |  |  |
-    | `battery_voltage` | `0xEDEF` | un8 | read, write |  |  | V | yes |  |  |
-    | `battery_voltage_sense` | `0x2002` | un16 | read, write | 0.01 |  | V |  |  |  |
-    | `battery_voltage_sensed` | `0xD18D` | sn32 | read | 0.001 |  | V |  |  |  |
-    | `battery_voltage_setting` | `0xEDEA` | un8 | read, write |  |  | V | yes |  |  |
-    | `batterysafe_mode` | `0xEDFF` | un8 | read, write |  |  |  | yes | 0 … 1 |  |
-    | `ble_capabilities` | `0x0150` | un32 | read |  |  |  |  |  |  |
-    | `ble_mode` | `0x0090` | un8 | read, write |  |  |  |  | 0 … 1 |  |
-    | `bms_present` | `0xEDE8` | un8 | read, write |  |  |  | yes | 0 … 1 |  |
-    | `capabilities` | `0x0140` | un32 | read |  |  |  |  |  |  |
-    | `charge_algorithm_version` | `0x2000` | un8 | read |  |  |  |  |  |  |
-    | `charge_current_limit` | `0x2015` | un16 | read, write | 0.1 |  | A |  |  |  |
-    | `charge_voltage_setpoint` | `0x2001` | un16 | read, write | 0.01 |  | V |  |  |  |
-    | `charger_error_code` | `0xEDDA` | un8 | read |  |  |  |  |  |  |
-    | `charger_temperature` | `0xEDDB` | sn16 | read | 0.01 |  | °C |  |  |  |
-    | `clear_history` | `0x1030` | un8 | write |  |  |  |  |  |  |
-    | `cycle_count` | `0x106F` | un8 | read |  |  |  |  |  |  |
-    | `cycle_sequence_number` | `0x1099` | un32 | read |  |  | s |  |  |  |
-    | `delayed_start_voltage` | `0xEE38` | un16 | read, write | 0.01 |  | V | yes |  |  |
-    | `device_function` | `0x0206` | un8 | read, write |  |  |  | yes | 0 … 1 |  |
-    | `device_mode` | `0x0200` | un8 | read, write |  |  |  |  |  | 1: On, 4: Off |
-    | `device_off_reason` | `0x0207` | un32 | read |  |  |  |  |  |  |
-    | `device_state` | `0x0201` | un8 | read |  |  |  |  |  | 0: Not charging, 2: Fault, 3: Bulk, 4: Absorption, 5: Float, 6: Storage, 7: Manual equalise, 11: Power supply, 245: Wake-up, 246: Repeated absorption, 247: Auto equalise, 248: Battery safe, 250: Blocked, 252: External control, 255: Unavailable |
-    | `equalisation_current_level` | `0xEDE4` | un8 | read, write |  |  | % | yes |  |  |
-    | `equalisation_duration` | `0xEDE3` | un16 | read, write | 0.01 |  | h | yes |  |  |
-    | `estimated_battery_temperature` | `0xEE12` | un16 | read | 0.01 | -273.15 | °C |  |  |  |
-    | `firmware_version` | `0x0102` | un32 | read |  |  |  |  |  |  |
-    | `group_id` | `0x0104` | un8 | read |  |  |  |  |  |  |
-    | `input_current` | `0xEDBD` | un16 | read | 0.1 |  | A |  |  |  |
-    | `input_power` | `0xEDBC` | un32 | read | 0.01 |  | W |  |  |  |
-    | `input_voltage` | `0xEDBB` | un16 | read | 0.01 |  | V |  |  |  |
-    | `input_voltage_lockout` | `0x0320` | un16 | read, write | 0.1 |  | V | yes |  |  |
-    | `input_voltage_restart` | `0x0321` | un16 | read, write | 0.1 |  | V | yes |  |  |
-    | `link_device_state` | `0x200C` | un8 | read |  |  |  |  |  |  |
-    | `low_temperature_charge_current` | `0xEDE6` | un16 | read, write | 0.1 |  | A | yes |  |  |
-    | `model_name` | `0x010B` | string | read |  |  |  |  |  |  |
-    | `network_info` | `0x200D` | un8 | read |  |  |  |  |  |  |
-    | `network_mode` | `0x200E` | un8 | read, write |  |  |  |  |  |  |
-    | `network_status` | `0x200F` | un8 | read |  |  |  |  |  |  |
-    | `output_current` | `0xED8F` | un16 | read | 0.1 |  | A |  |  |  |
-    | `output_power` | `0xED8E` | un32 | read | 0.01 |  | W |  |  |  |
-    | `output_voltage` | `0xED8D` | un16 | read | 0.01 |  | V |  |  |  |
-    | `product_id` | `0x0100` | un32 | read |  |  |  |  |  |  |
-    | `re_bulk_voltage_offset` | `0xED2E` | un16 | read, write | 0.01 |  | V | yes |  |  |
-    | `restore_default` | `0x0004` | un8 | write |  |  |  |  |  |  |
-    | `serial_number` | `0x010A` | string | read |  |  |  |  |  |  |
-    | `shutdown_voltage` | `0xEE36` | un16 | read, write | 0.01 |  | V | yes |  |  |
-    | `start_delay` | `0xEE39` | un32 | read, write |  |  | s | yes |  |  |
-    | `start_voltage` | `0xEE37` | un16 | read, write | 0.01 |  | V | yes |  |  |
-    | `tail_current` | `0xEDE7` | un16 | read, write | 0.1 |  |  | yes |  |  |
-    | `voltage_compensation` | `0xEDCA` | un16 | read, write | 0.01 |  | V | yes |  |  |
+    | Preset | Description | Register | Type | Access | Scale | Offset | Unit | NVM | Raw range | Options |
+    | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+    | `adaptive_mode` | Adaptive absorption time: the charger shortens absorption after a shallow discharge. | `0xEDFE` | un8 | read, write |  |  |  | yes | 0 … 1 |  |
+    | `auto_equalise_stop_on_voltage` | Stops automatic equalisation when the equalisation voltage is reached. | `0xEDE5` | un8 | read, write |  |  |  | yes | 0 … 1 |  |
+    | `automatic_equalisation_mode` | Automatic equalisation interval: 0 off, 1 every day, 2 every other day and so on (days). | `0xEDFD` | un8 | read, write |  |  |  | yes | 0 … 250 |  |
+    | `battery_absorption_time_limit` | Maximum time in absorption. | `0xEDFB` | un16 | read, write | 0.01 |  | h | yes |  |  |
+    | `battery_absorption_voltage` | Absorption voltage. Needs `battery_type` user defined. | `0xEDF7` | un16 | read, write | 0.01 |  | V | yes |  |  |
+    | `battery_bulk_time_limit` | Maximum time in bulk. | `0xEDFC` | un16 | read, write | 0.01 |  | h | yes |  |  |
+    | `battery_charge_current` | Battery charge current. | `0x200A` | sn32 | read | 0.001 |  | A |  |  |  |
+    | `battery_equalisation_voltage` | Equalisation voltage. Needs `battery_type` user defined. | `0xEDF4` | un16 | read, write | 0.01 |  | V | yes |  |  |
+    | `battery_float_voltage` | Float voltage. Needs `battery_type` user defined. | `0xEDF6` | un16 | read, write | 0.01 |  | V | yes |  |  |
+    | `battery_low_temperature_level` | Charging stops or is reduced below this battery temperature. | `0xEDE0` | sn16 | read, write | 0.01 |  | °C | yes |  |  |
+    | `battery_maximum_current` | Maximum charge current. | `0xEDF0` | un16 | read, write | 0.1 |  | A | yes |  |  |
+    | `battery_temperature` | Battery temperature. | `0xEDEC` | un16 | read | 0.01 | -273.15 | °C |  |  |  |
+    | `battery_temperature_compensation` | Temperature compensation of the charge voltages. Needs `battery_type` user defined. | `0xEDF2` | sn16 | read, write | 0.01 |  | mV/K | yes |  |  |
+    | `battery_temperature_sense` | Battery temperature from an external sensor, must be written at least once a minute. | `0x2003` | sn16 | read, write | 0.01 |  | °C |  |  |  |
+    | `battery_type` | Battery type: built-in LiFePO4 or user defined. | `0xEDF1` | un8 | read, write |  |  |  | yes |  | 1: LiFePO4, 255: User defined |
+    | `battery_voltage` | System voltage: 12, 24 or 48 V. | `0xEDEF` | un8 | read, write |  |  | V | yes |  |  |
+    | `battery_voltage_sense` | Battery voltage from an external sensor, must be written at least once a minute. | `0x2002` | un16 | read, write | 0.01 |  | V |  |  |  |
+    | `battery_voltage_sensed` | Battery voltage from a Smart Battery Sense. | `0xD18D` | sn32 | read | 0.001 |  | V |  |  |  |
+    | `battery_voltage_setting` | System voltage setting: 12, 24 or 48 V. | `0xEDEA` | un8 | read, write |  |  | V | yes |  |  |
+    | `batterysafe_mode` | BatterySafe: limits the rate of the voltage rise in absorption. | `0xEDFF` | un8 | read, write |  |  |  | yes | 0 … 1 |  |
+    | `ble_capabilities` | Bit mask of the Bluetooth features. | `0x0150` | un32 | read |  |  |  |  |  |  |
+    | `ble_mode` | Switches Bluetooth on or off. | `0x0090` | un8 | read, write |  |  |  |  | 0 … 1 |  |
+    | `bms_present` | A BMS controls the charger. Clear it to return to stand-alone operation. | `0xEDE8` | un8 | read, write |  |  |  | yes | 0 … 1 |  |
+    | `capabilities` | Bit mask of the features the model supports. | `0x0140` | un32 | read |  |  |  |  |  |  |
+    | `charge_algorithm_version` | Charge algorithm version. | `0x2000` | un8 | read |  |  |  |  |  |  |
+    | `charge_current_limit` | Charge current limit set by external control. | `0x2015` | un16 | read, write | 0.1 |  | A |  |  |  |
+    | `charge_voltage_setpoint` | Charge voltage set by external control or the master unit. | `0x2001` | un16 | read, write | 0.01 |  | V |  |  |  |
+    | `charger_error_code` | Error code, 0 no error. | `0xEDDA` | un8 | read |  |  |  |  |  |  |
+    | `charger_temperature` | Internal temperature. | `0xEDDB` | sn16 | read | 0.01 |  | °C |  |  |  |
+    | `clear_history` | Clears the history data. | `0x1030` | un8 | write |  |  |  |  |  |  |
+    | `cycle_count` | Number of entries in the charge cycle history. | `0x106F` | un8 | read |  |  |  |  |  |  |
+    | `cycle_sequence_number` | Start time of the current charge cycle. | `0x1099` | un32 | read |  |  | s |  |  |  |
+    | `delayed_start_voltage` | Input voltage for the delayed start (with `start_delay`). | `0xEE38` | un16 | read, write | 0.01 |  | V | yes |  |  |
+    | `device_function` | Operating mode: battery charger or power supply (PSU). | `0x0206` | un8 | read, write |  |  |  | yes | 0 … 1 | 0: Charger, 1: PSU |
+    | `device_mode` | Switches the device on or off. | `0x0200` | un8 | read, write |  |  |  |  |  | 1: On, 4: Off |
+    | `device_off_reason` | Bit mask why the device is off: no input power, remote input, ... | `0x0207` | un32 | read |  |  |  |  |  |  |
+    | `device_state` | Charge state: bulk, absorption, float, ... | `0x0201` | un8 | read |  |  |  |  |  | 0: Not charging, 2: Fault, 3: Bulk, 4: Absorption, 5: Float, 6: Storage, 7: Manual equalise, 11: Power supply, 245: Wake-up, 246: Repeated absorption, 247: Auto equalise, 248: Battery safe, 250: Blocked, 252: External control, 255: Unavailable |
+    | `equalisation_current_level` | Equalisation current in % of `battery_maximum_current`. | `0xEDE4` | un8 | read, write |  |  | % | yes |  |  |
+    | `equalisation_duration` | Duration of an equalisation. | `0xEDE3` | un16 | read, write | 0.01 |  | h | yes |  |  |
+    | `estimated_battery_temperature` | Estimated battery temperature. | `0xEE12` | un16 | read | 0.01 | -273.15 | °C |  |  |  |
+    | `firmware_version` | Firmware version. | `0x0102` | un32 | read |  |  |  |  |  |  |
+    | `group_id` | Group of chargers for synchronised charging. | `0x0104` | un8 | read |  |  |  |  |  |  |
+    | `input_current` | Input current. | `0xEDBD` | un16 | read | 0.1 |  | A |  |  |  |
+    | `input_power` | Input power. | `0xEDBC` | un32 | read | 0.01 |  | W |  |  |  |
+    | `input_voltage` | Input voltage. | `0xEDBB` | un16 | read | 0.01 |  | V |  |  |  |
+    | `input_voltage_lockout` | The device stops below this input voltage. | `0x0320` | un16 | read, write | 0.1 |  | V | yes |  |  |
+    | `input_voltage_restart` | After a lockout the device restarts above this input voltage. | `0x0321` | un16 | read, write | 0.1 |  | V | yes |  |  |
+    | `link_device_state` | Charge state of the group. | `0x200C` | un8 | read |  |  |  |  |  |  |
+    | `low_temperature_charge_current` | Charge current below `battery_low_temperature_level`. 6553.5 A (0xFFFF) uses the maximum. | `0xEDE6` | un16 | read, write | 0.1 |  | A | yes |  |  |
+    | `model_name` | Model name. | `0x010B` | string | read |  |  |  |  |  |  |
+    | `network_info` | Bit mask of the network role. | `0x200D` | un8 | read |  |  |  |  |  |  |
+    | `network_mode` | Bit mask of the network mode, 0 stand-alone. | `0x200E` | un8 | read, write |  |  |  |  |  |  |
+    | `network_status` | Status of the network communication. | `0x200F` | un8 | read |  |  |  |  |  |  |
+    | `output_current` | Output current. | `0xED8F` | un16 | read | 0.1 |  | A |  |  |  |
+    | `output_power` | Output power. | `0xED8E` | un32 | read | 0.01 |  | W |  |  |  |
+    | `output_voltage` | Output voltage. | `0xED8D` | un16 | read | 0.01 |  | V |  |  |  |
+    | `product_id` | Product id. | `0x0100` | un32 | read |  |  |  |  |  |  |
+    | `re_bulk_voltage_offset` | The charger returns to bulk when the voltage drops this far below float. | `0xED2E` | un16 | read, write | 0.01 |  | V | yes |  |  |
+    | `restore_default` | Restores the factory settings except calibration data. | `0x0004` | un8 | write |  |  |  |  |  |  |
+    | `serial_number` | Serial number. | `0x010A` | string | read |  |  |  |  |  |  |
+    | `shutdown_voltage` | Engine shutdown detection: the charger stops below this input voltage. | `0xEE36` | un16 | read, write | 0.01 |  | V | yes |  |  |
+    | `start_delay` | Delay of the start after the input voltage exceeded `delayed_start_voltage`. | `0xEE39` | un32 | read, write |  |  | s | yes |  |  |
+    | `start_voltage` | Engine running detection: the charger starts above this input voltage. | `0xEE37` | un16 | read, write | 0.01 |  | V | yes |  |  |
+    | `tail_current` | Absorption ends when the charge current drops below this value. | `0xEDE7` | un16 | read, write | 0.1 |  |  | yes |  |  |
+    | `voltage_compensation` | Compensation of the voltage drop in the battery cables. | `0xEDCA` | un16 | read, write | 0.01 |  | V | yes |  |  |
 
 ## charger
 
-Blue Smart IP22 / IP65 chargers. `device_family: charger`
+Blue Smart IP22 / IP65 chargers. `device_family: charger` · [Example configuration](examples/bluesmart-charger-hex.md)
+
+!!! warning
+
+    The presets are derived from other Victron documents and frames of a real IP22, not from a HEX document of the chargers. Check every setting on the device.
+
+### Controls
+
+=== "Number (6)"
+
+    | Preset | Description | Range | NVM |
+    | --- | --- | --- | --- |
+    | `battery_absorption_voltage` | Absorption voltage. | 16 … 34.8 V | yes |
+    | `battery_float_voltage` | Float voltage. | 16 … 34.8 V | yes |
+    | `battery_maximum_current` | Maximum charge current. | 0 … 8 A | yes |
+    | `battery_storage_voltage` | Storage voltage. | 16 … 34.8 V | yes |
+    | `battery_type` | Battery type. The values are not documented for these chargers. | set `min_value` / `max_value` | yes |
+    | `device_mode` | Charger mode. Values not verified, VE.Can uses 1 charger only, 3 on, 4 off. | set `min_value` / `max_value` |  |
+
+### All presets
 
 ??? abstract "Show all 21 presets"
 
-    | Preset | Register | Type | Access | Scale | Offset | Unit | NVM | Raw range | Options |
-    | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-    | `battery_absorption_voltage` | `0xEDF7` | un16 | read, write | 0.01 |  | V | yes | 1600 … 3480 |  |
-    | `battery_current` | `0xED8F` | sn16 | read | 0.1 |  | A |  |  |  |
-    | `battery_float_voltage` | `0xEDF6` | un16 | read, write | 0.01 |  | V | yes | 1600 … 3480 |  |
-    | `battery_maximum_current` | `0xEDF0` | un16 | read, write | 0.1 |  | A | yes | 0 … 80 |  |
-    | `battery_storage_voltage` | `0xEDF5` | un16 | read, write | 0.01 |  | V | yes | 1600 … 3480 |  |
-    | `battery_type` | `0xEDF1` | un8 | read, write |  |  |  | yes |  |  |
-    | `battery_voltage` | `0xED8D` | sn16 | read | 0.01 |  | V |  |  |  |
-    | `battery_voltage_nominal` | `0xEDEF` | un8 | read |  |  | V |  |  |  |
-    | `charger_current` | `0xEDD7` | un16 | read | 0.1 |  | A |  |  |  |
-    | `charger_error_code` | `0xEDDA` | un8 | read |  |  |  |  |  |  |
-    | `charger_maximum_current` | `0xEDDF` | un16 | read | 0.1 |  | A |  |  |  |
-    | `charger_voltage` | `0xEDD5` | un16 | read | 0.01 |  | V |  |  |  |
-    | `device_mode` | `0x0200` | un8 | read, write |  |  |  |  |  |  |
-    | `device_state` | `0x0201` | un8 | read |  |  |  |  |  |  |
-    | `device_uptime` | `0x0120` | un32 | read |  |  | s |  |  |  |
-    | `error_code` | `0x2009` | un8 | read |  |  |  |  |  |  |
-    | `firmware_version` | `0x0102` | un32 | read |  |  |  |  |  |  |
-    | `model_name` | `0x010B` | string | read |  |  |  |  |  |  |
-    | `network_mode` | `0x200E` | un8 | read |  |  |  |  |  |  |
-    | `product_id` | `0x0100` | un32 | read |  |  |  |  |  |  |
-    | `serial_number` | `0x010A` | string | read |  |  |  |  |  |  |
+    | Preset | Description | Register | Type | Access | Scale | Offset | Unit | NVM | Raw range | Options |
+    | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+    | `battery_absorption_voltage` | Absorption voltage. | `0xEDF7` | un16 | read, write | 0.01 |  | V | yes | 1600 … 3480 |  |
+    | `battery_current` | Battery current. | `0xED8F` | sn16 | read | 0.1 |  | A |  |  |  |
+    | `battery_float_voltage` | Float voltage. | `0xEDF6` | un16 | read, write | 0.01 |  | V | yes | 1600 … 3480 |  |
+    | `battery_maximum_current` | Maximum charge current. | `0xEDF0` | un16 | read, write | 0.1 |  | A | yes | 0 … 80 |  |
+    | `battery_storage_voltage` | Storage voltage. | `0xEDF5` | un16 | read, write | 0.01 |  | V | yes | 1600 … 3480 |  |
+    | `battery_type` | Battery type. The values are not documented for these chargers. | `0xEDF1` | un8 | read, write |  |  |  | yes |  |  |
+    | `battery_voltage` | Battery voltage. | `0xED8D` | sn16 | read | 0.01 |  | V |  |  |  |
+    | `battery_voltage_nominal` | Nominal battery voltage of the model. | `0xEDEF` | un8 | read |  |  | V |  |  |  |
+    | `charger_current` | Charger output current. | `0xEDD7` | un16 | read | 0.1 |  | A |  |  |  |
+    | `charger_error_code` | Error code, 0 no error. | `0xEDDA` | un8 | read |  |  |  |  |  |  |
+    | `charger_maximum_current` | Rated output current of the charger. | `0xEDDF` | un16 | read | 0.1 |  | A |  |  |  |
+    | `charger_voltage` | Voltage at the charger output. | `0xEDD5` | un16 | read | 0.01 |  | V |  |  |  |
+    | `device_mode` | Charger mode. Values not verified, VE.Can uses 1 charger only, 3 on, 4 off. | `0x0200` | un8 | read, write |  |  |  |  |  |  |
+    | `device_state` | Charge state: bulk, absorption, float, storage, ... | `0x0201` | un8 | read |  |  |  |  |  |  |
+    | `device_uptime` | Seconds since the device started. | `0x0120` | un32 | read |  |  | s |  |  |  |
+    | `error_code` | Error code, 0 no error. | `0x2009` | un8 | read |  |  |  |  |  |  |
+    | `firmware_version` | Firmware version. | `0x0102` | un32 | read |  |  |  |  |  |  |
+    | `model_name` | Model name. | `0x010B` | string | read |  |  |  |  |  |  |
+    | `network_mode` | Bit mask of the network mode. | `0x200E` | un8 | read |  |  |  |  |  |  |
+    | `product_id` | Product id. | `0x0100` | un32 | read |  |  |  |  |  |  |
+    | `serial_number` | Serial number. | `0x010A` | string | read |  |  |  |  |  |  |

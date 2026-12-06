@@ -988,6 +988,9 @@ hex:
       min: 0
       max: 1
       doc: "Temperature Unit; default 0, range 0..1; 0 CELC, 1 FAHR; BMV-702/712 only"
+      options:
+        0: "Celsius"
+        1: "Fahrenheit"
     - id: 0xEEF4
       name: temperature_coefficient
       type: un16
@@ -1008,6 +1011,10 @@ hex:
       min: 0
       max: 2
       doc: "Auxiliary Input; default 0, range 0..2; 0 START, 1 MID, 2 TEMP; BMV-702/712 only"
+      options:
+        0: "Starter battery"
+        1: "Midpoint"
+        2: "Temperature"
     - id: 0x0FFD
       name: start_synchronized
       type: un8
@@ -1045,3 +1052,22 @@ hex:
       min: -9
       max: 8
       doc: "DC Monitor mode; BMV-712 since v4.07; default 0, range -9..8; see table; text: MON"
+      options:
+        -9: "Solar charger"
+        -8: "Wind turbine"
+        -7: "Shaft generator"
+        -6: "Alternator"
+        -5: "Fuel cell"
+        -4: "Water generator"
+        -3: "DC/DC charger"
+        -2: "AC charger"
+        -1: "Generic source"
+        0: "Battery monitor"
+        1: "Generic load"
+        2: "Electric drive"
+        3: "Fridge"
+        4: "Water pump"
+        5: "Bilge pump"
+        6: "DC system"
+        7: "Inverter"
+        8: "Water heater"

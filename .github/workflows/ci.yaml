@@ -597,6 +597,31 @@ jobs:
           # esphome -s external_components_source components compile orion-xs-esp8266-example.yaml
         env:
           PLATFORMIO_LIBDEPS_DIR: ~/.platformio/libdeps
+      - run: |
+          . venv/bin/activate
+          esphome -s external_components_source components compile smartsolar-mppt-esp32-example-hex.yaml
+        env:
+          PLATFORMIO_LIBDEPS_DIR: ~/.platformio/libdeps
+      - run: |
+          . venv/bin/activate
+          esphome -s external_components_source components compile smartshunt-esp32-example-hex.yaml
+        env:
+          PLATFORMIO_LIBDEPS_DIR: ~/.platformio/libdeps
+      - run: |
+          . venv/bin/activate
+          esphome -s external_components_source components compile phoenix-inverter-esp32-example-hex.yaml
+        env:
+          PLATFORMIO_LIBDEPS_DIR: ~/.platformio/libdeps
+      - run: |
+          . venv/bin/activate
+          esphome -s external_components_source components compile orion-xs-esp32-example-hex.yaml
+        env:
+          PLATFORMIO_LIBDEPS_DIR: ~/.platformio/libdeps
+      - run: |
+          . venv/bin/activate
+          esphome -s external_components_source components compile bluesmart-charger-esp32-example-hex.yaml
+        env:
+          PLATFORMIO_LIBDEPS_DIR: ~/.platformio/libdeps
       - name: Compile test configurations
         run: |
           . venv/bin/activate
