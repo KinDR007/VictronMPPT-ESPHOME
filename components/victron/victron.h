@@ -286,6 +286,7 @@ class VictronComponent : public uart::UARTDevice, public Component {
   void handle_hex_frame_(uint32_t now);
   void dispatch_register_frame_(const hex::Frame &frame);
   void handle_value_();
+  float number_() const;
   void start_block_(uint32_t now);
   struct BlockThrottle {
     uint32_t block_type{0};

@@ -117,7 +117,7 @@ TEST_F(VictronHexTest, StartupOf24BitProduct) {
   run_();
   EXPECT_EQ(sent_(), hex::encode_get(0x0102));
   receive_(reg(hex::RSP_GET, 0x0102, {0xFF, 0x12, 0x01}));
-  EXPECT_EQ(this->fw24_.state, "01.12-official");
+  EXPECT_EQ(this->fw24_.state, "1.12-official");
   EXPECT_FALSE(this->fw_.has_state());
 }
 

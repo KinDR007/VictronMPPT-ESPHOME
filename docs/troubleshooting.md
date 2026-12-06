@@ -11,6 +11,8 @@
 ??? question "Some entities stay `unknown`"
     Every device type sends only a subset of the fields. Flash the [debug configuration](examples/debug.md) to see which fields your device sends, and compare them with the VE.Direct labels on the [Entities](entities.md) page.
 
+    A field sent as `---` is unknown as well: a BMV that is not synchronised sends it for the state of charge, consumed Ah, time-to-go and history values, a SmartShunt configured as DC monitor for the battery values, and a device without temperature sensor for `T`. Time-to-go `-1` (the battery is not discharging) is unknown too.
+
 ??? question "`No valid block for 120 s, sensors set to unknown`"
     The device sent no valid block for the [`timeout`](configuration.md#timeout). This is expected when the device is switched off. Otherwise check the wiring and look for `Dropping block due to checksum mismatch` warnings. Set `timeout: 0s` to keep the last values instead. Binary sensors become unknown only with ESPHome 2025.7.0 or newer, text sensors keep their last state.
 
