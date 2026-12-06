@@ -13,6 +13,7 @@ from esphome.const import (
 
 from ..common import victron_ns
 from ..hex_schema import (
+    CONF_AVAILABLE_ALL,
     CONF_SCALE,
     TYPE_RANGES,
     final_validate_register_entity,
@@ -45,7 +46,7 @@ def _validate_range(config):
 
 
 CONFIG_SCHEMA = cv.All(
-    resolve_preset(writable=True, unit=True, limits=True),
+    resolve_preset(writable=True, unit=True, limits=True, available_all=True),
     number.number_schema(HexNumber).extend(
         {
             **register_keys(scale=True, numeric=True),
@@ -56,6 +57,7 @@ CONFIG_SCHEMA = cv.All(
                 number.NUMBER_MODES, upper=True
             ),
             cv.Optional(CONF_UNIT_OF_MEASUREMENT): cv.string_strict,
+            cv.Optional(CONF_AVAILABLE_ALL, default=False): cv.boolean,
         }
     ),
     _validate_range,
@@ -74,4 +76,6 @@ async def to_code(config):
     cg.add(var.set_scale(config[CONF_SCALE]))
     if config[CONF_OFFSET]:
         cg.add(var.set_offset(config[CONF_OFFSET]))
+    if config[CONF_AVAILABLE_ALL]:
+        cg.add(var.set_available_all(True))
     await setup_binding(var, config)

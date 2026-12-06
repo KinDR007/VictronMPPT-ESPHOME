@@ -181,9 +181,34 @@ class TestHexPresets:
         config = resolve_preset(writable=True, unit=True, limits=True)(
             {"preset": "bmv/alarm_low_temperature"}
         )
-        assert config["min_value"] == -273.15
+        # Raw 17400..37200 (174..372 K); raw 0 (disabled) is written with victron.set_register
+        assert config["min_value"] == -99.15
         assert config["max_value"] == 98.85
         assert config["offset"] == -273.15
+
+    def test_resolve_fills_available_all_and_mask_where_accepted(self):
+        from components.victron.hex_schema import resolve_preset
+
+        preset = "mppt/low_temperature_charge_current"
+        config = resolve_preset(unit=True, available_all=True)({"preset": preset})
+        assert config["available_all"] is True
+        # Platforms without the option do not get the key
+        assert "available_all" not in resolve_preset(unit=True)({"preset": preset})
+        config = resolve_preset(options=True, mask=True)(
+            {"preset": "mppt/load_output_control"}
+        )
+        assert config["mask"] == 0x0F
+        assert 4 in config["options"]
+
+    def test_select_mask_must_cover_the_options(self):
+        import esphome.config_validation as cv
+        import pytest
+
+        from components.victron.select import _validate_mask
+
+        assert _validate_mask({"options": {1: "A", 4: "B"}, "mask": 0x0F})
+        with pytest.raises(cv.Invalid, match="outside the mask"):
+            _validate_mask({"options": {1: "A", 0x14: "B"}, "mask": 0x0F})
 
     def test_resolve_rejects_writing_read_only(self):
         import esphome.config_validation as cv

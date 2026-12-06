@@ -49,6 +49,9 @@ sensor:
   - platform: victron
     preset: charger_internal_temperature
     name: "Charger temperature"
+  - platform: victron
+    preset: low_temperature_charge_current
+    name: "Low temperature charge current"
 
 text_sensor:
   - platform: victron
@@ -68,11 +71,17 @@ number:
   - platform: victron
     preset: battery_maximum_current
     name: "Max charge current"
+  - platform: victron
+    preset: low_temperature_charge_current
+    name: "Low temperature charge current setting"
 
 select:
   - platform: victron
     preset: device_mode
     name: "Charger mode"
+  - platform: victron
+    preset: load_output_control
+    name: "Load output"
 
 switch:
   - platform: victron

@@ -17,12 +17,14 @@ void HexSelect::control(const std::string &value) {
   auto index = this->index_of(value);
   if (!index.has_value() || *index >= this->values_.size())
     return;
-  this->parent_->write_register(this->register_, this->type_, this->values_[*index], this->nvm_);
+  // Reserved bits stay as the device reports them
+  const int64_t kept = this->has_value_ ? this->raw_ & ~this->mask_ : 0;
+  this->parent_->write_register(this->register_, this->type_, kept | this->values_[*index], this->nvm_);
 }
 
 void HexSelect::publish_value() {
   for (size_t i = 0; i < this->values_.size(); i++) {
-    if (this->values_[i] != this->raw_)
+    if (this->values_[i] != (this->raw_ & this->mask_))
       continue;
     const auto option = this->at(i);
     if (option.has_value()) {

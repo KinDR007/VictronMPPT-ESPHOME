@@ -130,6 +130,9 @@ hex:
 | `unit` | no | Physical unit |
 | `nvm` | no | Value is stored in non-volatile memory, see the write warning in [HEX-mode](../../docs/hex-mode.md#write-safety) |
 | `min`, `max` | no | Raw limits enforced by the simulator |
+| `also` | no | One more valid raw value outside `min` / `max`, e.g. `0` (disabled) next to a range. Accepted by the simulators; the component ignores it |
+| `available_all` | no | The "not available" marker (`0xFFFF`, ...) is a valid value of this register, the component shows it instead of unknown |
+| `mask` | no | Bits that carry the enum `options`; a select ignores the other bits when reading and keeps them when writing |
 | `async` | no | Sent as `:A` frame when the value changes |
 | `doc` | no | Short description, enum values or bit meanings |
 | `options` | no | Enum labels `{raw: label}`; become the options of select and text_sensor presets |

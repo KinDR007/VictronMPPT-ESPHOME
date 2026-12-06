@@ -51,6 +51,9 @@ def test_preset_fields():
                 "nvm",
                 "min",
                 "max",
+                "also",
+                "available_all",
+                "mask",
                 "options",
             }, where
             for raw, label in preset.get("options", {}).items():
@@ -85,3 +88,70 @@ def test_known_presets():
         1: "Charge",
         2: "Remote",
     }
+
+
+def test_inverter_only_the_nvm_command_writes_flash():
+    # Settings stay in RAM until nvm_command (0xEB99) saves them, see the Phoenix Inverter document 2.1
+    inverter = load_presets()["inverter"]
+    assert [name for name, p in inverter.items() if p.get("nvm")] == ["nvm_command"]
+
+
+def test_eco_load_detect_is_a_count_of_ac_periods():
+    preset = load_presets()["inverter"]["inv_oper_eco_load_detect_periods"]
+    assert "scale" not in preset
+    assert "unit" not in preset
+
+
+def test_inverter_device_state_options():
+    assert load_presets()["inverter"]["device_state"]["options"] == {
+        0: "Off",
+        1: "Low power",
+        2: "Fault",
+        9: "Inverting",
+    }
+
+
+def test_mppt_link_device_state_has_the_device_state_table():
+    mppt = load_presets()["mppt"]
+    assert mppt["link_device_state"]["options"] == mppt["device_state"]["options"]
+
+
+def test_mppt_network_status_is_feedback():
+    assert load_presets()["mppt"]["network_status"]["access"] == "r"
+
+
+def test_bmv_temperature_levels_accept_zero_or_the_documented_range():
+    bmv = load_presets()["bmv"]
+    names = [
+        f"{kind}_{side}_temperature{clear}"
+        for kind in ("alarm", "relay")
+        for side in ("low", "high")
+        for clear in ("", "_clear")
+    ]
+    for name in names:
+        preset = bmv[name]
+        assert (preset["min"], preset["max"], preset["also"]) == (17400, 37200, 0), name
+
+
+def test_low_temperature_charge_current_accepts_the_not_available_marker():
+    presets = load_presets()
+    assert presets["mppt"]["low_temperature_charge_current"]["available_all"]
+    assert presets["orion"]["low_temperature_charge_current"]["available_all"]
+    assert not any(
+        p.get("available_all")
+        for family in presets.values()
+        for name, p in family.items()
+        if name != "low_temperature_charge_current"
+    )
+
+
+def test_load_output_control_masks_the_reserved_bits():
+    preset = load_presets()["mppt"]["load_output_control"]
+    assert preset["mask"] == 0x0F
+    assert all(raw & ~preset["mask"] == 0 for raw in preset["options"])
+
+
+def test_tail_current_has_no_unit_in_both_families():
+    presets = load_presets()
+    assert "unit" not in presets["mppt"]["tail_current"]
+    assert "unit" not in presets["orion"]["tail_current"]

@@ -76,6 +76,25 @@ def test_set_out_of_range(sim):
     assert sim.value(0xEDF0) == 150
 
 
+def test_set_accepts_the_extra_value_next_to_a_range():
+    # BMV alarm temperature: 0 = disabled or 174..372 K (raw 17400..37200)
+    bmv = Simulator(load_profile("bmv-712"))
+    bmv.poll(0)
+    for raw, flags in (
+        (0, None),
+        (17400, None),
+        (37200, None),
+        (100, 4),
+        (17399, 4),
+        (37201, 4),
+    ):
+        rsp = protocol.decode(
+            exchange(bmv, str(protocol.set_(0x032A, raw.to_bytes(2, "little"))))[0]
+        )
+        assert rsp.flags == (flags or 0), raw
+    assert bmv.value(0x032A) == 37200
+
+
 def test_set_wrong_size(sim):
     rsp = protocol.decode(exchange(sim, str(protocol.set_(0xEDF0, b"\x01")))[0])
     assert rsp.flags == protocol.Flags.PARAMETER_ERROR

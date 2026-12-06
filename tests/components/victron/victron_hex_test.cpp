@@ -468,4 +468,16 @@ TEST(VictronHexBindingTest, KelvinSensorWithOffset) {
   EXPECT_TRUE(std::isnan(temperature.state));
 }
 
+TEST(VictronHexBindingTest, SensorShowsNotAvailableMarkerWhenItIsAValue) {
+  HexSensor limit;
+  limit.set_type(Type::UN16);
+  limit.set_scale(0.1f);
+  const uint8_t all_bits[2] = {0xFF, 0xFF};
+  limit.handle_value(all_bits, 2);
+  EXPECT_TRUE(std::isnan(limit.state));
+  limit.set_available_all(true);
+  limit.handle_value(all_bits, 2);
+  EXPECT_FLOAT_EQ(limit.state, 6553.5f);
+}
+
 }  // namespace esphome::victron::testing

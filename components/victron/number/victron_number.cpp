@@ -13,7 +13,7 @@ void HexNumber::control(float value) {
 }
 
 void HexNumber::publish_value() {
-  if (hex::is_not_available(this->type_, this->raw_)) {
+  if (this->is_raw_not_available()) {
     this->publish_state(NAN);
     return;
   }
