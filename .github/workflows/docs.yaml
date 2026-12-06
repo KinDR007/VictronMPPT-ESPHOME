@@ -39,8 +39,10 @@ on:  # yamllint disable-line rule:truthy
 permissions:
   contents: read
 
+# Deploys of main and dev run one after the other; pull requests get their own
+# group, so a queued pull request cannot replace a waiting deploy
 concurrency:
-  group: pages
+  group: ${{ github.event_name == 'pull_request' && format('docs-pr-{0}', github.ref) || 'pages' }}
   cancel-in-progress: false
 
 jobs:

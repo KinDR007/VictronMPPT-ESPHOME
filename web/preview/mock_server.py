@@ -307,7 +307,13 @@ class Device:
                 elif action == "set" and "option" in query:
                     e["value"] = query["option"][0]
                 elif action == "set" and "value" in query:
-                    e["value"] = float(query["value"][0])
+                    try:
+                        value = float(query["value"][0])
+                    except ValueError:
+                        return False
+                    if not math.isfinite(value):
+                        return False
+                    e["value"] = value
                 elif action != "press":
                     return False
                 self.broadcast("state", self.state_json(e, False))

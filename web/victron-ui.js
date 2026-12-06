@@ -152,15 +152,22 @@ function gauge(e) {
 
 function post(e, action, q) {
   const path = e.nameId.split("/").map(encodeURIComponent).join("/");
-  fetch(`/${path}/${action}${q ? `?${q}` : ""}`, { method: "POST", body: "" });
+  // A failed command shows the state of the device again instead of the new value
+  const restore = () => paint(e);
+  fetch(`/${path}/${action}${q ? `?${q}` : ""}`, { method: "POST", body: "" })
+    .then((r) => {
+      if (!r.ok) restore();
+    })
+    .catch(restore);
 }
 
 function control(e) {
   const box = $("div", "c");
   if (e.domain === "switch") {
     box.className = "tg";
-    box.innerHTML = '<input type="checkbox" aria-label="toggle"><i></i>';
+    box.innerHTML = "<input type=\"checkbox\"><i></i>";
     const i = box.firstChild;
+    i.setAttribute("aria-label", e.name);
     i.onchange = () => post(e, i.checked ? "turn_on" : "turn_off");
     e.ui.push({ check: i });
   } else if (e.domain === "select") {
@@ -175,24 +182,34 @@ function control(e) {
   } else if (e.domain === "number") {
     box.className = "stp";
     const step = Number(e.step) || 1;
+    const decimals = (String(e.step || "1").split(".")[1] || "").length;
     const inp = $("input");
     Object.assign(inp, { type: "number", min: e.min, max: e.max, step });
     inp.setAttribute("aria-label", e.name);
+    // Only a valid number is written; an empty or rejected input shows the device value again
+    const current = () => (inp.value === "" ? Number.NaN : Number(inp.value));
     const send = (v) => {
-      const c = Math.min(Number(e.max), Math.max(Number(e.min), v));
+      if (!Number.isFinite(v)) {
+        inp.value = fmt(e) ? Number(e.value) : "";
+        return;
+      }
+      const c = Math.min(Number(e.max), Math.max(Number(e.min), v)).toFixed(decimals);
       inp.value = c;
       post(e, "set", `value=${c}`);
     };
     const minus = $("button", null, "−");
     const plus = $("button", null, "+");
-    minus.onclick = () => send((Number(inp.value) || 0) - step);
-    plus.onclick = () => send((Number(inp.value) || 0) + step);
-    inp.onchange = () => send(Number(inp.value));
+    minus.setAttribute("aria-label", `Decrease ${e.name}`);
+    plus.setAttribute("aria-label", `Increase ${e.name}`);
+    minus.onclick = () => send(current() - step);
+    plus.onclick = () => send(current() + step);
+    inp.onchange = () => send(current());
     box.append(minus, inp, plus);
     if (e.uom) box.append($("span", "u", esc(e.uom)));
     e.ui.push({ num: inp });
   } else if (e.domain === "button") {
     const b = $("button", null, "Run");
+    b.setAttribute("aria-label", e.name);
     b.onclick = () => post(e, "press");
     return b;
   }
@@ -296,6 +313,12 @@ function build() {
 
   const logCard = $("section", "card wide");
   logCard.innerHTML = '<details><summary>Log</summary><div id="log"></div></details>';
+  // A rebuild keeps the log and whether it is open
+  const oldLog = document.getElementById("log");
+  if (oldLog) {
+    logCard.querySelector("#log").replaceWith(oldLog);
+    logCard.firstChild.open = oldLog.parentElement.open;
+  }
   if (cfg.log !== false) main.append(logCard);
 
   const header = $("header");
@@ -323,7 +346,10 @@ function paint(e) {
     }
     if (u.svg) spark(e, u.svg);
     if (u.check) u.check.checked = !!e.value;
-    if (u.sel) u.sel.value = e.state || "";
+    if (u.sel) {
+      u.sel.value = e.state || "";
+      if (u.sel.selectedIndex < 0) u.sel.selectedIndex = 0;
+    }
     if (u.num && document.activeElement !== u.num) u.num.value = f ? Number(e.value) : "";
     if (u.arrow) u.arrow.classList.toggle("off", !(Math.abs(Number(e.value)) > 0.05));
     if (u.gauge) {
@@ -354,13 +380,15 @@ function onState(ev) {
       rebuild = setTimeout(build, 300);
     }
   }
+  // After a reconnect the backend sends every entity again with its details
+  const resent = d.domain && e.hist.length > 0;
   if (d.domain) {
     Object.assign(e, { uom: d.uom, cat: d.entity_category, opts: d.option, min: d.min_value, max: d.max_value, step: d.step });
   }
   e.value = d.value;
   e.state = d.state;
   const v = Number(d.value);
-  if (e.domain === "sensor" && !Number.isNaN(v) && d.value !== null) {
+  if (e.domain === "sensor" && !resent && !Number.isNaN(v) && d.value !== null) {
     e.hist.push(v);
     if (e.hist.length > HIST) e.hist.shift();
   }
@@ -373,9 +401,11 @@ function onLog(ev) {
   // biome-ignore lint: strip ANSI colours
   const t = ev.data.replace(/\x1b\[[\d;]*m/g, "");
   const line = $("div", /\[E\]/.test(t) ? "e" : /\[W\]/.test(t) ? "w" : "", esc(t));
+  // Follow new lines only while the view is at the end
+  const atEnd = box.scrollHeight - box.scrollTop - box.clientHeight < 24;
   box.append(line);
   while (box.childElementCount > 200) box.firstChild.remove();
-  box.scrollTop = box.scrollHeight;
+  if (atEnd) box.scrollTop = box.scrollHeight;
 }
 
 function connect() {
@@ -387,7 +417,11 @@ function connect() {
   es.addEventListener("state", onState);
   es.addEventListener("log", onLog);
   es.onopen = () => setConn(true);
-  es.onerror = () => setConn(false);
+  es.onerror = () => {
+    setConn(false);
+    // EventSource gives up after an HTTP error (e.g. no free socket): try again later
+    if (es.readyState === EventSource.CLOSED) setTimeout(connect, 5000);
+  };
 }
 
 connect();
