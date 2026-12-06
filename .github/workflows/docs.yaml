@@ -4,6 +4,7 @@ on:  # yamllint disable-line rule:truthy
   push:
     branches:
       - main
+      - dev
     paths:
       - "docs/**"
       - "mkdocs.yml"
@@ -11,6 +12,7 @@ on:  # yamllint disable-line rule:truthy
       - "scripts/generate_entities_doc.py"
       - "scripts/generate_hex_presets_doc.py"
       - "scripts/hex_preset_descriptions.py"
+      - "scripts/build_docs_variant.sh"
       - "*.yaml"
       - "tests/*.yaml"
       - "components/**"
@@ -23,6 +25,7 @@ on:  # yamllint disable-line rule:truthy
       - "scripts/generate_entities_doc.py"
       - "scripts/generate_hex_presets_doc.py"
       - "scripts/hex_preset_descriptions.py"
+      - "scripts/build_docs_variant.sh"
       - "*.yaml"
       - "tests/*.yaml"
       - "components/**"
@@ -41,27 +44,47 @@ jobs:
     name: Build documentation
     runs-on: ubuntu-24.04
     steps:
-      - name: Check out this project
+      # A pull request builds its own documentation to check it. A push builds
+      # main at the site root and dev below /dev/, deployed as one site.
+      - name: Check out the pull request
+        if: github.event_name == 'pull_request'
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd  # v6.0.2
+        with:
+          path: pr
+
+      - name: Check out main
+        if: github.event_name != 'pull_request'
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd  # v6.0.2
+        with:
+          ref: main
+          path: main
+
+      - name: Check out dev
+        if: github.event_name != 'pull_request'
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd  # v6.0.2
+        with:
+          ref: dev
+          path: dev
 
       - name: Set up Python
         uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405  # v6.2.0
         with:
           python-version: "3.12"
           cache: pip
-          cache-dependency-path: requirements-docs.txt
+          cache-dependency-path: "*/requirements-docs.txt"
 
       - name: Install dependencies
-        run: pip install -r requirements-docs.txt
+        run: for req in */requirements-docs.txt; do pip install -r "$req"; done
 
-      - name: Generate entity tables from the component source
-        run: python scripts/generate_entities_doc.py
+      - name: Build the pull request
+        if: github.event_name == 'pull_request'
+        run: bash pr/scripts/build_docs_variant.sh pr site main
 
-      - name: Generate the HEX preset tables from the register catalogue
-        run: python scripts/generate_hex_presets_doc.py
-
-      - name: Build
-        run: zensical build --strict
+      - name: Build main and dev
+        if: github.event_name != 'pull_request'
+        run: |
+          bash dev/scripts/build_docs_variant.sh main site main
+          bash dev/scripts/build_docs_variant.sh dev site/dev dev
 
       - name: Upload pages artifact
         if: github.event_name != 'pull_request'

@@ -283,6 +283,7 @@ number:
 - [HEX-mode](docs/hex-mode.md): quick start, how it works, register entities, actions, lambdas, device notes
 - [HEX presets](docs/hex-presets.md): all register presets per product family
 - Documentation site: [kindr007.github.io/VictronMPPT-ESPHOME](https://kindr007.github.io/VictronMPPT-ESPHOME/)
+- Documentation of the `dev` branch: [kindr007.github.io/VictronMPPT-ESPHOME/dev](https://kindr007.github.io/VictronMPPT-ESPHOME/dev/)
 
 ### Web interface
 
