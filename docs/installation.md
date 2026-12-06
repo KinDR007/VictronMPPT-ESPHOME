@@ -5,8 +5,19 @@ The component is installed with the [ESPHome external components feature](https:
 ## Requirements
 
 - [ESPHome 2024.6.0 or higher](https://github.com/esphome/esphome/releases)
-- Generic ESP32, ESP8266, BK72xx or RP2040 board
+- An ESP32 board (recommended). ESP8266, BK72xx and RP2040 boards work as well, see below.
 - A wired [VE.Direct connection](wiring.md)
+
+!!! tip "Use an ESP32"
+
+    Choose an ESP32 for a new setup, and always for HEX-mode or more than one VE.Direct device. Measured with the HEX-mode examples of this repository:
+
+    | Board | RAM in use after the build | RAM of the chip |
+    | --- | --- | --- |
+    | ESP8266 (MPPT, HEX-mode) | 48 kB (59 %) | 80 kB |
+    | ESP32 (SmartShunt, HEX-mode) | 47 kB (14 %) | 320 kB |
+
+    Wi-Fi, the API connection, the UART buffers and every register entity take more memory at runtime, and on an ESP8266 the remaining 32 kB run out quickly. The ESP32 also has more hardware UARTs: an ESP8266 receives on one hardware UART only, a second port runs as software serial. An ESP8266 is fine for Text-mode with one device.
 
 ## Minimal configuration
 

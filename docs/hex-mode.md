@@ -22,10 +22,15 @@ With `protocol: hex` the component uses both: Text-mode values keep working, HEX
 | Change settings | No | Yes: `number`, `select`, `switch`, `button`, actions |
 | Traffic from the ESP | None | A request per register and `update_interval`, a ping every `keepalive` |
 | Configuration | Entity keys (`battery_voltage:`) | Entity keys plus register entities (`preset:` or `register:` + `type:`) |
+| Board | ESP32 or ESP8266 | ESP32 recommended, see [Requirements](installation.md#requirements) |
 
 Stay with Text-mode if you only want the live values. Switch to HEX-mode when you need a value Text-mode does not send or want to change settings from Home Assistant.
 
 ## Quick start
+
+!!! tip "ESP32 recommended"
+
+    HEX-mode keeps a request queue and an entity per register in memory. An ESP32 has four times the RAM of an ESP8266 and more hardware UARTs, see [Requirements](installation.md#requirements). The ESP32 [examples](examples/index.md) of every device family are a good start.
 
 1. **Wire the TX line.** Connect the ESP TX pin to the RX pin (pin 2) of the VE.Direct port, see [Wiring](#wiring).
 2. **Enable HEX-mode** on the hub and set the product family:
@@ -263,9 +268,11 @@ The preset list is generated from the register descriptions of the Victron HEX d
 | `orion` | Orion XS | Orion XS HEX protocol |
 | `charger` | Blue Smart IP22 / IP65 chargers | derived, not verified |
 
+Every family has an ESP32 example configuration, see [Examples](examples/index.md).
+
 A preset name that exists in several families with different registers needs the family: set `hex.device_family` on the hub or write `family/name`, e.g. `charger/battery_voltage`. A preset unknown in the configured family logs a warning during validation.
 
-All presets with register id, type, scale, unit, access, NVM flag, raw range and enum labels are listed on the [HEX presets](hex-presets.md) page. A register without preset works with `register:` and `type:`; the meaning of each register is described in the HEX protocol documents of Victron, see [Victron technical information](https://www.victronenergy.com/support-and-downloads/technical-information).
+The [HEX presets](hex-presets.md) page lists for every family the **controls**: the writable presets grouped as switch, select, number and button, each with a description, range or options. Below them follows the full list with register id, type, scale, unit, access, NVM flag, raw range and enum labels. A register without preset works with `register:` and `type:`; the meaning of each register is described in the HEX protocol documents of Victron, see [Victron technical information](https://www.victronenergy.com/support-and-downloads/technical-information).
 
 ## Actions
 

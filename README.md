@@ -80,7 +80,7 @@ All Victron devices providing a ve.direct port.
 ## Requirements
 
 - [ESPHome 2024.6.0 or higher](https://github.com/esphome/esphome/releases).
-- Generic ESP32, ESP8266, BK72xx or RP2040 board
+- An ESP32 board (recommended, required for HEX-mode with several entities or devices). ESP8266, BK72xx and RP2040 work as well, an ESP8266 is fine for Text-mode with one device. See [Requirements](docs/installation.md#requirements).
 
 ## Schematics
 
@@ -260,7 +260,7 @@ victron:
 
 ### HEX-mode (settings)
 
-With `protocol: hex` the component also reads single registers and changes device settings (e.g. maximum charge current, charger mode) through the VE.Direct HEX protocol. It needs the TX line connected and adds the `number`, `select`, `switch` and `button` platforms. See [HEX-mode](docs/hex-mode.md) and the example [`smartsolar-mppt-esp8266-example-hex.yaml`](smartsolar-mppt-esp8266-example-hex.yaml).
+With `protocol: hex` the component also reads single registers and changes device settings (e.g. maximum charge current, charger mode) through the VE.Direct HEX protocol. It needs the TX line connected and adds the `number`, `select`, `switch` and `button` platforms. See [HEX-mode](docs/hex-mode.md), the [controls of each device family](docs/hex-presets.md) and the ESP32 examples [MPPT](smartsolar-mppt-esp32-example-hex.yaml), [SmartShunt / BMV](smartshunt-esp32-example-hex.yaml), [Phoenix Inverter](phoenix-inverter-esp32-example-hex.yaml), [Orion XS](orion-xs-esp32-example-hex.yaml) and [Blue Smart Charger](bluesmart-charger-esp32-example-hex.yaml).
 
 ```yaml
 victron:

@@ -99,10 +99,14 @@ nav:
       - Solar charger, HEX-mode: examples/smartsolar-mppt-hex.md
       - Multiple devices: examples/multiple-devices.md
       - Battery monitor (SmartShunt / BMV): examples/smartshunt.md
+      - Battery monitor, HEX-mode: examples/smartshunt-hex.md
       - Phoenix Inverter: examples/phoenix-inverter.md
+      - Phoenix Inverter, HEX-mode: examples/phoenix-inverter-hex.md
       - Phoenix Charger: examples/phoenix-charger.md
       - Blue Smart Charger: examples/bluesmart-charger.md
+      - Blue Smart Charger, HEX-mode: examples/bluesmart-charger-hex.md
       - Orion XS DC-DC: examples/orion-xs.md
+      - Orion XS DC-DC, HEX-mode: examples/orion-xs-hex.md
       - Multi RS Solar: examples/multi-rs.md
       - Debug: examples/debug.md
   - Troubleshooting: troubleshooting.md

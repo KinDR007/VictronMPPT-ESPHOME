@@ -81,7 +81,7 @@ ESPHome component to monitor a Victron device _(MPPT, SmartShunt, BMV, Phoenix I
 | Feature | Details |
 | --- | --- |
 | **Interface** | VE.Direct (UART TTL, 19200 baud): Text-mode read-only, HEX-mode read and write |
-| **Boards** | Generic ESP32, ESP8266, BK72xx or RP2040 board |
+| **Boards** | ESP32 recommended; ESP8266, BK72xx or RP2040 work as well, see [Requirements](installation.md#requirements) |
 | **ESPHome** | 2024.6.0 or higher |
 | **Devices** | All Victron devices providing a VE.Direct port, see [Supported devices](devices.md) |
 | **Integration** | Home Assistant (native API) or MQTT |
