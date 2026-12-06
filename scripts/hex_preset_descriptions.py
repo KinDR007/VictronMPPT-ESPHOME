@@ -234,7 +234,7 @@ DESCRIPTIONS = {
         "ac_out_nom_voltage": "Nominal AC output voltage.",
         "ac_out_rated_power": "Rated AC output power.",
         "ac_out_voltage": "AC output voltage.",
-        "ac_out_voltage_setpoint": "AC output voltage, limited by `ac_out_voltage_setpoint_min` and `_max`. The preset range assumes a 230 V model.",
+        "ac_out_voltage_setpoint": "AC output voltage. The range depends on the model (230 V or 120 V): set `min_value` / `max_value` within `ac_out_voltage_setpoint_min` and `_max`.",
         "ac_out_voltage_setpoint_max": "Highest allowed `ac_out_voltage_setpoint`.",
         "ac_out_voltage_setpoint_min": "Lowest allowed `ac_out_voltage_setpoint`.",
         "alarm_low_voltage_clear": "After a low battery shutdown the inverter restarts above this voltage.",

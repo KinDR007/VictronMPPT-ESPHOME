@@ -17,7 +17,7 @@ How to read the tables:
 - **Access**: `read` presets work with `sensor`, `text_sensor` and `binary_sensor`; `write` presets with `number`, `select`, `switch`, `button` and `victron.set_register`. Write-only presets are not polled.
 - **Scale**, **Offset**: physical value = raw value × scale + offset. Registers the documents give in Kelvin are shown in °C (offset −273.15). Actions (`victron.set_register`, `button` `value`, `switch` values) take the **raw** value.
 - **NVM**: the setting is stored in the device flash, writes are limited by [`min_write_interval`](hex-mode.md#write-safety).
-- **Raw range**: limits from the Victron documents, in raw units. `number` entities derive `min_value` / `max_value` from it; without a range they have to be set in the configuration.
+- **Raw range**: limits from the Victron documents, in raw units. `number` entities derive `min_value` / `max_value` from it; without a range they get the full range of the type, set `min_value` / `max_value` to narrow it.
 - **Options**: `raw: label` pairs used by `select` and `text_sensor`.
 
 Each family starts with its **controls**: the writable presets grouped by the entity that fits them. A `switch` preset has the values 0 and 1, a `select` preset has options, a `button` preset triggers an action. The entity is a suggestion, every writable preset works with `number` and `victron.set_register` as well. Presets for external control (BMS, VE.Smart networking, synchronised charging) are listed apart: they are meant to be written by a controller, not changed by hand.
@@ -61,39 +61,39 @@ SmartSolar / BlueSolar MPPT. `device_family: mppt` · [Example configuration](ex
     | Preset | Description | Range | NVM |
     | --- | --- | --- | --- |
     | `automatic_equalisation_mode` | Automatic equalisation interval: 0 off, 1 every day, 2 every other day and so on (days). | 0 … 250 | yes |
-    | `battery_absorption_time_limit` | Maximum time in absorption. | set `min_value` / `max_value` | yes |
-    | `battery_absorption_voltage` | Absorption voltage. Needs `battery_type` user defined (255). | set `min_value` / `max_value` | yes |
-    | `battery_equalisation_voltage` | Equalisation voltage. Needs `battery_type` user defined (255). | set `min_value` / `max_value` | yes |
-    | `battery_float_voltage` | Float voltage. Needs `battery_type` user defined (255). | set `min_value` / `max_value` | yes |
-    | `battery_low_temperature_level` | Charging stops or is reduced below this battery temperature. | set `min_value` / `max_value` | yes |
-    | `battery_maximum_current` | Maximum charge current. | set `min_value` / `max_value` | yes |
-    | `battery_temperature_compensation` | Temperature compensation of the charge voltages. Needs `battery_type` user defined (255). | set `min_value` / `max_value` | yes |
-    | `battery_type` | Battery type: 255 user defined, other values select the built-in types, which differ per model (rotary switch). | set `min_value` / `max_value` | yes |
-    | `battery_voltage` | System voltage (12, 24, 36, 48 V). Read-only on fixed voltage models. | set `min_value` / `max_value` | yes |
-    | `battery_voltage_setting` | System voltage setting, writing it has the same effect as `battery_voltage`. | set `min_value` / `max_value` | yes |
-    | `equalisation_current_level` | Equalisation current in % of `battery_maximum_current`. | set `min_value` / `max_value` | yes |
-    | `equalisation_duration` | Duration of an equalisation. | set `min_value` / `max_value` | yes |
-    | `gradual_dim_speed` | Lighting controller: 0 dims immediately, n dims 1 % every n seconds. | set `min_value` / `max_value` |  |
-    | `load_aes_timer` | Load output: on duration of the automatic energy selector between the on and off levels. | set `min_value` / `max_value` |  |
-    | `load_offset_voltage` | Load output: offset of the switch levels. | set `min_value` / `max_value` |  |
-    | `load_switch_high_level` | Load output: switch on level of the user defined modes. | set `min_value` / `max_value` |  |
-    | `load_switch_low_level` | Load output: switch off level of the user defined modes. | set `min_value` / `max_value` |  |
-    | `low_temperature_charge_current` | Charge current below `battery_low_temperature_level`. 6553.5 A (0xFFFF) uses the maximum. | set `min_value` / `max_value` | yes |
-    | `mid_point_shift` | Lighting controller: difference between solar mid-night and clock mid-night. | set `min_value` / `max_value` |  |
-    | `panel_voltage_day` | Lighting controller: day is detected above this panel voltage, 0 uses the default. | set `min_value` / `max_value` |  |
-    | `panel_voltage_night` | Lighting controller: night is detected below this panel voltage, 0 uses the default. | set `min_value` / `max_value` |  |
-    | `rebulk_voltage_offset` | The charger returns to bulk when the voltage drops this far below float. | set `min_value` / `max_value` | yes |
-    | `relay_battery_high_voltage_clear` | Relay mode battery voltage high: release level. | set `min_value` / `max_value` |  |
-    | `relay_battery_high_voltage_set` | Relay mode battery voltage high: switch level. | set `min_value` / `max_value` |  |
-    | `relay_battery_low_voltage_clear` | Relay mode battery voltage low: release level. | set `min_value` / `max_value` |  |
-    | `relay_battery_low_voltage_set` | Relay mode battery voltage low: switch level. | set `min_value` / `max_value` |  |
-    | `relay_minimum_enabled_time` | Minimum time the relay stays on. | set `min_value` / `max_value` |  |
-    | `relay_panel_high_voltage_clear` | Relay mode panel voltage high: release level. | set `min_value` / `max_value` |  |
-    | `relay_panel_high_voltage_set` | Relay mode panel voltage high: switch level. | set `min_value` / `max_value` |  |
-    | `sunrise_delay` | Lighting controller: delay of the sunrise detection, against passing clouds. | set `min_value` / `max_value` |  |
-    | `sunset_delay` | Lighting controller: delay of the sunset detection, against passing clouds. | set `min_value` / `max_value` |  |
-    | `tail_current` | Absorption ends when the charge current drops below this value. | set `min_value` / `max_value` | yes |
-    | `voltage_compensation` | Compensation of the voltage drop in the battery cables. | set `min_value` / `max_value` | yes |
+    | `battery_absorption_time_limit` | Maximum time in absorption. | range of the type, narrow it with `min_value` / `max_value` | yes |
+    | `battery_absorption_voltage` | Absorption voltage. Needs `battery_type` user defined (255). | range of the type, narrow it with `min_value` / `max_value` | yes |
+    | `battery_equalisation_voltage` | Equalisation voltage. Needs `battery_type` user defined (255). | range of the type, narrow it with `min_value` / `max_value` | yes |
+    | `battery_float_voltage` | Float voltage. Needs `battery_type` user defined (255). | range of the type, narrow it with `min_value` / `max_value` | yes |
+    | `battery_low_temperature_level` | Charging stops or is reduced below this battery temperature. | range of the type, narrow it with `min_value` / `max_value` | yes |
+    | `battery_maximum_current` | Maximum charge current. | range of the type, narrow it with `min_value` / `max_value` | yes |
+    | `battery_temperature_compensation` | Temperature compensation of the charge voltages. Needs `battery_type` user defined (255). | range of the type, narrow it with `min_value` / `max_value` | yes |
+    | `battery_type` | Battery type: 255 user defined, other values select the built-in types, which differ per model (rotary switch). | range of the type, narrow it with `min_value` / `max_value` | yes |
+    | `battery_voltage` | System voltage (12, 24, 36, 48 V). Read-only on fixed voltage models. | range of the type, narrow it with `min_value` / `max_value` | yes |
+    | `battery_voltage_setting` | System voltage setting, writing it has the same effect as `battery_voltage`. | range of the type, narrow it with `min_value` / `max_value` | yes |
+    | `equalisation_current_level` | Equalisation current in % of `battery_maximum_current`. | range of the type, narrow it with `min_value` / `max_value` | yes |
+    | `equalisation_duration` | Duration of an equalisation. | range of the type, narrow it with `min_value` / `max_value` | yes |
+    | `gradual_dim_speed` | Lighting controller: 0 dims immediately, n dims 1 % every n seconds. | range of the type, narrow it with `min_value` / `max_value` |  |
+    | `load_aes_timer` | Load output: on duration of the automatic energy selector between the on and off levels. | range of the type, narrow it with `min_value` / `max_value` |  |
+    | `load_offset_voltage` | Load output: offset of the switch levels. | range of the type, narrow it with `min_value` / `max_value` |  |
+    | `load_switch_high_level` | Load output: switch on level of the user defined modes. | range of the type, narrow it with `min_value` / `max_value` |  |
+    | `load_switch_low_level` | Load output: switch off level of the user defined modes. | range of the type, narrow it with `min_value` / `max_value` |  |
+    | `low_temperature_charge_current` | Charge current below `battery_low_temperature_level`. 6553.5 A (0xFFFF) uses the maximum. | range of the type, narrow it with `min_value` / `max_value` | yes |
+    | `mid_point_shift` | Lighting controller: difference between solar mid-night and clock mid-night. | range of the type, narrow it with `min_value` / `max_value` |  |
+    | `panel_voltage_day` | Lighting controller: day is detected above this panel voltage, 0 uses the default. | range of the type, narrow it with `min_value` / `max_value` |  |
+    | `panel_voltage_night` | Lighting controller: night is detected below this panel voltage, 0 uses the default. | range of the type, narrow it with `min_value` / `max_value` |  |
+    | `rebulk_voltage_offset` | The charger returns to bulk when the voltage drops this far below float. | range of the type, narrow it with `min_value` / `max_value` | yes |
+    | `relay_battery_high_voltage_clear` | Relay mode battery voltage high: release level. | range of the type, narrow it with `min_value` / `max_value` |  |
+    | `relay_battery_high_voltage_set` | Relay mode battery voltage high: switch level. | range of the type, narrow it with `min_value` / `max_value` |  |
+    | `relay_battery_low_voltage_clear` | Relay mode battery voltage low: release level. | range of the type, narrow it with `min_value` / `max_value` |  |
+    | `relay_battery_low_voltage_set` | Relay mode battery voltage low: switch level. | range of the type, narrow it with `min_value` / `max_value` |  |
+    | `relay_minimum_enabled_time` | Minimum time the relay stays on. | range of the type, narrow it with `min_value` / `max_value` |  |
+    | `relay_panel_high_voltage_clear` | Relay mode panel voltage high: release level. | range of the type, narrow it with `min_value` / `max_value` |  |
+    | `relay_panel_high_voltage_set` | Relay mode panel voltage high: switch level. | range of the type, narrow it with `min_value` / `max_value` |  |
+    | `sunrise_delay` | Lighting controller: delay of the sunrise detection, against passing clouds. | range of the type, narrow it with `min_value` / `max_value` |  |
+    | `sunset_delay` | Lighting controller: delay of the sunset detection, against passing clouds. | range of the type, narrow it with `min_value` / `max_value` |  |
+    | `tail_current` | Absorption ends when the charge current drops below this value. | range of the type, narrow it with `min_value` / `max_value` | yes |
+    | `voltage_compensation` | Compensation of the voltage drop in the battery cables. | range of the type, narrow it with `min_value` / `max_value` | yes |
 
 === "Button (2)"
 
@@ -487,15 +487,15 @@ Phoenix Inverter. `device_family: inverter` · [Example configuration](examples/
 
     | Preset | Description | Range | NVM |
     | --- | --- | --- | --- |
-    | `ac_load_sense_power_clear` | Eco mode: load search ends above this load. Firmware 1.15+. Write-only: the state shows the last written value. | set `min_value` / `max_value` | yes |
-    | `ac_load_sense_power_threshold` | Eco mode: load search starts below this load. Firmware 1.15+. Write-only: the state shows the last written value. | set `min_value` / `max_value` | yes |
-    | `ac_out_voltage_setpoint` | AC output voltage, limited by `ac_out_voltage_setpoint_min` and `_max`. The preset range assumes a 230 V model. Write-only: the state shows the last written value. | 210 … 253 V | yes |
-    | `alarm_low_voltage_clear` | After a low battery shutdown the inverter restarts above this voltage. Write-only: the state shows the last written value. | set `min_value` / `max_value` | yes |
-    | `alarm_low_voltage_set` | Low battery warning level. Write-only: the state shows the last written value. | set `min_value` / `max_value` | yes |
-    | `inv_oper_eco_load_detect_periods` | Eco mode: length of a load search burst in AC periods. Firmware 1.17+. Write-only: the state shows the last written value. | set `min_value` / `max_value` | yes |
-    | `inv_oper_eco_mode_inv_min` | Eco mode threshold on the AC current. Firmware 1.00 to 1.14 only. Write-only: the state shows the last written value. | set `min_value` / `max_value` | yes |
-    | `inv_oper_eco_mode_retry_time` | Eco mode: interval between load search bursts. Write-only: the state shows the last written value. | set `min_value` / `max_value` | yes |
-    | `shutdown_low_voltage_set` | Low battery shutdown level. Write-only: the state shows the last written value. | set `min_value` / `max_value` | yes |
+    | `ac_load_sense_power_clear` | Eco mode: load search ends above this load. Firmware 1.15+. Write-only: the state shows the last written value. | range of the type, narrow it with `min_value` / `max_value` | yes |
+    | `ac_load_sense_power_threshold` | Eco mode: load search starts below this load. Firmware 1.15+. Write-only: the state shows the last written value. | range of the type, narrow it with `min_value` / `max_value` | yes |
+    | `ac_out_voltage_setpoint` | AC output voltage. The range depends on the model (230 V or 120 V): set `min_value` / `max_value` within `ac_out_voltage_setpoint_min` and `_max`. Write-only: the state shows the last written value. | range of the type, narrow it with `min_value` / `max_value` | yes |
+    | `alarm_low_voltage_clear` | After a low battery shutdown the inverter restarts above this voltage. Write-only: the state shows the last written value. | range of the type, narrow it with `min_value` / `max_value` | yes |
+    | `alarm_low_voltage_set` | Low battery warning level. Write-only: the state shows the last written value. | range of the type, narrow it with `min_value` / `max_value` | yes |
+    | `inv_oper_eco_load_detect_periods` | Eco mode: length of a load search burst in AC periods. Firmware 1.17+. Write-only: the state shows the last written value. | range of the type, narrow it with `min_value` / `max_value` | yes |
+    | `inv_oper_eco_mode_inv_min` | Eco mode threshold on the AC current. Firmware 1.00 to 1.14 only. Write-only: the state shows the last written value. | range of the type, narrow it with `min_value` / `max_value` | yes |
+    | `inv_oper_eco_mode_retry_time` | Eco mode: interval between load search bursts. Write-only: the state shows the last written value. | range of the type, narrow it with `min_value` / `max_value` | yes |
+    | `shutdown_low_voltage_set` | Low battery shutdown level. Write-only: the state shows the last written value. | range of the type, narrow it with `min_value` / `max_value` | yes |
 
 === "Button (2)"
 
@@ -527,7 +527,7 @@ Phoenix Inverter. `device_family: inverter` · [Example configuration](examples/
     | `ac_out_nom_voltage` | Nominal AC output voltage. | `0x2202` | un8 | read |  |  | V |  |  |  |
     | `ac_out_rated_power` | Rated AC output power. | `0x2203` | sn16 | read |  |  | VA |  |  |  |
     | `ac_out_voltage` | AC output voltage. | `0x2200` | sn16 | read | 0.01 |  | V |  |  |  |
-    | `ac_out_voltage_setpoint` | AC output voltage, limited by `ac_out_voltage_setpoint_min` and `_max`. The preset range assumes a 230 V model. | `0x0230` | un16 | write | 0.01 |  | V | yes | 21000 … 25300 |  |
+    | `ac_out_voltage_setpoint` | AC output voltage. The range depends on the model (230 V or 120 V): set `min_value` / `max_value` within `ac_out_voltage_setpoint_min` and `_max`. | `0x0230` | un16 | write | 0.01 |  | V | yes |  |  |
     | `ac_out_voltage_setpoint_max` | Highest allowed `ac_out_voltage_setpoint`. | `0x0232` | un16 | read | 0.01 |  | V |  |  |  |
     | `ac_out_voltage_setpoint_min` | Lowest allowed `ac_out_voltage_setpoint`. | `0x0231` | un16 | read | 0.01 |  | V |  |  |  |
     | `alarm_low_voltage_clear` | After a low battery shutdown the inverter restarts above this voltage. | `0x0321` | un16 | write | 0.01 |  | V | yes |  |  |
@@ -598,28 +598,28 @@ Orion XS. `device_family: orion` · [Example configuration](examples/orion-xs-he
     | Preset | Description | Range | NVM |
     | --- | --- | --- | --- |
     | `automatic_equalisation_mode` | Automatic equalisation interval: 0 off, 1 every day, 2 every other day and so on (days). | 0 … 250 | yes |
-    | `battery_absorption_time_limit` | Maximum time in absorption. | set `min_value` / `max_value` | yes |
-    | `battery_absorption_voltage` | Absorption voltage. Needs `battery_type` user defined. | set `min_value` / `max_value` | yes |
-    | `battery_bulk_time_limit` | Maximum time in bulk. | set `min_value` / `max_value` | yes |
-    | `battery_equalisation_voltage` | Equalisation voltage. Needs `battery_type` user defined. | set `min_value` / `max_value` | yes |
-    | `battery_float_voltage` | Float voltage. Needs `battery_type` user defined. | set `min_value` / `max_value` | yes |
-    | `battery_low_temperature_level` | Charging stops or is reduced below this battery temperature. | set `min_value` / `max_value` | yes |
-    | `battery_maximum_current` | Maximum charge current. | set `min_value` / `max_value` | yes |
-    | `battery_temperature_compensation` | Temperature compensation of the charge voltages. Needs `battery_type` user defined. | set `min_value` / `max_value` | yes |
-    | `battery_voltage` | System voltage: 12, 24 or 48 V. | set `min_value` / `max_value` | yes |
-    | `battery_voltage_setting` | System voltage setting: 12, 24 or 48 V. | set `min_value` / `max_value` | yes |
-    | `delayed_start_voltage` | Input voltage for the delayed start (with `start_delay`). | set `min_value` / `max_value` | yes |
-    | `equalisation_current_level` | Equalisation current in % of `battery_maximum_current`. | set `min_value` / `max_value` | yes |
-    | `equalisation_duration` | Duration of an equalisation. | set `min_value` / `max_value` | yes |
-    | `input_voltage_lockout` | The device stops below this input voltage. | set `min_value` / `max_value` | yes |
-    | `input_voltage_restart` | After a lockout the device restarts above this input voltage. | set `min_value` / `max_value` | yes |
-    | `low_temperature_charge_current` | Charge current below `battery_low_temperature_level`. 6553.5 A (0xFFFF) uses the maximum. | set `min_value` / `max_value` | yes |
-    | `re_bulk_voltage_offset` | The charger returns to bulk when the voltage drops this far below float. | set `min_value` / `max_value` | yes |
-    | `shutdown_voltage` | Engine shutdown detection: the charger stops below this input voltage. | set `min_value` / `max_value` | yes |
-    | `start_delay` | Delay of the start after the input voltage exceeded `delayed_start_voltage`. | set `min_value` / `max_value` | yes |
-    | `start_voltage` | Engine running detection: the charger starts above this input voltage. | set `min_value` / `max_value` | yes |
-    | `tail_current` | Absorption ends when the charge current drops below this value. | set `min_value` / `max_value` | yes |
-    | `voltage_compensation` | Compensation of the voltage drop in the battery cables. | set `min_value` / `max_value` | yes |
+    | `battery_absorption_time_limit` | Maximum time in absorption. | range of the type, narrow it with `min_value` / `max_value` | yes |
+    | `battery_absorption_voltage` | Absorption voltage. Needs `battery_type` user defined. | range of the type, narrow it with `min_value` / `max_value` | yes |
+    | `battery_bulk_time_limit` | Maximum time in bulk. | range of the type, narrow it with `min_value` / `max_value` | yes |
+    | `battery_equalisation_voltage` | Equalisation voltage. Needs `battery_type` user defined. | range of the type, narrow it with `min_value` / `max_value` | yes |
+    | `battery_float_voltage` | Float voltage. Needs `battery_type` user defined. | range of the type, narrow it with `min_value` / `max_value` | yes |
+    | `battery_low_temperature_level` | Charging stops or is reduced below this battery temperature. | range of the type, narrow it with `min_value` / `max_value` | yes |
+    | `battery_maximum_current` | Maximum charge current. | range of the type, narrow it with `min_value` / `max_value` | yes |
+    | `battery_temperature_compensation` | Temperature compensation of the charge voltages. Needs `battery_type` user defined. | range of the type, narrow it with `min_value` / `max_value` | yes |
+    | `battery_voltage` | System voltage: 12, 24 or 48 V. | range of the type, narrow it with `min_value` / `max_value` | yes |
+    | `battery_voltage_setting` | System voltage setting: 12, 24 or 48 V. | range of the type, narrow it with `min_value` / `max_value` | yes |
+    | `delayed_start_voltage` | Input voltage for the delayed start (with `start_delay`). | range of the type, narrow it with `min_value` / `max_value` | yes |
+    | `equalisation_current_level` | Equalisation current in % of `battery_maximum_current`. | range of the type, narrow it with `min_value` / `max_value` | yes |
+    | `equalisation_duration` | Duration of an equalisation. | range of the type, narrow it with `min_value` / `max_value` | yes |
+    | `input_voltage_lockout` | The device stops below this input voltage. | range of the type, narrow it with `min_value` / `max_value` | yes |
+    | `input_voltage_restart` | After a lockout the device restarts above this input voltage. | range of the type, narrow it with `min_value` / `max_value` | yes |
+    | `low_temperature_charge_current` | Charge current below `battery_low_temperature_level`. 6553.5 A (0xFFFF) uses the maximum. | range of the type, narrow it with `min_value` / `max_value` | yes |
+    | `re_bulk_voltage_offset` | The charger returns to bulk when the voltage drops this far below float. | range of the type, narrow it with `min_value` / `max_value` | yes |
+    | `shutdown_voltage` | Engine shutdown detection: the charger stops below this input voltage. | range of the type, narrow it with `min_value` / `max_value` | yes |
+    | `start_delay` | Delay of the start after the input voltage exceeded `delayed_start_voltage`. | range of the type, narrow it with `min_value` / `max_value` | yes |
+    | `start_voltage` | Engine running detection: the charger starts above this input voltage. | range of the type, narrow it with `min_value` / `max_value` | yes |
+    | `tail_current` | Absorption ends when the charge current drops below this value. | range of the type, narrow it with `min_value` / `max_value` | yes |
+    | `voltage_compensation` | Compensation of the voltage drop in the battery cables. | range of the type, narrow it with `min_value` / `max_value` | yes |
 
 === "Button (2)"
 
@@ -728,8 +728,8 @@ Blue Smart IP22 / IP65 chargers. `device_family: charger` · [Example configurat
     | `battery_float_voltage` | Float voltage. | 16 … 34.8 V | yes |
     | `battery_maximum_current` | Maximum charge current. | 0 … 8 A | yes |
     | `battery_storage_voltage` | Storage voltage. | 16 … 34.8 V | yes |
-    | `battery_type` | Battery type. The values are not documented for these chargers. | set `min_value` / `max_value` | yes |
-    | `device_mode` | Charger mode. Values not verified, VE.Can uses 1 charger only, 3 on, 4 off. | set `min_value` / `max_value` |  |
+    | `battery_type` | Battery type. The values are not documented for these chargers. | range of the type, narrow it with `min_value` / `max_value` | yes |
+    | `device_mode` | Charger mode. Values not verified, VE.Can uses 1 charger only, 3 on, 4 off. | range of the type, narrow it with `min_value` / `max_value` |  |
 
 ### All presets
 

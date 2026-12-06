@@ -1494,8 +1494,6 @@ PRESETS = {
             "scale": 0.01,
             "unit": "V",
             "nvm": True,
-            "min": 21000,
-            "max": 25300,
         },
         "ac_out_voltage_setpoint_max": {
             "register": 0x0232,

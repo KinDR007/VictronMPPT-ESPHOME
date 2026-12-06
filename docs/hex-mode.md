@@ -217,7 +217,7 @@ Registers hold integers. `scale` and `offset` convert them: a charge current reg
 | --- | --- | --- |
 | `text_sensor` | `options` | `{raw value: label}`; other values are shown as numbers. Presets of enum registers bring the labels. |
 | `binary_sensor` | `bitmask` | On when any of these bits is set. Default: on for any non-zero value. |
-| `number` | `min_value`, `max_value`, `step` | Range in physical units. Presets fill them from the register limits; narrow them to your system (e.g. `max_value: 15`). Required when the preset has no limits. |
+| `number` | `min_value`, `max_value`, `step` | Range in physical units. Presets fill them from the register limits, or with the full range of the type when the documents give none; narrow them to your system (e.g. `max_value: 15`). Required for a register without preset. |
 | `select` | `options` | `{raw value: label}`, required without preset. |
 | `switch` | `on_value`, `off_value` | Raw values written for on and off. Default `1` and `0`. |
 | `switch` | `bitmask` | Instead of on/off values: sets or clears these bits and keeps the others. On when all bits are set. The register has to be read once before the switch can change it. |

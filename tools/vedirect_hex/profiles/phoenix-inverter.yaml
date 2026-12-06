@@ -222,10 +222,8 @@ hex:
       unit: V
       access: w
       nvm: true
-      min: 21000
-      max: 25300
       value: 0x59D8
-      doc: "Clamped to setpoint_min/max; NVM implied by section; limits are emulator choices"
+      doc: "Clamped by the device to setpoint_min/max (0x0231/0x0232), which depend on the model (230 V or 120 V); NVM implied by section"
     - id: 0x0231
       name: ac_out_voltage_setpoint_min
       type: un16
