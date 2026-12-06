@@ -1118,7 +1118,7 @@ static std::string off_reason_text(uint32_t mask) {
 float VictronComponent::number_() const {
   const char *start = this->value_.c_str();
   char *end = nullptr;
-  const long value = strtol(start, &end, 10);
+  const auto value = strtol(start, &end, 10);
   if (end == start || *end != '\0')
     return NAN;
   return static_cast<float>(value);
