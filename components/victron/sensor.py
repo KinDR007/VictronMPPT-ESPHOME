@@ -33,6 +33,7 @@ from esphome.const import (
 from . import CONF_VICTRON_ID, VICTRON_COMPONENT_SCHEMA
 from .common import victron_ns
 from .hex_schema import (
+    CONF_AVAILABLE_ALL,
     CONF_REGISTER,
     CONF_SCALE,
     default_accuracy,
@@ -478,10 +479,13 @@ TEXT_MODE_SCHEMA = VICTRON_COMPONENT_SCHEMA.extend(
 )
 
 REGISTER_SCHEMA = cv.All(
-    resolve_preset(unit=True, readable=True),
+    resolve_preset(unit=True, readable=True, available_all=True),
     default_accuracy,
     sensor.sensor_schema(HexSensor, state_class=STATE_CLASS_MEASUREMENT).extend(
-        register_keys(scale=True, numeric=True)
+        {
+            **register_keys(scale=True, numeric=True),
+            cv.Optional(CONF_AVAILABLE_ALL, default=False): cv.boolean,
+        }
     ),
 )
 
@@ -495,6 +499,8 @@ async def register_to_code(config):
     cg.add(var.set_scale(config[CONF_SCALE]))
     if config[CONF_OFFSET]:
         cg.add(var.set_offset(config[CONF_OFFSET]))
+    if config[CONF_AVAILABLE_ALL]:
+        cg.add(var.set_available_all(True))
     await setup_binding(var, config)
 
 

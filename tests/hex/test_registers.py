@@ -134,6 +134,34 @@ def test_options_must_fit_the_type(tmp_path):
         registers.load_profile(path)
 
 
+def test_mask_options_must_stay_inside_the_mask(tmp_path):
+    import yaml
+
+    data = yaml.safe_load(
+        (Path(__file__).parent / "fixtures" / "test-device.yaml").read_text()
+    )
+    data["hex"]["registers"][2]["options"] = {1: "On", 4: "Off"}
+    data["hex"]["registers"][2]["mask"] = 0x03
+    path = tmp_path / "test-device.yaml"
+    path.write_text(yaml.safe_dump(data))
+    with pytest.raises(registers.ProfileError, match="outside the mask"):
+        registers.load_profile(path)
+    data["hex"]["registers"][2]["mask"] = 0x07
+    path.write_text(yaml.safe_dump(data))
+    assert registers.load_profile(path).register(0x0200).mask == 0x07
+
+
+def test_also_extends_the_limits():
+    reg = load_profile("bmv-712").register("alarm_low_temperature")
+    assert [reg.in_limits(raw) for raw in (0, 100, 17400, 37200, 37201)] == [
+        True,
+        False,
+        True,
+        True,
+        False,
+    ]
+
+
 def test_unknown_family_is_rejected(tmp_path):
     import yaml
 

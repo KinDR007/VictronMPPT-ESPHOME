@@ -4,8 +4,10 @@ Generated from tools/vedirect_hex/profiles by
 `python -m tools.vedirect_hex gen-catalogue`. Do not edit by hand.
 
 Keys: register, type, access (r, rw, w), optional scale, offset (physical =
-raw * scale + offset), unit, nvm, min and max (raw limits) and options
-({raw: label}). See docs/hex-mode.md.
+raw * scale + offset), unit, nvm, min and max (raw limits), also (one more
+valid raw value), available_all (0xFFFF and similar is a value, not "not
+available"), mask (bits of the enum, other bits are kept when writing) and
+options ({raw: label}). See docs/hex-mode.md.
 """
 
 # mppt: smartsolar-mppt-150-70-rev3, smartsolar-mppt-75-15
@@ -285,7 +287,25 @@ PRESETS = {
         },
         "group_id": {"register": 0x0104, "type": "un8", "access": "r"},
         "history_version": {"register": 0xEDCD, "type": "un8", "access": "r"},
-        "link_device_state": {"register": 0x200C, "type": "un8", "access": "rw"},
+        "link_device_state": {
+            "register": 0x200C,
+            "type": "un8",
+            "access": "rw",
+            "options": {
+                0: "Not charging",
+                2: "Fault",
+                3: "Bulk",
+                4: "Absorption",
+                5: "Float",
+                6: "Storage",
+                7: "Manual equalise",
+                245: "Wake-up",
+                247: "Auto equalise",
+                250: "Blocked",
+                252: "External control",
+                255: "Unavailable",
+            },
+        },
         "load_aes_timer": {
             "register": 0xED90,
             "type": "un16",
@@ -310,6 +330,7 @@ PRESETS = {
             "register": 0xEDAB,
             "type": "un8",
             "access": "rw",
+            "mask": 15,
             "options": {
                 0: "Off",
                 1: "Auto (BatteryLife)",
@@ -351,6 +372,7 @@ PRESETS = {
             "scale": 0.1,
             "unit": "A",
             "nvm": True,
+            "available_all": True,
         },
         "manual_equalisation_pending": {
             "register": 0x2018,
@@ -378,7 +400,7 @@ PRESETS = {
         "model_name": {"register": 0x010B, "type": "string", "access": "r"},
         "network_info": {"register": 0x200D, "type": "un8", "access": "r"},
         "network_mode": {"register": 0x200E, "type": "un8", "access": "rw"},
-        "network_status": {"register": 0x200F, "type": "un8", "access": "rw"},
+        "network_status": {"register": 0x200F, "type": "un8", "access": "r"},
         "panel_current": {
             "register": 0xEDBD,
             "type": "un16",
@@ -547,7 +569,6 @@ PRESETS = {
             "type": "un16",
             "access": "rw",
             "scale": 0.1,
-            "unit": "A",
             "nvm": True,
         },
         "time_of_day": {"register": 0x2031, "type": "un16", "access": "rw"},
@@ -655,8 +676,9 @@ PRESETS = {
             "unit": "°C",
             "offset": -273.15,
             "nvm": True,
-            "min": 0,
+            "min": 17400,
             "max": 37200,
+            "also": 0,
         },
         "alarm_high_temperature_clear": {
             "register": 0x032D,
@@ -666,8 +688,9 @@ PRESETS = {
             "unit": "°C",
             "offset": -273.15,
             "nvm": True,
-            "min": 0,
+            "min": 17400,
             "max": 37200,
+            "also": 0,
         },
         "alarm_high_voltage": {
             "register": 0x0322,
@@ -737,8 +760,9 @@ PRESETS = {
             "unit": "°C",
             "offset": -273.15,
             "nvm": True,
-            "min": 0,
+            "min": 17400,
             "max": 37200,
+            "also": 0,
         },
         "alarm_low_temperature_clear": {
             "register": 0x032B,
@@ -748,8 +772,9 @@ PRESETS = {
             "unit": "°C",
             "offset": -273.15,
             "nvm": True,
-            "min": 0,
+            "min": 17400,
             "max": 37200,
+            "also": 0,
         },
         "alarm_low_voltage": {
             "register": 0x0320,
@@ -1078,8 +1103,9 @@ PRESETS = {
             "unit": "°C",
             "offset": -273.15,
             "nvm": True,
-            "min": 0,
+            "min": 17400,
             "max": 37200,
+            "also": 0,
         },
         "relay_high_temperature_clear": {
             "register": 0x035D,
@@ -1089,8 +1115,9 @@ PRESETS = {
             "unit": "°C",
             "offset": -273.15,
             "nvm": True,
-            "min": 0,
+            "min": 17400,
             "max": 37200,
+            "also": 0,
         },
         "relay_high_voltage": {
             "register": 0x0352,
@@ -1158,8 +1185,9 @@ PRESETS = {
             "unit": "°C",
             "offset": -273.15,
             "nvm": True,
-            "min": 0,
+            "min": 17400,
             "max": 37200,
+            "also": 0,
         },
         "relay_low_temperature_clear": {
             "register": 0x035B,
@@ -1169,8 +1197,9 @@ PRESETS = {
             "unit": "°C",
             "offset": -273.15,
             "nvm": True,
-            "min": 0,
+            "min": 17400,
             "max": 37200,
+            "also": 0,
         },
         "relay_low_voltage": {
             "register": 0x0350,
@@ -1446,14 +1475,12 @@ PRESETS = {
             "type": "un16",
             "access": "w",
             "unit": "VA",
-            "nvm": True,
         },
         "ac_load_sense_power_threshold": {
             "register": 0x2206,
             "type": "un16",
             "access": "w",
             "unit": "VA",
-            "nvm": True,
         },
         "ac_out_apparent_power": {
             "register": 0x2205,
@@ -1493,7 +1520,6 @@ PRESETS = {
             "access": "w",
             "scale": 0.01,
             "unit": "V",
-            "nvm": True,
         },
         "ac_out_voltage_setpoint_max": {
             "register": 0x0232,
@@ -1515,7 +1541,6 @@ PRESETS = {
             "access": "w",
             "scale": 0.01,
             "unit": "V",
-            "nvm": True,
         },
         "alarm_low_voltage_set": {
             "register": 0x0320,
@@ -1523,7 +1548,6 @@ PRESETS = {
             "access": "w",
             "scale": 0.01,
             "unit": "V",
-            "nvm": True,
         },
         "alarm_reason": {"register": 0x031E, "type": "un16", "access": "r"},
         "app_version": {"register": 0x0102, "type": "un32", "access": "r"},
@@ -1548,11 +1572,15 @@ PRESETS = {
             "register": 0x0200,
             "type": "un8",
             "access": "rw",
-            "nvm": True,
             "options": {2: "Inverter on", 4: "Off", 5: "Eco"},
         },
         "device_off_reason_2": {"register": 0x0207, "type": "un32", "access": "r"},
-        "device_state": {"register": 0x0201, "type": "un8", "access": "r"},
+        "device_state": {
+            "register": 0x0201,
+            "type": "un8",
+            "access": "r",
+            "options": {0: "Off", 1: "Low power", 2: "Fault", 9: "Inverting"},
+        },
         "history_energy": {
             "register": 0x1041,
             "type": "un32",
@@ -1577,9 +1605,6 @@ PRESETS = {
             "register": 0xEB10,
             "type": "un8",
             "access": "w",
-            "scale": 0.02,
-            "unit": "s",
-            "nvm": True,
         },
         "inv_oper_eco_mode_inv_min": {
             "register": 0xEB04,
@@ -1587,7 +1612,6 @@ PRESETS = {
             "access": "w",
             "scale": 0.001,
             "unit": "A",
-            "nvm": True,
         },
         "inv_oper_eco_mode_retry_time": {
             "register": 0xEB06,
@@ -1595,13 +1619,11 @@ PRESETS = {
             "access": "w",
             "scale": 0.25,
             "unit": "s",
-            "nvm": True,
         },
         "inv_prot_ubat_dyn_cutoff_enable": {
             "register": 0xEBBA,
             "type": "un8",
             "access": "w",
-            "nvm": True,
             "min": 0,
             "max": 1,
         },
@@ -1609,25 +1631,21 @@ PRESETS = {
             "register": 0xEBB7,
             "type": "un16",
             "access": "w",
-            "nvm": True,
         },
         "inv_prot_ubat_dyn_cutoff_factor2000": {
             "register": 0xEBB5,
             "type": "un16",
             "access": "w",
-            "nvm": True,
         },
         "inv_prot_ubat_dyn_cutoff_factor250": {
             "register": 0xEBB3,
             "type": "un16",
             "access": "w",
-            "nvm": True,
         },
         "inv_prot_ubat_dyn_cutoff_factor5": {
             "register": 0xEBB2,
             "type": "un16",
             "access": "w",
-            "nvm": True,
         },
         "inv_prot_ubat_dyn_cutoff_voltage": {
             "register": 0xEBB1,
@@ -1640,7 +1658,6 @@ PRESETS = {
             "register": 0xEB03,
             "type": "un8",
             "access": "w",
-            "nvm": True,
             "min": 0,
             "max": 1,
             "options": {0: "60 Hz", 1: "50 Hz"},
@@ -1650,6 +1667,7 @@ PRESETS = {
             "register": 0xEB99,
             "type": "un8",
             "access": "w",
+            "nvm": True,
             "min": 0,
             "max": 4,
         },
@@ -1666,7 +1684,6 @@ PRESETS = {
             "register": 0x034F,
             "type": "un8",
             "access": "w",
-            "nvm": True,
             "options": {
                 0: "Warnings and alarms",
                 2: "Remote",
@@ -1685,7 +1702,6 @@ PRESETS = {
             "access": "w",
             "scale": 0.01,
             "unit": "V",
-            "nvm": True,
         },
         "voltage_range_max": {
             "register": 0x2212,
@@ -2021,6 +2037,7 @@ PRESETS = {
             "scale": 0.1,
             "unit": "A",
             "nvm": True,
+            "available_all": True,
         },
         "model_name": {"register": 0x010B, "type": "string", "access": "r"},
         "network_info": {"register": 0x200D, "type": "un8", "access": "r"},

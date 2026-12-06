@@ -44,7 +44,7 @@ void HexBinding::handle_unsupported() {
 }
 
 void HexSensor::publish_value() {
-  if (this->type_ == hex::Type::STRING || hex::is_not_available(this->type_, this->raw_)) {
+  if (this->type_ == hex::Type::STRING || this->is_raw_not_available()) {
     this->publish_state(NAN);
     return;
   }

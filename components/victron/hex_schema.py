@@ -41,6 +41,8 @@ CONF_REGISTER = "register"
 CONF_SCALE = "scale"
 CONF_NVM = "nvm"
 CONF_BITMASK = "bitmask"
+CONF_AVAILABLE_ALL = "available_all"
+CONF_MASK = "mask"
 
 HexType = victron_ns.namespace("hex").enum("Type", is_class=True)
 HEX_TYPES = {
@@ -123,6 +125,8 @@ def resolve_preset(
     unit: bool = False,
     options: bool = False,
     limits: bool = False,
+    available_all: bool = False,
+    mask: bool = False,
     register_only: bool = False,
     readable: bool = False,
 ):
@@ -162,6 +166,10 @@ def resolve_preset(
                     config.setdefault(CONF_STATE_CLASS, "total_increasing")
         if options and "options" in preset:
             config.setdefault(CONF_OPTIONS, preset["options"])
+        if available_all and "available_all" in preset:
+            config.setdefault(CONF_AVAILABLE_ALL, preset["available_all"])
+        if mask and "mask" in preset:
+            config.setdefault(CONF_MASK, preset["mask"])
         if limits:
             step = preset.get("scale", 1)
             offset = preset.get("offset", 0)

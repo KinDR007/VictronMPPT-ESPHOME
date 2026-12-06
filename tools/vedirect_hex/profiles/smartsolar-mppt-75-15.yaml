@@ -234,12 +234,11 @@ hex:
     - id: 0xEDE7
       name: tail_current
       type: un16
-      unit: A
       scale: 0.1
       access: rw
       nvm: true
       value: 0
-      doc: "Tail current"
+      doc: "Tail current; the unit is not given in the Victron document"
     - id: 0xEDE6
       name: low_temperature_charge_current
       type: un16
@@ -248,7 +247,8 @@ hex:
       access: rw
       nvm: true
       value: 65535
-      doc: "Low temperature charge current (A, 0xFFFF=use max)"
+      available_all: true
+      doc: "Low temperature charge current (A); raw 0xFFFF (6553.5 A) = use the maximum charge current"
     - id: 0xEDE5
       name: auto_equalise_stop_on_voltage
       type: un8
@@ -481,7 +481,8 @@ hex:
       type: un8
       access: rw
       value: 1
-      doc: "Load output control"
+      mask: 0x0F
+      doc: "Load output control; the upper 4 bits are reserved, bit 7 is the lighting controller timer, so only the lower 4 bits select the mode"
       options:
         0: "Off"
         1: "Auto (BatteryLife)"
@@ -761,6 +762,19 @@ hex:
       access: rw
       value: 0
       doc: "Device state"
+      options:
+        0: "Not charging"
+        2: "Fault"
+        3: "Bulk"
+        4: "Absorption"
+        5: "Float"
+        6: "Storage"
+        7: "Manual equalise"
+        245: "Wake-up"
+        247: "Auto equalise"
+        250: "Blocked"
+        252: "External control"
+        255: "Unavailable"
     - id: 0x200D
       name: network_info
       type: un8
@@ -776,9 +790,9 @@ hex:
     - id: 0x200F
       name: network_status
       type: un8
-      access: rw
+      access: r
       value: 4
-      doc: "Network status register"
+      doc: "Network status: low nibble 0 slave, 1 group master, 2 instance master, 3 both, 4 stand-alone; bits 4..7 charge algorithm inputs in use. Feedback of the charge algorithm, read-only"
     - id: 0x2013
       name: total_charge_current
       type: sn32

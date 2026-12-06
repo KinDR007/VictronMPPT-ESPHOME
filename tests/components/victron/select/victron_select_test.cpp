@@ -19,6 +19,36 @@ class VictronSelectTest : public HexPlatformTest {
   HexSelect select_;
 };
 
+TEST_F(VictronSelectTest, MaskIgnoresReservedBitsWhenReading) {
+  // load_output_control: bit 7 is the lighting timer, the lower 4 bits are the mode
+  this->select_.set_mask(0x0F);
+  answer_poll_(0x0200, {0x84});
+  EXPECT_EQ(std::string(this->select_.current_option()), "Off");
+}
+
+TEST_F(VictronSelectTest, MaskKeepsReservedBitsWhenWriting) {
+  this->select_.set_mask(0x0F);
+  answer_poll_(0x0200, {0x84});
+  this->select_.make_call().set_option("On").perform();
+  run_();
+  const uint8_t raw[1] = {0x81};
+  EXPECT_EQ(sent_(), hex::encode_set(0x0200, raw, 1));
+}
+
+TEST_F(VictronSelectTest, MaskWritesPlainValueBeforeTheFirstRead) {
+  this->select_.set_mask(0x0F);
+  this->select_.make_call().set_option("On").perform();
+  run_();
+  const uint8_t raw[1] = {1};
+  EXPECT_EQ(sent_(), hex::encode_set(0x0200, raw, 1));
+}
+
+TEST_F(VictronSelectTest, WithoutMaskAnyOtherBitIsAnUnknownValue) {
+  answer_poll_(0x0200, {0x04});
+  receive_(hex_register_frame(hex::RSP_ASYNC, 0x0200, {0x84}));
+  EXPECT_EQ(std::string(this->select_.current_option()), "Off");
+}
+
 TEST_F(VictronSelectTest, ShowsLabel) {
   answer_poll_(0x0200, {0x04});
   EXPECT_EQ(std::string(this->select_.current_option()), "Off");
