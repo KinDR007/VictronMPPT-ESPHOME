@@ -26,7 +26,9 @@ void HexSelect::publish_value() {
     if (this->values_[i] != this->raw_)
       continue;
 #if ESPHOME_VERSION_CODE >= VERSION_CODE(2025, 11, 0)
-    // By index: no copy of the label on every poll, Async message and Set echo (#283)
+    // By index, so at() does not copy the label on every poll, Async message and Set echo (#283).
+    // ESPHome itself still copies it in publish_state(size_t) for the callback up to 2025.12
+    // and for the deprecated `state` member up to 2026.6; from 2026.7.0 on no copy is left.
     if (i < this->size()) {
       this->publish_state(i);
       return;

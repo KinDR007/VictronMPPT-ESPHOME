@@ -38,7 +38,9 @@ TEST_F(VictronSelectTest, UnknownValueKeepsState) {
   EXPECT_EQ(std::string(this->select_.current_option()), "Off");
 }
 
-// Labels longer than the small string buffer, published by index (#283)
+// Labels longer than the small string buffer are shown after a poll and an Async message (#283).
+// This checks the behaviour only: publishing by index and the older copy via at() give the same
+// state, so the test does not show whether the copy of the label is avoided.
 TEST_F(VictronSelectTest, LongLabelsArePublished) {
   this->select_.traits.set_options({"Auto (BatteryLife)", "Automatic energy selector"});
   this->select_.set_values({1, 7});
