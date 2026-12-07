@@ -397,9 +397,9 @@ class VictronComponent : public uart::UARTDevice, public Component {
   std::vector<HexBinding *> hex_bindings_;
   // Last write time per NVM register
   std::vector<std::pair<uint16_t, uint32_t>> hex_nvm_last_write_;
-  // Last value queued with Set per register, forgotten when the Set fails
+  // Value of the last queued Set per register, kept until no Set of the register is pending
   std::vector<std::pair<uint16_t, int64_t>> hex_last_set_;
-  void forget_set_(uint16_t id);
+  void settle_set_(uint16_t id);
   CallbackManager<void(const std::string &)> hex_frame_callback_;
   CallbackManager<void(uint16_t, const std::vector<uint8_t> &)> async_callback_;
   std::string label_;

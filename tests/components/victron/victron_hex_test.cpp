@@ -410,8 +410,9 @@ TEST_F(VictronHexTest, NeverBindingWritesTheSameValueAgain) {
   EXPECT_NE(sent_().find(":81022"), std::string::npos);  // Set of 0x2210, little endian
 }
 
-// #290: victron.set_register without an entity does not write the same NVM value again
-TEST_F(VictronHexTest, UnboundNvmSameValueIsNotRewritten) {
+// victron.set_register without an entity writes the same value again: the device may have been
+// changed meanwhile (VictronConnect, restart), only min_write_interval protects the flash
+TEST_F(VictronHexTest, UnboundNvmSameValueIsWrittenAgain) {
   start_();
   EXPECT_TRUE(this->v_.write_register(0xEDF7, Type::UN16, 1440, true));
   run_();
@@ -423,11 +424,40 @@ TEST_F(VictronHexTest, UnboundNvmSameValueIsNotRewritten) {
   receive_(reg(hex::RSP_GET, 0xEDF0, {0x96, 0x00}));
   EXPECT_TRUE(this->v_.write_register(0xEDF7, Type::UN16, 1440, true));
   run_();
-  EXPECT_EQ(sent_().find(":8F7ED"), std::string::npos);
-  // A different value is written
-  EXPECT_TRUE(this->v_.write_register(0xEDF7, Type::UN16, 1450, true));
-  run_();
   EXPECT_NE(sent_().find(":8F7ED"), std::string::npos);
+}
+
+// A failed Set does not drop the value of a later Set of the same register that is still queued
+TEST_F(VictronHexTest, FailedSetKeepsTheQueuedSetExpected) {
+  start_();
+  answer_max_current_(150);
+  EXPECT_TRUE(this->v_.write_register(0xEDF0, Type::UN16, 100, false));
+  EXPECT_TRUE(this->v_.write_register(0xEDF0, Type::UN16, 120, false));
+  run_();
+  sent_();
+  receive_(reg(hex::RSP_SET, 0xEDF0, {}, hex::FLAG_PARAMETER_ERROR));
+  EXPECT_EQ(this->v_.expected_raw(0xEDF0, 150), 120);
+  run_();
+  sent_();
+  receive_(reg(hex::RSP_SET, 0xEDF0, {0x78, 0x00}));
+  EXPECT_EQ(this->v_.expected_raw(0xEDF0, 120), 120);
+}
+
+// The same, when the first Set gets no answer
+TEST_F(VictronHexTest, TimedOutSetKeepsTheQueuedSetExpected) {
+  start_();
+  answer_max_current_(150);
+  EXPECT_TRUE(this->v_.write_register(0xEDF0, Type::UN16, 100, false));
+  EXPECT_TRUE(this->v_.write_register(0xEDF0, Type::UN16, 120, false));
+  // First Set and its two retries time out, then the second Set is sent
+  bool second_sent = false;
+  for (int i = 0; i < 10 && !second_sent; i++) {
+    run_(500);
+    second_sent = sent_().find(":8F0ED007800") != std::string::npos;
+  }
+  ASSERT_TRUE(second_sent);
+  ASSERT_TRUE(this->v_.is_hex_online());
+  EXPECT_EQ(this->v_.expected_raw(0xEDF0, 150), 120);
 }
 
 TEST_F(VictronHexTest, KeepalivePing) {
