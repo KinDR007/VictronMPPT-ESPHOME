@@ -76,7 +76,18 @@ hex:
       type: un8
       access: r
       value: 3
-      doc: "3 bulk, matches CS 3. Not observed as HEX"
+      doc: "3 bulk, matches CS 3. Not observed as HEX. Options: the charger column of the CS table (VE.Direct protocol)"
+      options:
+        0: "Not charging"
+        2: "Fault"
+        3: "Bulk"
+        4: "Absorption"
+        5: "Float"
+        6: "Storage"
+        11: "Power supply"
+        246: "Repeated absorption"
+        247: "Recondition"
+        248: "Battery safe"
     - id: 0x2009
       name: error_code
       type: un8

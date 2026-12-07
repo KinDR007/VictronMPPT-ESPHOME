@@ -153,11 +153,12 @@ hex:
       type: un8
       access: rw
       value: 2
-      doc: "2 inverter on, 3 device on (multi compliant, reads 2), 4 device off, 5 eco, 0xFD hibernate"
+      doc: "2 inverter on, 3 device on (multi compliant, reads 2), 4 device off, 5 eco, 0xFD hibernate (since 1.15; the device does not hibernate while VE.Direct messages arrive every 24 s, the keepalive sends them)"
       options:
         2: "Inverter on"
         4: "Off"
         5: "Eco"
+        253: "Hibernate"
     - id: 0xEC41
       name: settings_changed
       type: un32

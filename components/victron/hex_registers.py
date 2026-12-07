@@ -1573,7 +1573,7 @@ PRESETS = {
             "register": 0x0200,
             "type": "un8",
             "access": "rw",
-            "options": {2: "Inverter on", 4: "Off", 5: "Eco"},
+            "options": {2: "Inverter on", 4: "Off", 5: "Eco", 253: "Hibernate"},
         },
         "device_off_reason_2": {"register": 0x0207, "type": "un32", "access": "r"},
         "device_state": {
@@ -2206,7 +2206,23 @@ PRESETS = {
             "unit": "V",
         },
         "device_mode": {"register": 0x0200, "type": "un8", "access": "rw"},
-        "device_state": {"register": 0x0201, "type": "un8", "access": "r"},
+        "device_state": {
+            "register": 0x0201,
+            "type": "un8",
+            "access": "r",
+            "options": {
+                0: "Not charging",
+                2: "Fault",
+                3: "Bulk",
+                4: "Absorption",
+                5: "Float",
+                6: "Storage",
+                11: "Power supply",
+                246: "Repeated absorption",
+                247: "Recondition",
+                248: "Battery safe",
+            },
+        },
         "device_uptime": {
             "register": 0x0120,
             "type": "un32",

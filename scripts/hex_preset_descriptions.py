@@ -246,7 +246,7 @@ DESCRIPTIONS = {
         "capabilities1": "Bit mask of the features the model supports.",
         "capabilities_ble": "Bit mask of the Bluetooth features. Smart models.",
         "dc_channel1_voltage": "Battery voltage.",
-        "device_mode": "Inverter on, off or eco mode.",
+        "device_mode": "Inverter on, off, eco or hibernate mode. Hibernate (firmware 1.15+) starts only when no VE.Direct message arrives for 24 s, so not while the keepalive runs.",
         "device_off_reason_2": "Bit mask why the inverter is off: no input power, soft switch, remote input, internal. Firmware 1.17+.",
         "device_state": "Operating state: off, low power (eco search), fault, inverting.",
         "history_energy": "Lifetime output energy. Firmware 1.17+.",

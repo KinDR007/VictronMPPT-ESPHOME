@@ -478,7 +478,7 @@ Phoenix Inverter. `device_family: inverter` · [Example configuration](examples/
 
     | Preset | Description | Options | NVM |
     | --- | --- | --- | --- |
-    | `device_mode` | Inverter on, off or eco mode. | 2: Inverter on, 4: Off, 5: Eco |  |
+    | `device_mode` | Inverter on, off, eco or hibernate mode. Hibernate (firmware 1.15+) starts only when no VE.Direct message arrives for 24 s, so not while the keepalive runs. | 2: Inverter on, 4: Off, 5: Eco, 253: Hibernate |  |
     | `inv_wave_set50hz_not60hz` | Output frequency 50 or 60 Hz. Takes effect after `nvm_command` save. Write-only: the state shows the last written value. | 0: 60 Hz, 1: 50 Hz |  |
     | `relay_mode` | What drives the relay: normal operation, warnings and alarms, battery low, external fan, disabled or remote. Write-only: the state shows the last written value. | 0: Warnings and alarms, 2: Remote, 3: Disabled, 4: Normal operation, 5: Battery low, 6: External fan |  |
 
@@ -538,7 +538,7 @@ Phoenix Inverter. `device_family: inverter` · [Example configuration](examples/
     | `capabilities1` | Bit mask of the features the model supports. | `0x0140` | un32 | read |  |  |  |  |  |  |
     | `capabilities_ble` | Bit mask of the Bluetooth features. Smart models. | `0x0150` | un32 | read |  |  |  |  |  |  |
     | `dc_channel1_voltage` | Battery voltage. | `0xED8D` | sn16 | read | 0.01 |  | V |  |  |  |
-    | `device_mode` | Inverter on, off or eco mode. | `0x0200` | un8 | read, write |  |  |  |  |  | 2: Inverter on, 4: Off, 5: Eco |
+    | `device_mode` | Inverter on, off, eco or hibernate mode. Hibernate (firmware 1.15+) starts only when no VE.Direct message arrives for 24 s, so not while the keepalive runs. | `0x0200` | un8 | read, write |  |  |  |  |  | 2: Inverter on, 4: Off, 5: Eco, 253: Hibernate |
     | `device_off_reason_2` | Bit mask why the inverter is off: no input power, soft switch, remote input, internal. Firmware 1.17+. | `0x0207` | un32 | read |  |  |  |  |  |  |
     | `device_state` | Operating state: off, low power (eco search), fault, inverting. | `0x0201` | un8 | read |  |  |  |  |  | 0: Off, 1: Low power, 2: Fault, 9: Inverting |
     | `history_energy` | Lifetime output energy. Firmware 1.17+. | `0x1041` | un32 | read | 0.01 |  | kVAh |  |  |  |
@@ -749,7 +749,7 @@ Blue Smart IP22 / IP65 chargers. `device_family: charger` · [Example configurat
     | `charger_maximum_current` | Rated output current of the charger. | `0xEDDF` | un16 | read | 0.1 |  | A |  |  |  |
     | `charger_voltage` | Voltage at the charger output. | `0xEDD5` | un16 | read | 0.01 |  | V |  |  |  |
     | `device_mode` | Charger mode. Values not verified, VE.Can uses 1 charger only, 3 on, 4 off. | `0x0200` | un8 | read, write |  |  |  |  |  |  |
-    | `device_state` | Charge state: bulk, absorption, float, storage, ... | `0x0201` | un8 | read |  |  |  |  |  |  |
+    | `device_state` | Charge state: bulk, absorption, float, storage, ... | `0x0201` | un8 | read |  |  |  |  |  | 0: Not charging, 2: Fault, 3: Bulk, 4: Absorption, 5: Float, 6: Storage, 11: Power supply, 246: Repeated absorption, 247: Recondition, 248: Battery safe |
     | `device_uptime` | Seconds since the device started. | `0x0120` | un32 | read |  |  | s |  |  |  |
     | `error_code` | Error code, 0 no error. | `0x2009` | un8 | read |  |  |  |  |  |  |
     | `firmware_version` | Firmware version. | `0x0102` | un32 | read |  |  |  |  |  |  |
