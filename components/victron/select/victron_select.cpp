@@ -17,8 +17,16 @@ void HexSelect::control(const std::string &value) {
   auto index = this->index_of(value);
   if (!index.has_value() || *index >= this->values_.size())
     return;
-  // Reserved bits stay as the device reports them
-  const int64_t kept = this->has_value_ ? this->raw_ & ~this->mask_ : 0;
+  if (this->mask_ == -1) {
+    this->parent_->write_register(this->register_, this->type_, this->values_[*index], this->nvm_);
+    return;
+  }
+  // Reserved bits stay as the device reports them, so they must be known
+  if (!this->has_value_) {
+    ESP_LOGW(TAG, "Register 0x%04X not read yet, bits cannot be changed", this->register_);
+    return;
+  }
+  const int64_t kept = this->raw_ & ~this->mask_;
   this->parent_->write_register(this->register_, this->type_, kept | this->values_[*index], this->nvm_);
 }
 

@@ -35,15 +35,22 @@ TEST_F(VictronSelectTest, MaskKeepsReservedBitsWhenWriting) {
   EXPECT_EQ(sent_(), hex::encode_set(0x0200, raw, 1));
 }
 
-TEST_F(VictronSelectTest, MaskWritesPlainValueBeforeTheFirstRead) {
+TEST_F(VictronSelectTest, MaskNeedsValue) {
+  // The reserved bits are not known before the first read: writing would clear them
   this->select_.set_mask(0x0F);
   this->select_.make_call().set_option("On").perform();
   run_();
-  const uint8_t raw[1] = {1};
-  EXPECT_EQ(sent_(), hex::encode_set(0x0200, raw, 1));
+  EXPECT_EQ(sent_().find(":8"), std::string::npos);  // no Set
 }
 
-TEST_F(VictronSelectTest, WithoutMaskAnyOtherBitIsAnUnknownValue) {
+TEST_F(VictronSelectTest, WithoutMaskWritesBeforeTheFirstRead) {
+  this->select_.make_call().set_option("On").perform();
+  run_();
+  const uint8_t raw[1] = {1};
+  EXPECT_NE(sent_().find(hex::encode_set(0x0200, raw, 1)), std::string::npos);
+}
+
+TEST_F(VictronSelectTest, WithoutMaskAReservedBitKeepsTheLastOption) {
   answer_poll_(0x0200, {0x04});
   receive_(hex_register_frame(hex::RSP_ASYNC, 0x0200, {0x84}));
   EXPECT_EQ(std::string(this->select_.current_option()), "Off");
