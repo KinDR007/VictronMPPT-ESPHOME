@@ -219,7 +219,7 @@ Registers hold integers. `scale` and `offset` convert them: a charge current reg
 | `binary_sensor` | `bitmask` | On when any of these bits is set. Default: on for any non-zero value. |
 | `number` | `min_value`, `max_value`, `step` | Range in physical units. Presets fill them from the register limits, or with the full range of the type when the documents give none; narrow them to your system (e.g. `max_value: 15`). Required for a register without preset. |
 | `select` | `options` | `{raw value: label}`, required without preset. |
-| `select` | `mask` | Bits of the register that carry the option. Other bits are ignored when reading and kept as the device reports them when writing. Set by the preset `mppt/load_output_control` (`0x0F`: bit 7 is the lighting timer). |
+| `select` | `mask` | Bits of the register that carry the option. Other bits are ignored when reading and kept as the device reports them when writing. Set by the preset `mppt/load_output_control` (`0x0F`: bit 7 is the lighting timer). The register has to be read once before the select can change it. |
 | `sensor`, `number` | `available_all` | `true`: the raw value `0xFFFF` (`0x7FFF`, ...) is shown as a value instead of unknown. Set by presets whose documented value range includes it, e.g. `low_temperature_charge_current` (0xFFFF = 6553.5 A = use the maximum). |
 | `switch` | `on_value`, `off_value` | Raw values written for on and off. Default `1` and `0`. |
 | `switch` | `bitmask` | Instead of on/off values: sets or clears these bits and keeps the others. On when all bits are set. The register has to be read once before the switch can change it. |
