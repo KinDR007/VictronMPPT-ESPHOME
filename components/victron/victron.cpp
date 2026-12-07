@@ -1428,6 +1428,9 @@ void VictronComponent::handle_value_() {
   }
 
   if (label_ == "FW") {
+    if (this->firmware_version_text_sensor_ == nullptr || this->firmware_version_text_sensor_->has_state())
+      return;
+
     // 208 or 0208: version 2.08; C208: release candidate C of 2.08
     std::string text = value_;
     std::string candidate;
