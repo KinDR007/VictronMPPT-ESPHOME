@@ -603,8 +603,8 @@ static const char *charging_mode_text(int value) {
   }
 }
 
-// Codes 0..119 of the VE.Direct protocol document; the other texts follow the error list of
-// node-red-contrib-victron (MIT License, Copyright (c) 2018 Victron Energy BV)
+// The ERR table of the VE.Direct protocol document lists part of these codes; the other texts follow
+// the error list of node-red-contrib-victron (MIT License, Copyright (c) 2018 Victron Energy BV)
 static const char *error_code_text(int value) {
   switch (value) {
     case 0:
