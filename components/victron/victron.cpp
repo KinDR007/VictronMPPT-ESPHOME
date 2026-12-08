@@ -603,8 +603,9 @@ static const char *charging_mode_text(int value) {
   }
 }
 
-// The ERR table of the VE.Direct protocol document lists part of these codes; the other texts follow
-// the error list of node-red-contrib-victron (MIT License, Copyright (c) 2018 Victron Energy BV)
+// The ERR table of the VE.Direct protocol document lists part of these codes; 22, 23 and 200..215 follow
+// https://www.victronenergy.com/live/mppt-error-codes, the other texts the error list of
+// node-red-contrib-victron (MIT License, Copyright (c) 2018 Victron Energy BV)
 static const char *error_code_text(int value) {
   switch (value) {
     case 0:
@@ -648,9 +649,8 @@ static const char *error_code_text(int value) {
     case 21:
       return "Current sensor issue";
     case 22:
-      return "Temperature sensor miswired";
     case 23:
-      return "Charger temperature sensor disconnected";
+      return "Internal temperature sensor failure";
     case 24:
       return "Charger internal fan not detected";
     case 25:
@@ -741,12 +741,14 @@ static const char *error_code_text(int value) {
       return "Non-volatile history data invalid";
     case 200:
     case 201:
+      return "Internal DC voltage error";
     case 202:
+      return "Internal GFCI sensor error";
     case 203:
     case 205:
     case 212:
     case 215:
-      return "Internal error";
+      return "Internal supply voltage error";
     default:
       return "Unknown";
   }
@@ -1127,6 +1129,8 @@ static const char *device_type_text(int value) {
       return "Phoenix Smart IP43 Charger 24|16 (1+1)";
     case 0xA347:
       return "Phoenix Smart IP43 Charger 24|16 (3)";
+    case 0xA350:
+      return "Phoenix Smart IP43 Charger 12|50 (1+1) 120-240V";
     case 0xA381:
       return "BMV-712 Smart";
     case 0xA382:
@@ -1139,8 +1143,15 @@ static const char *device_type_text(int value) {
       return "SmartShunt 1000A/50mV";
     case 0xA38B:
       return "SmartShunt 2000A/50mV";
+    case 0xC030:
+      return "SmartShunt IP65 500A/50mV";
+    case 0xA401:
+      return "Inverter RS Solar 48V 6000VA";
     case 0xA442:
       return "Multi RS Solar 48V 6000VA 230V";
+    case 0xA443:
+      // Victron's own data (gui-v2, venus-docker) names 0xA442 and 0xA443 the same, the variant is not published
+      return "Multi RS Solar 48V 6000VA";
     // Additional PIDs mentioned in VE.Direct-HEX-Protocol specifications
     case 0xA2B1:
       return "Phoenix Inverter Smart 12V 5000VA 230Vac 64k";
@@ -1170,14 +1181,6 @@ static const char *device_type_text(int value) {
       return "Phoenix Inverter 24V 1200VA 120Vac 64k HS";
     case 0xA2FC:
       return "Phoenix Inverter 48V 1200VA 120Vac 64k HS";
-    case 0xA350:
-      return "Phoenix Smart IP43 Charger 12|50 (1+1) 120-240V";
-    case 0xA401:
-      return "Inverter RS Solar 48V 6000VA";
-    case 0xA443:
-      return "Multi RS Solar 48V 6000VA";
-    case 0xC030:
-      return "SmartShunt IP65 500A/50mV";
     case 0xA3F0:
       return "Orion XS 12V/12V-50A";
     case 0xA3F1:
@@ -1211,7 +1214,8 @@ static const char *device_type_text(int value) {
     case 0xA117:
       return "BlueSolar MPPT VE.Can 150|100";
     default:
-      // Victron assigns the whole range 0xA3F0..0xA3FF to the Orion XS family
+      // Victron assigns the whole range 0xA3F0..0xA3FF to the Orion XS family (gui-v2 src/productinfo.h,
+      // ProductId_OrionXs_Min / ProductId_OrionXs_Max)
       if (value >= 0xA3F0 && value <= 0xA3FF)
         return "Orion XS";
       return "Unknown";
