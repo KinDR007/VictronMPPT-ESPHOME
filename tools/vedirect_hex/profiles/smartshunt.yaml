@@ -168,6 +168,30 @@ hex:
       value: 436
       unit: min
       doc: "TTG; Text: TTG"
+    - id: 0xEDEC
+      name: battery_temperature
+      type: un16
+      access: r
+      value: 29815
+      scale: 0.01
+      unit: K
+      doc: "Temperature (1); BMV-702/712 and SmartShunt with the auxiliary input set to temperature; 0xFFFF not available"
+    - id: 0x0382
+      name: midpoint_voltage
+      type: un16
+      access: r
+      value: 1323
+      scale: 0.01
+      unit: V
+      doc: "Mid-point voltage (1); auxiliary input set to midpoint; 0xFFFF not available (VE.Can register list)"
+    - id: 0x0383
+      name: midpoint_deviation
+      type: sn16
+      access: r
+      value: 2
+      scale: 0.1
+      unit: "%"
+      doc: "Mid-point voltage deviation (1); auxiliary input set to midpoint; 0x7FFF not available (VE.Can register list)"
     - id: 0xEEB6
       name: synchronization_state
       type: un8
@@ -423,91 +447,91 @@ hex:
     - id: 0x0320
       name: alarm_low_voltage
       type: un16
-      access: rw
+      access: r
       value: 0
       scale: 0.1
       unit: V
       nvm: true
       min: 0
       max: 950
-      doc: "Alarm Low Voltage; default 0, range 0..95"
+      doc: "Alarm Low Voltage; default 0, range 0..95. Read-only until the scale is verified on a device: the BMV document gives step 0.1 V, the VE.Can register list sn16 in 0.01 V"
     - id: 0x0321
       name: alarm_low_voltage_clear
       type: un16
-      access: rw
+      access: r
       value: 0
       scale: 0.1
       unit: V
       nvm: true
       min: 0
       max: 950
-      doc: "Alarm Low Voltage Clear; default 0, range 0..95"
+      doc: "Alarm Low Voltage Clear; default 0, range 0..95. Read-only until the scale is verified on a device: the BMV document gives step 0.1 V, the VE.Can register list sn16 in 0.01 V"
     - id: 0x0322
       name: alarm_high_voltage
       type: un16
-      access: rw
+      access: r
       value: 0
       scale: 0.1
       unit: V
       nvm: true
       min: 0
       max: 950
-      doc: "Alarm High Voltage; default 0, range 0..95"
+      doc: "Alarm High Voltage; default 0, range 0..95. Read-only until the scale is verified on a device: the BMV document gives step 0.1 V, the VE.Can register list sn16 in 0.01 V"
     - id: 0x0323
       name: alarm_high_voltage_clear
       type: un16
-      access: rw
+      access: r
       value: 0
       scale: 0.1
       unit: V
       nvm: true
       min: 0
       max: 950
-      doc: "Alarm High Voltage Clear; default 0, range 0..95"
+      doc: "Alarm High Voltage Clear; default 0, range 0..95. Read-only until the scale is verified on a device: the BMV document gives step 0.1 V, the VE.Can register list sn16 in 0.01 V"
     - id: 0x0324
       name: alarm_low_starter
       type: un16
-      access: rw
+      access: r
       value: 0
       scale: 0.1
       unit: V
       nvm: true
       min: 0
       max: 950
-      doc: "Alarm Low Starter; default 0, range 0..95; BMV-702/712 only"
+      doc: "Alarm Low Starter; default 0, range 0..95; BMV-702/712 only. Read-only until the scale is verified on a device: the BMV document gives step 0.1 V, the VE.Can register list sn16 in 0.01 V"
     - id: 0x0325
       name: alarm_low_starter_clear
       type: un16
-      access: rw
+      access: r
       value: 0
       scale: 0.1
       unit: V
       nvm: true
       min: 0
       max: 950
-      doc: "Alarm Low Starter Clear; default 0, range 0..95; BMV-702/712 only"
+      doc: "Alarm Low Starter Clear; default 0, range 0..95; BMV-702/712 only. Read-only until the scale is verified on a device: the BMV document gives step 0.1 V, the VE.Can register list sn16 in 0.01 V"
     - id: 0x0326
       name: alarm_high_starter
       type: un16
-      access: rw
+      access: r
       value: 0
       scale: 0.1
       unit: V
       nvm: true
       min: 0
       max: 950
-      doc: "Alarm High Starter; default 0, range 0..95; BMV-702/712 only"
+      doc: "Alarm High Starter; default 0, range 0..95; BMV-702/712 only. Read-only until the scale is verified on a device: the BMV document gives step 0.1 V, the VE.Can register list sn16 in 0.01 V"
     - id: 0x0327
       name: alarm_high_starter_clear
       type: un16
-      access: rw
+      access: r
       value: 0
       scale: 0.1
       unit: V
       nvm: true
       min: 0
       max: 950
-      doc: "Alarm High Starter Clear; default 0, range 0..95; BMV-702/712 only"
+      doc: "Alarm High Starter Clear; default 0, range 0..95; BMV-702/712 only. Read-only until the scale is verified on a device: the BMV document gives step 0.1 V, the VE.Can register list sn16 in 0.01 V"
     - id: 0x0328
       name: alarm_low_soc
       type: un16
@@ -662,91 +686,91 @@ hex:
     - id: 0x0350
       name: relay_low_voltage
       type: un16
-      access: rw
+      access: r
       value: 0
       scale: 0.1
       unit: V
       nvm: true
       min: 0
       max: 950
-      doc: "Relay Low Voltage; default 0, range 0..95"
+      doc: "Relay Low Voltage; default 0, range 0..95. Read-only until the scale is verified on a device: the BMV document gives step 0.1 V, the VE.Can register list sn16 in 0.01 V"
     - id: 0x0351
       name: relay_low_voltage_clear
       type: un16
-      access: rw
+      access: r
       value: 0
       scale: 0.1
       unit: V
       nvm: true
       min: 0
       max: 950
-      doc: "Relay Low Voltage Clear; default 0, range 0..95"
+      doc: "Relay Low Voltage Clear; default 0, range 0..95. Read-only until the scale is verified on a device: the BMV document gives step 0.1 V, the VE.Can register list sn16 in 0.01 V"
     - id: 0x0352
       name: relay_high_voltage
       type: un16
-      access: rw
+      access: r
       value: 0
       scale: 0.1
       unit: V
       nvm: true
       min: 0
       max: 950
-      doc: "Relay High Voltage; default 0, range 0..95"
+      doc: "Relay High Voltage; default 0, range 0..95. Read-only until the scale is verified on a device: the BMV document gives step 0.1 V, the VE.Can register list sn16 in 0.01 V"
     - id: 0x0353
       name: relay_high_voltage_clear
       type: un16
-      access: rw
+      access: r
       value: 0
       scale: 0.1
       unit: V
       nvm: true
       min: 0
       max: 950
-      doc: "Relay High Voltage Clear; default 0, range 0..95"
+      doc: "Relay High Voltage Clear; default 0, range 0..95. Read-only until the scale is verified on a device: the BMV document gives step 0.1 V, the VE.Can register list sn16 in 0.01 V"
     - id: 0x0354
       name: relay_low_starter
       type: un16
-      access: rw
+      access: r
       value: 0
       scale: 0.1
       unit: V
       nvm: true
       min: 0
       max: 950
-      doc: "Relay Low Starter; default 0, range 0..95; BMV-702/712 only"
+      doc: "Relay Low Starter; default 0, range 0..95; BMV-702/712 only. Read-only until the scale is verified on a device: the BMV document gives step 0.1 V, the VE.Can register list sn16 in 0.01 V"
     - id: 0x0355
       name: relay_low_starter_clear
       type: un16
-      access: rw
+      access: r
       value: 0
       scale: 0.1
       unit: V
       nvm: true
       min: 0
       max: 950
-      doc: "Relay Low Starter Clear; default 0, range 0..95; BMV-702/712 only"
+      doc: "Relay Low Starter Clear; default 0, range 0..95; BMV-702/712 only. Read-only until the scale is verified on a device: the BMV document gives step 0.1 V, the VE.Can register list sn16 in 0.01 V"
     - id: 0x0356
       name: relay_high_starter
       type: un16
-      access: rw
+      access: r
       value: 0
       scale: 0.1
       unit: V
       nvm: true
       min: 0
       max: 950
-      doc: "Relay High Starter; default 0, range 0..95; BMV-702/712 only"
+      doc: "Relay High Starter; default 0, range 0..95; BMV-702/712 only. Read-only until the scale is verified on a device: the BMV document gives step 0.1 V, the VE.Can register list sn16 in 0.01 V"
     - id: 0x0357
       name: relay_high_starter_clear
       type: un16
-      access: rw
+      access: r
       value: 0
       scale: 0.1
       unit: V
       nvm: true
       min: 0
       max: 950
-      doc: "Relay High Starter Clear; default 0, range 0..95; BMV-702/712 only"
+      doc: "Relay High Starter Clear; default 0, range 0..95; BMV-702/712 only. Read-only until the scale is verified on a device: the BMV document gives step 0.1 V, the VE.Can register list sn16 in 0.01 V"
     - id: 0x035A
       name: relay_low_temperature
       type: un16

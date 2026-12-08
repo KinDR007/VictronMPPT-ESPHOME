@@ -20,6 +20,9 @@ static const uint8_t INIT_ED8E[] = {0x6B, 0xFF};
 static const uint8_t INIT_EEFF[] = {0xBD, 0xFF, 0xFF, 0xFF};
 static const uint8_t INIT_0FFF[] = {0x9A, 0x24};
 static const uint8_t INIT_0FFE[] = {0xB4, 0x01};
+static const uint8_t INIT_EDEC[] = {0x77, 0x74};
+static const uint8_t INIT_0382[] = {0x2B, 0x05};
+static const uint8_t INIT_0383[] = {0x02, 0x00};
 static const uint8_t INIT_EEB6[] = {0x01};
 static const uint8_t INIT_0300[] = {0x3B, 0xFC, 0xFF, 0xFF};
 static const uint8_t INIT_0301[] = {0xBD, 0xFF, 0xFF, 0xFF};
@@ -129,6 +132,9 @@ static const RegDef REGS[] = {
     {0xEEFF, Type::SN32, ACCESS_R, false, false, false, false, 0, 0, false, 0, INIT_EEFF, 4},  // consumed_ah
     {0x0FFF, Type::UN16, ACCESS_R, false, false, false, false, 0, 0, false, 0, INIT_0FFF, 2},  // state_of_charge
     {0x0FFE, Type::UN16, ACCESS_R, false, false, false, false, 0, 0, false, 0, INIT_0FFE, 2},  // time_to_go
+    {0xEDEC, Type::UN16, ACCESS_R, false, false, false, false, 0, 0, false, 0, INIT_EDEC, 2},  // battery_temperature
+    {0x0382, Type::UN16, ACCESS_R, false, false, false, false, 0, 0, false, 0, INIT_0382, 2},  // midpoint_voltage
+    {0x0383, Type::SN16, ACCESS_R, false, false, false, false, 0, 0, false, 0, INIT_0383, 2},  // midpoint_deviation
     {0xEEB6, Type::UN8, ACCESS_R, false, false, false, false, 0, 0, false, 0, INIT_EEB6, 1},  // synchronization_state
     {0x0300, Type::SN32, ACCESS_R, false, false, false, false, 0, 0, false, 0, INIT_0300, 4},  // deepest_discharge
     {0x0301, Type::SN32, ACCESS_R, false, false, false, false, 0, 0, false, 0, INIT_0301, 4},  // last_discharge
@@ -158,14 +164,14 @@ static const RegDef REGS[] = {
     {0x1009, Type::UN16, ACCESS_RW, true, false, true, true, 0, 990, false, 0, INIT_1009, 2},  // relay_low_soc_clear
     {0x1034, Type::SN16, ACCESS_R, false, false, true, true, -32768, 32767, false, 0, INIT_1034, 2},  // user_current_zero
     {0xEEFC, Type::UN8, ACCESS_RW, true, false, true, true, 0, 1, false, 0, INIT_EEFC, 1},  // alarm_buzzer
-    {0x0320, Type::UN16, ACCESS_RW, true, false, true, true, 0, 950, false, 0, INIT_0320, 2},  // alarm_low_voltage
-    {0x0321, Type::UN16, ACCESS_RW, true, false, true, true, 0, 950, false, 0, INIT_0321, 2},  // alarm_low_voltage_clear
-    {0x0322, Type::UN16, ACCESS_RW, true, false, true, true, 0, 950, false, 0, INIT_0322, 2},  // alarm_high_voltage
-    {0x0323, Type::UN16, ACCESS_RW, true, false, true, true, 0, 950, false, 0, INIT_0323, 2},  // alarm_high_voltage_clear
-    {0x0324, Type::UN16, ACCESS_RW, true, false, true, true, 0, 950, false, 0, INIT_0324, 2},  // alarm_low_starter
-    {0x0325, Type::UN16, ACCESS_RW, true, false, true, true, 0, 950, false, 0, INIT_0325, 2},  // alarm_low_starter_clear
-    {0x0326, Type::UN16, ACCESS_RW, true, false, true, true, 0, 950, false, 0, INIT_0326, 2},  // alarm_high_starter
-    {0x0327, Type::UN16, ACCESS_RW, true, false, true, true, 0, 950, false, 0, INIT_0327, 2},  // alarm_high_starter_clear
+    {0x0320, Type::UN16, ACCESS_R, true, false, true, true, 0, 950, false, 0, INIT_0320, 2},  // alarm_low_voltage
+    {0x0321, Type::UN16, ACCESS_R, true, false, true, true, 0, 950, false, 0, INIT_0321, 2},  // alarm_low_voltage_clear
+    {0x0322, Type::UN16, ACCESS_R, true, false, true, true, 0, 950, false, 0, INIT_0322, 2},  // alarm_high_voltage
+    {0x0323, Type::UN16, ACCESS_R, true, false, true, true, 0, 950, false, 0, INIT_0323, 2},  // alarm_high_voltage_clear
+    {0x0324, Type::UN16, ACCESS_R, true, false, true, true, 0, 950, false, 0, INIT_0324, 2},  // alarm_low_starter
+    {0x0325, Type::UN16, ACCESS_R, true, false, true, true, 0, 950, false, 0, INIT_0325, 2},  // alarm_low_starter_clear
+    {0x0326, Type::UN16, ACCESS_R, true, false, true, true, 0, 950, false, 0, INIT_0326, 2},  // alarm_high_starter
+    {0x0327, Type::UN16, ACCESS_R, true, false, true, true, 0, 950, false, 0, INIT_0327, 2},  // alarm_high_starter_clear
     {0x0328, Type::UN16, ACCESS_RW, true, false, true, true, 0, 990, false, 0, INIT_0328, 2},  // alarm_low_soc
     {0x0329, Type::UN16, ACCESS_RW, true, false, true, true, 0, 990, false, 0, INIT_0329, 2},  // alarm_low_soc_clear
     {0x032A, Type::UN16, ACCESS_RW, true, false, true, true, 17400, 37200, true, 0, INIT_032A, 2},  // alarm_low_temperature
@@ -180,14 +186,14 @@ static const RegDef REGS[] = {
     {0x034E, Type::UN8, ACCESS_RW, true, false, true, true, 0, 1, false, 0, INIT_034E, 1},  // relay_state_control
     {0x100A, Type::UN16, ACCESS_RW, true, false, true, true, 0, 500, false, 0, INIT_100A, 2},  // relay_minimal_enable_time
     {0x100B, Type::UN16, ACCESS_RW, true, false, true, true, 0, 500, false, 0, INIT_100B, 2},  // relay_disable_time
-    {0x0350, Type::UN16, ACCESS_RW, true, false, true, true, 0, 950, false, 0, INIT_0350, 2},  // relay_low_voltage
-    {0x0351, Type::UN16, ACCESS_RW, true, false, true, true, 0, 950, false, 0, INIT_0351, 2},  // relay_low_voltage_clear
-    {0x0352, Type::UN16, ACCESS_RW, true, false, true, true, 0, 950, false, 0, INIT_0352, 2},  // relay_high_voltage
-    {0x0353, Type::UN16, ACCESS_RW, true, false, true, true, 0, 950, false, 0, INIT_0353, 2},  // relay_high_voltage_clear
-    {0x0354, Type::UN16, ACCESS_RW, true, false, true, true, 0, 950, false, 0, INIT_0354, 2},  // relay_low_starter
-    {0x0355, Type::UN16, ACCESS_RW, true, false, true, true, 0, 950, false, 0, INIT_0355, 2},  // relay_low_starter_clear
-    {0x0356, Type::UN16, ACCESS_RW, true, false, true, true, 0, 950, false, 0, INIT_0356, 2},  // relay_high_starter
-    {0x0357, Type::UN16, ACCESS_RW, true, false, true, true, 0, 950, false, 0, INIT_0357, 2},  // relay_high_starter_clear
+    {0x0350, Type::UN16, ACCESS_R, true, false, true, true, 0, 950, false, 0, INIT_0350, 2},  // relay_low_voltage
+    {0x0351, Type::UN16, ACCESS_R, true, false, true, true, 0, 950, false, 0, INIT_0351, 2},  // relay_low_voltage_clear
+    {0x0352, Type::UN16, ACCESS_R, true, false, true, true, 0, 950, false, 0, INIT_0352, 2},  // relay_high_voltage
+    {0x0353, Type::UN16, ACCESS_R, true, false, true, true, 0, 950, false, 0, INIT_0353, 2},  // relay_high_voltage_clear
+    {0x0354, Type::UN16, ACCESS_R, true, false, true, true, 0, 950, false, 0, INIT_0354, 2},  // relay_low_starter
+    {0x0355, Type::UN16, ACCESS_R, true, false, true, true, 0, 950, false, 0, INIT_0355, 2},  // relay_low_starter_clear
+    {0x0356, Type::UN16, ACCESS_R, true, false, true, true, 0, 950, false, 0, INIT_0356, 2},  // relay_high_starter
+    {0x0357, Type::UN16, ACCESS_R, true, false, true, true, 0, 950, false, 0, INIT_0357, 2},  // relay_high_starter_clear
     {0x035A, Type::UN16, ACCESS_RW, true, false, true, true, 17400, 37200, true, 0, INIT_035A, 2},  // relay_low_temperature
     {0x035B, Type::UN16, ACCESS_RW, true, false, true, true, 17400, 37200, true, 0, INIT_035B, 2},  // relay_low_temperature_clear
     {0x035C, Type::UN16, ACCESS_RW, true, false, true, true, 17400, 37200, true, 0, INIT_035C, 2},  // relay_high_temperature
@@ -243,7 +249,7 @@ static const ProfileDef PROFILE_BMV_712 = {
     profile_bmv_712::BLOCKS,
     2,
     profile_bmv_712::REGS,
-    107,
+    110,
 };
 
 }  // namespace vedirect_emu

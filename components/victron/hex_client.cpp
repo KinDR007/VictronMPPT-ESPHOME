@@ -48,12 +48,25 @@ bool HexClient::request(uint8_t command, uint16_t id, const uint8_t *value, size
   return true;
 }
 
-bool HexClient::has_pending_get(uint16_t id) const {
+bool HexClient::has_pending(uint8_t command, uint16_t id) const {
   for (size_t i = 0; i < this->count_; i++) {
-    if (this->queue_[i].command == CMD_GET && this->queue_[i].id == id)
+    if (this->queue_[i].command == command && this->queue_[i].id == id)
       return true;
   }
   return false;
+}
+
+size_t HexClient::cancel(uint8_t command, uint16_t id) {
+  size_t kept = this->in_flight_ ? 1 : 0;
+  const size_t first = kept;
+  for (size_t i = first; i < this->count_; i++) {
+    if (this->queue_[i].command == command && this->queue_[i].id == id)
+      continue;
+    this->queue_[kept++] = this->queue_[i];
+  }
+  const size_t dropped = this->count_ - kept;
+  this->count_ = kept;
+  return dropped;
 }
 
 void HexClient::handle_frame(const Frame &frame, uint32_t now) {

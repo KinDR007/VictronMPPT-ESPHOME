@@ -17,7 +17,7 @@ static const uint8_t INIT_0140[] = {0x00, 0x01, 0x00, 0x00};
 static const uint8_t INIT_0150[] = {0x00, 0x00, 0x00, 0x00};
 static const uint8_t INIT_2202[] = {0xE6};
 static const uint8_t INIT_EDEF[] = {0x0C};
-static const uint8_t INIT_0201[] = {0x05};
+static const uint8_t INIT_0201[] = {0x09};
 static const uint8_t INIT_0207[] = {0x00, 0x00, 0x00, 0x00};
 static const uint8_t INIT_031C[] = {0x01, 0x00};
 static const uint8_t INIT_031E[] = {0x01, 0x00};
@@ -81,31 +81,31 @@ static const RegDef REGS[] = {
     {0x2205, Type::SN32, ACCESS_R, false, false, false, false, 0, 0, false, 0, INIT_2205, 4},  // ac_out_apparent_power
     {0xEB4E, Type::SN16, ACCESS_R, false, false, false, false, 0, 0, false, 0, INIT_EB4E, 2},  // inv_loop_get_iinv
     {0xED8D, Type::SN16, ACCESS_R, false, false, false, false, 0, 0, false, 0, INIT_ED8D, 2},  // dc_channel1_voltage
-    {0x0230, Type::UN16, ACCESS_W, false, false, false, false, 0, 0, false, 0, INIT_0230, 2},  // ac_out_voltage_setpoint
+    {0x0230, Type::UN16, ACCESS_RW, false, false, false, false, 0, 0, false, 0, INIT_0230, 2},  // ac_out_voltage_setpoint
     {0x0231, Type::UN16, ACCESS_R, false, false, false, false, 0, 0, false, 0, INIT_0231, 2},  // ac_out_voltage_setpoint_min
     {0x0232, Type::UN16, ACCESS_R, false, false, false, false, 0, 0, false, 0, INIT_0232, 2},  // ac_out_voltage_setpoint_max
-    {0x2206, Type::UN16, ACCESS_W, false, false, false, false, 0, 0, false, 0, INIT_2206, 2},  // ac_load_sense_power_threshold
-    {0x2207, Type::UN16, ACCESS_W, false, false, false, false, 0, 0, false, 0, INIT_2207, 2},  // ac_load_sense_power_clear
-    {0xEB03, Type::UN8, ACCESS_W, false, false, true, true, 0, 1, false, 0, INIT_EB03, 1},  // inv_wave_set50hz_not60hz
-    {0xEB04, Type::SN16, ACCESS_W, false, false, false, false, 0, 0, false, 0, INIT_EB04, 2},  // inv_oper_eco_mode_inv_min
-    {0xEB06, Type::UN8, ACCESS_W, false, false, false, false, 0, 0, false, 0, INIT_EB06, 1},  // inv_oper_eco_mode_retry_time
-    {0xEB10, Type::UN8, ACCESS_W, false, false, false, false, 0, 0, false, 0, INIT_EB10, 1},  // inv_oper_eco_load_detect_periods
-    {0x2210, Type::UN16, ACCESS_W, false, false, false, false, 0, 0, false, 0, INIT_2210, 2},  // shutdown_low_voltage_set
-    {0x0320, Type::UN16, ACCESS_W, false, false, false, false, 0, 0, false, 0, INIT_0320, 2},  // alarm_low_voltage_set
-    {0x0321, Type::UN16, ACCESS_W, false, false, false, false, 0, 0, false, 0, INIT_0321, 2},  // alarm_low_voltage_clear
+    {0x2206, Type::UN16, ACCESS_RW, false, false, false, false, 0, 0, false, 0, INIT_2206, 2},  // ac_load_sense_power_threshold
+    {0x2207, Type::UN16, ACCESS_RW, false, false, false, false, 0, 0, false, 0, INIT_2207, 2},  // ac_load_sense_power_clear
+    {0xEB03, Type::UN8, ACCESS_RW, false, false, true, true, 0, 1, false, 0, INIT_EB03, 1},  // inv_wave_set50hz_not60hz
+    {0xEB04, Type::SN16, ACCESS_RW, false, false, false, false, 0, 0, false, 0, INIT_EB04, 2},  // inv_oper_eco_mode_inv_min
+    {0xEB06, Type::UN8, ACCESS_RW, false, false, false, false, 0, 0, false, 0, INIT_EB06, 1},  // inv_oper_eco_mode_retry_time
+    {0xEB10, Type::UN8, ACCESS_RW, false, false, false, false, 0, 0, false, 0, INIT_EB10, 1},  // inv_oper_eco_load_detect_periods
+    {0x2210, Type::UN16, ACCESS_RW, false, false, false, false, 0, 0, false, 0, INIT_2210, 2},  // shutdown_low_voltage_set
+    {0x0320, Type::UN16, ACCESS_RW, false, false, false, false, 0, 0, false, 0, INIT_0320, 2},  // alarm_low_voltage_set
+    {0x0321, Type::UN16, ACCESS_RW, false, false, false, false, 0, 0, false, 0, INIT_0321, 2},  // alarm_low_voltage_clear
     {0x2211, Type::UN16, ACCESS_R, false, false, false, false, 0, 0, false, 0, INIT_2211, 2},  // voltage_range_min
     {0x2212, Type::UN16, ACCESS_R, false, false, false, false, 0, 0, false, 0, INIT_2212, 2},  // voltage_range_max
-    {0xEBBA, Type::UN8, ACCESS_W, false, false, true, true, 0, 1, false, 0, INIT_EBBA, 1},  // inv_prot_ubat_dyn_cutoff_enable
-    {0xEBB7, Type::UN16, ACCESS_W, false, false, false, false, 0, 0, false, 0, INIT_EBB7, 2},  // inv_prot_ubat_dyn_cutoff_factor
-    {0xEBB5, Type::UN16, ACCESS_W, false, false, false, false, 0, 0, false, 0, INIT_EBB5, 2},  // inv_prot_ubat_dyn_cutoff_factor2000
-    {0xEBB3, Type::UN16, ACCESS_W, false, false, false, false, 0, 0, false, 0, INIT_EBB3, 2},  // inv_prot_ubat_dyn_cutoff_factor250
-    {0xEBB2, Type::UN16, ACCESS_W, false, false, false, false, 0, 0, false, 0, INIT_EBB2, 2},  // inv_prot_ubat_dyn_cutoff_factor5
+    {0xEBBA, Type::UN8, ACCESS_RW, false, false, true, true, 0, 1, false, 0, INIT_EBBA, 1},  // inv_prot_ubat_dyn_cutoff_enable
+    {0xEBB7, Type::UN16, ACCESS_RW, false, false, false, false, 0, 0, false, 0, INIT_EBB7, 2},  // inv_prot_ubat_dyn_cutoff_factor
+    {0xEBB5, Type::UN16, ACCESS_RW, false, false, false, false, 0, 0, false, 0, INIT_EBB5, 2},  // inv_prot_ubat_dyn_cutoff_factor2000
+    {0xEBB3, Type::UN16, ACCESS_RW, false, false, false, false, 0, 0, false, 0, INIT_EBB3, 2},  // inv_prot_ubat_dyn_cutoff_factor250
+    {0xEBB2, Type::UN16, ACCESS_RW, false, false, false, false, 0, 0, false, 0, INIT_EBB2, 2},  // inv_prot_ubat_dyn_cutoff_factor5
     {0xEBB1, Type::UN16, ACCESS_R, false, false, false, false, 0, 0, false, 0, INIT_EBB1, 2},  // inv_prot_ubat_dyn_cutoff_voltage
     {0x034E, Type::UN8, ACCESS_RW, false, false, true, true, 0, 1, false, 0, INIT_034E, 1},  // relay_control
-    {0x034F, Type::UN8, ACCESS_W, false, false, false, false, 0, 0, false, 0, INIT_034F, 1},  // relay_mode
+    {0x034F, Type::UN8, ACCESS_RW, false, false, false, false, 0, 0, false, 0, INIT_034F, 1},  // relay_mode
 };
 
-static const TextField BLOCK_0[] = {{"AC_OUT_I", "50"}, {"AC_OUT_V", "23000"}, {"AR", "1"}, {"CS", "5"}, {"FW", "1.19"}, {"MODE", "2"}, {"PID", "0xA201"}, {"SER#", "HQ141112345"}, {"WARN", "1"}};
+static const TextField BLOCK_0[] = {{"AC_OUT_I", "50"}, {"AC_OUT_V", "23000"}, {"AR", "1"}, {"CS", "9"}, {"FW", "1.19"}, {"MODE", "2"}, {"PID", "0xA201"}, {"SER#", "HQ141112345"}, {"WARN", "1"}};
 static const TextBlock BLOCKS[] = {{BLOCK_0, 9}};
 
 }  // namespace vedirect_emu::profile_phoenix_inverter

@@ -1,6 +1,7 @@
 #include "victron_select.h"
 #include "../victron.h"
 #include "esphome/core/log.h"
+#include "esphome/core/version.h"
 
 #include <cinttypes>
 
@@ -34,11 +35,22 @@ void HexSelect::publish_value() {
   for (size_t i = 0; i < this->values_.size(); i++) {
     if (this->values_[i] != (this->raw_ & this->mask_))
       continue;
+#if ESPHOME_VERSION_CODE >= VERSION_CODE(2025, 11, 0)
+    // By index, so at() does not copy the label on every poll, Async message and Set echo (#283).
+    // ESPHome itself still copies it in publish_state(size_t) for the callback up to 2025.12
+    // and for the deprecated `state` member up to 2026.6; from 2026.7.0 on no copy is left.
+    if (i < this->size()) {
+      this->publish_state(i);
+      return;
+    }
+#else
+    // Older versions have no publish by index; publish_state copies the label anyway
     const auto option = this->at(i);
     if (option.has_value()) {
       this->publish_state(*option);
       return;
     }
+#endif
   }
   ESP_LOGW(TAG, "Register 0x%04X: value %" PRId64 " is not one of the options", this->register_, this->raw_);
 }

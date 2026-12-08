@@ -120,7 +120,7 @@ victron:
 | `hex.update_interval` | time | `10s` | How often register entities are read, unless they set their own `update_interval`. At least 100 ms. |
 | `hex.request_timeout` | time | `500ms` | Time to wait for an answer. Minimum `100ms`. |
 | `hex.retries` | int | `2` | Repeats of a request without answer (0 to 5). After 3 failed requests in a row the device counts as offline; the component retries every 10 s. |
-| `hex.keepalive` | time | `20s` | Sends a ping when nothing else was sent for this long. Phoenix Inverters with hibernation stop talking after 24 s without traffic. `0s` disables it. |
+| `hex.keepalive` | time | `20s` | Sends a ping when nothing else was sent for this long. A Phoenix Inverter in Hibernate mode (`device_mode` 253, Smart models) hibernates when no VE.Direct message arrives for 24 s and then answers only after its next text frame (at least every 30 s). `0s` disables it. |
 | `hex.min_write_interval` | time | `60s` | Minimum time between two writes of the same NVM register. Earlier writes are rejected with a warning. |
 | `hex.device_family` | `mppt`, `bmv`, `inverter`, `orion`, `charger` | none | Selects the presets of this product family, see [Presets](#presets). |
 | `on_hex_frame` | automation | | Runs for every HEX frame received, variable `frame` (`std::string`). For debugging. |
@@ -160,7 +160,7 @@ The device keeps sending its Text-mode blocks; HEX frames may arrive in the midd
 
 ### Asynchronous messages
 
-Some devices send changed values on their own: MPPT chargers with firmware 1.17 or newer send most registers on change as long as they received HEX frames in the last two minutes, which the polling and the keepalive ping ensure. The component passes them to the entities of that register and to the `on_async` trigger. Entities with `update_interval: never` are updated only by these messages and by write answers.
+Some devices send changed values on their own: MPPT chargers with firmware 1.17 or newer send most registers on change as long as they received HEX frames in the last two minutes, which the polling and the keepalive ping ensure. The component passes them to the entities of that register and to the `on_async` trigger. Entities with `update_interval: never` are updated only by these messages and by write answers; after the device was offline they stay unknown until the next one.
 
 ### Offline device
 
@@ -251,7 +251,9 @@ Validation rejects register entities on a hub without `protocol: hex`, `number`,
 ## Write safety
 
 - A write is sent only when you change an entity, press a button or run an action, never on its own.
-- A value equal to the last read value is not written (`Register 0x.... already has value ..., not written`). Buttons always write.
+- A value the register already has is not written (`Register 0x.... already has value ..., not written`): the last value read, or the last value of a write that is still waiting for its answer. Entities with `update_interval: never` always write, their value may be old. `victron.set_register` without an entity and buttons always write; `min_write_interval` still limits NVM writes.
+- A write without answer or with an error (`Write to register 0x.... not confirmed`, or `Set of register 0x.... failed`) shows the last value read again and reads the register again: the device may have applied a write whose answer was lost. Later writes of the same register that are still queued are dropped (`Dropped 1 queued writes to register 0x....`), they started from the failed one.
+- Several `switch` entities with `bitmask` on one register can be switched one after the other: each write starts from the value of the write before. On an NVM register `min_write_interval` applies to the whole register, so a second switch inside the interval is rejected.
 - NVM registers are written at most once per `min_write_interval`. Every NVM write is logged at INFO level with a counter since boot (`Writing NVM register 0xEDF0 = 100 (NVM write #3 since boot)`); a write inside the interval is rejected with a warning and the entity shows its last value.
 - Writes while the device is offline are rejected.
 - The component never saves settings implicitly. Products that need an explicit save (Phoenix Inverter) get a `button`, see [Device notes](#device-notes).
@@ -345,8 +347,8 @@ Do not drive a setting from a fast changing value (power, SOC) without a long de
 | Family | Notes |
 | --- | --- |
 | `mppt` | `device_mode` switches the charger on (1) or off (4). Firmware older than 1.42 also needs bit 1 of `remote_control_used` set after every power-up before `device_mode` works; the bit can only be set and is cleared at restart. The component does not set it on its own: use a `button` with `register: 0x0202`, `type: un32`, `value: 2`. `load_output_control` (models with load output) takes 0 (off), 1 (automatic, default), 2 and 3 (alternative levels), 4 (on, without discharge guard), 5 to 7 (user levels, AES). |
-| `bmv` | Most BMV / SmartShunt settings are NVM registers. The temperature alarm and relay levels accept the raw value 0 (disabled) or 17400 to 37200 (174 to 372 K); a `number` covers only the range and shows a disabled level as −273.15 °C, write 0 with `victron.set_register` to disable.  `synchronize`, `clear_history`, `zero_current` and `restore_defaults` are write-only commands; the Victron document does not give their payload, the presets assume `un8`. Verify on your device before relying on them. |
-| `inverter` | Most settings are write-only and live in RAM until `nvm_command` is written. Only `nvm_command` is an NVM register for the write rate limit, because it writes the flash: add a `button` with `preset: inverter/nvm_command` and `value: 1` and press it after changing settings. Keep `keepalive` below 24 s, otherwise an inverter with hibernation stops answering. |
+| `bmv` | Most BMV / SmartShunt settings are NVM registers. The voltage and starter voltage alarm and relay levels (registers 0x0320 to 0x0327 and 0x0350 to 0x0357) are read-only for now: the BMV document gives a step of 0.1 V, the VE.Can register list sn16 in 0.01 V, so a write could be 10x off. Check a level you set in VictronConnect against the value shown here and report it in an issue. The temperature alarm and relay levels accept the raw value 0 (disabled) or 17400 to 37200 (174 to 372 K); a `number` covers only the range and shows a disabled level as −273.15 °C, write 0 with `victron.set_register` to disable.  `synchronize`, `clear_history`, `zero_current` and `restore_defaults` are write-only commands; the Victron document does not give their payload, the presets assume `un8`. Verify on your device before relying on them. |
+| `inverter` | Settings live in RAM until `nvm_command` is written, also the read value of a setting can be one that is lost at the next restart. Only `nvm_command` is an NVM register for the write rate limit, because it writes the flash: add a `button` with `preset: inverter/nvm_command` and `value: 1` and press it after changing settings. The Phoenix document marks most settings "W" (write); the presets read them as well. A device that rejects the read (unknown id / not supported) stops the polling of that register, the entity then shows its value only after a write. Keep `keepalive` below 24 s for an inverter in Hibernate mode. |
 | `orion` | Orion XS reports its firmware as 24-bit version (`firmware_version_24bit`). Several settings have no range in the documents: set `min_value` and `max_value` of a `number` yourself. |
 | `charger` | Derived from related products and not verified on a device. Read a register before you write it. |
 
