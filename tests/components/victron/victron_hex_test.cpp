@@ -116,9 +116,20 @@ TEST_F(VictronHexTest, StartupOf24BitProduct) {
   receive_(frame(hex::RSP_PING, {0xFF, 0x7F}));
   run_();
   EXPECT_EQ(sent_(), hex::encode_get(0x0102));
-  receive_(reg(hex::RSP_GET, 0x0102, {0xFF, 0x12, 0x01}));
+  // Example of the Orion XS HEX document: identifier 0x00, then the version 0x0112FF
+  receive_(":702010000FF120139\n");
   EXPECT_EQ(this->fw24_.state, "01.12-official");
   EXPECT_FALSE(this->fw_.has_state());
+}
+
+TEST_F(VictronHexTest, StartupOf24BitProductWithoutIdentifier) {
+  run_();
+  sent_();
+  receive_(frame(hex::RSP_PING, {0xFF, 0x7F}));
+  run_();
+  sent_();
+  receive_(reg(hex::RSP_GET, 0x0102, {0xFF, 0x12, 0x01}));
+  EXPECT_EQ(this->fw24_.state, "01.12-official");
 }
 
 TEST_F(VictronHexTest, NoPollingBeforeStartup) {

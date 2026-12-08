@@ -121,6 +121,15 @@ TEST_F(VictronHexClientTest, FrameErrorIsRetried) {
   EXPECT_EQ(this->completed_[0].response.command, RSP_ERROR);
 }
 
+// Response 2 "Checksum error" of the Orion XS HEX document, example :2AAAAFF
+TEST_F(VictronHexClientTest, ChecksumErrorIsRetried) {
+  this->client_.get(0xEDF0);
+  tick_();
+  respond_(":2AAAAFF");
+  EXPECT_TRUE(this->completed_.empty());
+  EXPECT_EQ(this->sent_.size(), 2u);
+}
+
 TEST_F(VictronHexClientTest, UnknownCommandCompletes) {
   this->client_.request(CMD_APP_VERSION);
   tick_();

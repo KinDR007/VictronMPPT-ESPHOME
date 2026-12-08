@@ -1024,6 +1024,13 @@ TEST(VictronLookupTest, VictronPublicDataTables) {
       {"PID", "0xC030", "SmartShunt IP65 500A/50mV"},
       {"PID", "0xA3F9", "Orion XS"},
       {"PID", "0xA3F0", "Orion XS 12V/12V-50A"},
+      {"PID", "0xA07F", "All-In-1 SmartSolar MPPT 75/15 12V"},
+      {"PID", "0xA080", "SmartSolar MPPT 250|60 rev3"},
+      {"PID", "0xA081", "SmartSolar MPPT 250|70 rev3"},
+      {"PID", "0xA078", "BlueSolar MPPT 150|35 rev3"},
+      {"PID", "0xA117", "BlueSolar MPPT VE.Can 150|100 rev2"},
+      {"PID", "0xA2F9", "Phoenix Inverter 12V 1200VA 120Vac 64k HS"},
+      {"PID", "0x0200", "BMV-600S"},
   };
   for (const auto &c : CASES) {
     TestableVictron v;
@@ -1074,7 +1081,7 @@ TEST(VictronLookupTest, AllDeviceModes) {
     const char *text;
   };
   static const TestCase CASES[] = {
-      {"0", "Off"}, {"2", "On"}, {"4", "Off"}, {"5", "Eco"}, {"9", "Unknown"},
+      {"0", "Off"}, {"1", "Charger"}, {"2", "On"}, {"4", "Off"}, {"5", "Eco"}, {"253", "Hibernate"}, {"9", "Unknown"},
   };
   for (const auto &tc : CASES) {
     TestableVictron v;

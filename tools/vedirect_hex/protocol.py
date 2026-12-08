@@ -35,6 +35,7 @@ class Command(IntEnum):
 
 class Response(IntEnum):
     DONE = 0x1
+    CHECKSUM = 0x2
     UNKNOWN = 0x3
     ERROR = 0x4
     PING = 0x5
@@ -212,6 +213,8 @@ def describe(frame: Frame, from_device: bool | None = None) -> str:
         if cmd == Response.DONE:
             # Answer to App version or Product Id: the frame alone cannot tell
             return f"DONE value=0x{int.from_bytes(payload, 'little'):04X}"
+        if cmd == Response.CHECKSUM:
+            return "CHECKSUM error"
         if cmd == Response.UNKNOWN:
             return f"UNKNOWN command {int.from_bytes(payload, 'little'):#x}"
         if cmd == Response.ERROR:

@@ -401,9 +401,18 @@ void VictronComponent::handle_hex_complete_(const hex::Request &request, const h
       return;
     }
     case HEX_TAG_FIRMWARE_24BIT: {
+      if (response == nullptr || response->command != hex::RSP_GET || response->flags() != 0)
+        return;
+      // Identifier byte (0x00), then the version as un24 (Orion XS HEX document, VE.Can register list).
+      // Three bytes without identifier are accepted as well.
+      const uint8_t *data = response->value();
+      size_t length = response->value_length();
+      if (length == 4) {
+        data++;
+        length--;
+      }
       int64_t value;
-      if (response == nullptr || response->command != hex::RSP_GET || response->flags() != 0 ||
-          !hex::decode_int(hex::Type::UN24, response->value(), response->value_length(), value))
+      if (!hex::decode_int(hex::Type::UN24, data, length, value))
         return;
       const std::string text = hex::format_version_24bit(value);
       ESP_LOGI(TAG, "HEX firmware %s", text.c_str());
@@ -800,12 +809,16 @@ static const char *device_mode_text(int value) {
   switch (value) {
     case 0:
       return "Off";
+    case 1:
+      return "Charger";
     case 2:
       return "On";
     case 4:
       return "Off";
     case 5:
       return "Eco";
+    case 253:
+      return "Hibernate";
     default:
       return "Unknown";
   }
@@ -856,6 +869,13 @@ static const char *dc_monitor_mode_text(int value) {
 
 static const char *device_type_text(int value) {
   switch (value) {
+    // BMV-7xx HEX protocol document, product id list
+    case 0x200:
+      return "BMV-600S";
+    case 0x201:
+      return "BMV-602S";
+    case 0x202:
+      return "BMV-600HS";
     case 0x203:
       return "BMV-700";
     case 0x204:
@@ -1081,8 +1101,9 @@ static const char *device_type_text(int value) {
     case 0xA274:
       return "Phoenix Inverter 48V 1200VA 230V";
     case 0xA279:
-    case 0xA2F9:
       return "Phoenix Inverter 12V 1200VA 120V";
+    case 0xA2F9:
+      return "Phoenix Inverter 12V 1200VA 120Vac 64k HS";
     case 0xA27A:
       return "Phoenix Inverter 24V 1200VA 120V";
     case 0xA27C:
@@ -1196,7 +1217,7 @@ static const char *device_type_text(int value) {
     case 0xA077:
       return "BlueSolar MPPT 100|50 rev3";
     case 0xA078:
-      return "BlueSolar MPPT 150|35 rev2";
+      return "BlueSolar MPPT 150|35 rev3";
     case 0xA079:
       return "BlueSolar MPPT 75|10 rev2";
     case 0xA07A:
@@ -1206,13 +1227,19 @@ static const char *device_type_text(int value) {
     case 0xA07C:
       return "BlueSolar MPPT 75/10 rev3";
     case 0xA07E:
-      return "SmartSolar Charger MPPT 100/30";
+      return "SmartSolar MPPT 100/30 12V";
+    case 0xA07F:
+      return "All-In-1 SmartSolar MPPT 75/15 12V";
+    case 0xA080:
+      return "SmartSolar MPPT 250|60 rev3";
+    case 0xA081:
+      return "SmartSolar MPPT 250|70 rev3";
     case 0xA110:
       return "SmartSolar MPPT RS 450/100";
     case 0xA111:
       return "SmartSolar MPPT RS 450/200";
     case 0xA117:
-      return "BlueSolar MPPT VE.Can 150|100";
+      return "BlueSolar MPPT VE.Can 150|100 rev2";
     default:
       // Victron assigns the whole range 0xA3F0..0xA3FF to the Orion XS family (gui-v2 src/productinfo.h,
       // ProductId_OrionXs_Min / ProductId_OrionXs_Max)
