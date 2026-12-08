@@ -496,8 +496,9 @@ void VictronComponent::dispatch_register_frame_(const hex::Frame &frame) {
 void VictronComponent::set_failed_(uint16_t id) {
   // Later Sets of the register started from this one (bits of another switch, duplicate check): drop them
   const size_t dropped = this->hex_client_.cancel(hex::CMD_SET, id);
-  if (dropped > 0)
+  if (dropped > 0) {
     ESP_LOGW(TAG, "Dropped %u queued writes to register 0x%04X", static_cast<unsigned>(dropped), id);
+  }
   this->settle_set_(id);
   for (auto *binding : this->hex_bindings_) {
     if (binding->get_register() == id)
