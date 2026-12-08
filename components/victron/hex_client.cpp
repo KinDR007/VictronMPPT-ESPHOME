@@ -4,7 +4,7 @@ namespace esphome::victron::hex {
 
 bool matches(uint8_t command, uint16_t id, const Frame &response) {
   const uint8_t rsp = response.command;
-  if (rsp == RSP_ERROR || rsp == RSP_UNKNOWN)
+  if (rsp == RSP_CHECKSUM || rsp == RSP_ERROR || rsp == RSP_UNKNOWN)
     return true;
   switch (command) {
     case CMD_GET:
@@ -75,8 +75,9 @@ void HexClient::handle_frame(const Frame &frame, uint32_t now) {
   const Request &request = this->queue_[0];
   if (!matches(request.command, request.id, frame))
     return;
-  // A frame error answers a corrupted request: send it again
-  if (frame.command == RSP_ERROR && frame.word() == FRAME_ERROR && this->attempts_ <= this->retries_) {
+  // A frame or checksum error answers a corrupted request: send it again
+  const bool frame_error = frame.command == RSP_CHECKSUM || (frame.command == RSP_ERROR && frame.word() == FRAME_ERROR);
+  if (frame_error && this->attempts_ <= this->retries_) {
     this->send_(now);
     return;
   }
