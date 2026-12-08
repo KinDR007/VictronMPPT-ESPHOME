@@ -50,11 +50,11 @@ SmartSolar / BlueSolar MPPT. `device_family: mppt` · [Example configuration](ex
 
     | Preset | Description | Options | NVM |
     | --- | --- | --- | --- |
-    | `device_mode` | Switches the charger on or off. | 1: On, 4: Off |  |
+    | `device_mode` | Switches the charger on or off. Firmware 1.16 and lower report off as 0 (shown as a number). | 1: On, 4: Off |  |
     | `load_output_control` | Load output mode: off, BatteryLife, fixed levels, user defined levels, on, automatic energy selector. Only the lower 4 bits are the mode, the upper bits (bit 7 lighting timer) are kept when writing. | 0: Off, 1: Auto (BatteryLife), 2: Alternative 1, 3: Alternative 2, 4: On, 5: User defined 1, 6: User defined 2, 7: Automatic energy selector |  |
     | `relay_operation_mode` | What drives the relay: panel or battery voltage, temperature, error, float, day detection, load control. | 0: Always off, 1: Panel voltage high, 2: Internal temperature high, 3: Battery voltage low, 4: Equalisation active, 5: Error condition, 6: Internal temperature low, 7: Battery voltage high, 8: Float or storage, 9: Day detection, 10: Load control |  |
     | `rx_port_operation_mode` | Function of the VE.Direct RX pin: remote on/off or load output control. | 0: Remote on/off, 1: Load output configuration, 2: Load remote control inverted, 3: Load remote control normal |  |
-    | `tx_port_operation_mode` | Function of the VE.Direct TX pin. Anything but 0 stops the communication with the ESP. | 0: Normal communication, 1: Energy pulse (0.01 kWh), 2: Lighting PWM normal, 3: Lighting PWM inverted, 4: Virtual load output |  |
+    | `tx_port_operation_mode` | Function of the VE.Direct TX pin. Anything but 0 stops the Text output; HEX requests are still answered. 2 and 3 need the lighting controller timer, 4 only models without a real load output. | 0: Normal communication, 1: Energy pulse (0.01 kWh), 2: Lighting PWM normal, 3: Lighting PWM inverted, 4: Virtual load output |  |
 
 === "Number (34)"
 
@@ -166,7 +166,7 @@ SmartSolar / BlueSolar MPPT. `device_family: mppt` · [Example configuration](ex
     | `charger_internal_temperature` | Internal temperature of the charger. | `0xEDDB` | sn16 | read | 0.01 |  | °C |  |  |  |
     | `charger_maximum_current` | Rated output current of the charger. | `0xEDDF` | un16 | read | 0.1 |  | A |  |  |  |
     | `charger_voltage` | Voltage at the battery terminals of the charger. | `0xEDD5` | un16 | read | 0.01 |  | V |  |  |  |
-    | `device_mode` | Switches the charger on or off. | `0x0200` | un8 | read, write |  |  |  |  |  | 1: On, 4: Off |
+    | `device_mode` | Switches the charger on or off. Firmware 1.16 and lower report off as 0 (shown as a number). | `0x0200` | un8 | read, write |  |  |  |  |  | 1: On, 4: Off |
     | `device_off_reason` | Bit mask why the charger is off: no input power, power switch, soft switch, remote input, BMS, ... | `0x0207` | un32 | read |  |  |  |  |  |  |
     | `device_state` | Charge state: bulk, absorption, float, storage, equalise, external control, ... | `0x0201` | un8 | read |  |  |  |  |  | 0: Not charging, 2: Fault, 3: Bulk, 4: Absorption, 5: Float, 6: Storage, 7: Manual equalise, 245: Wake-up, 247: Auto equalise, 250: Blocked, 252: External control, 255: Unavailable |
     | `equalisation_current_level` | Equalisation current in % of `battery_maximum_current`. | `0xEDE4` | un8 | read, write |  |  | % | yes |  |  |
@@ -230,7 +230,7 @@ SmartSolar / BlueSolar MPPT. `device_family: mppt` · [Example configuration](ex
     | `total_charge_current` | Charge current of the whole group. | `0x2013` | sn32 | read, write | 0.001 |  | A |  |  |  |
     | `total_dc_input_power` | Input power of the whole group. | `0x2027` | un32 | read, write | 0.01 |  | W |  |  |  |
     | `tracker_mode` | 0 off, 1 voltage or current limited, 2 MPP tracking. | `0xEDB3` | un8 | read |  |  |  |  |  | 0: Off, 1: Voltage or current limited, 2: MPP tracker, 255: Not available |
-    | `tx_port_operation_mode` | Function of the VE.Direct TX pin. Anything but 0 stops the communication with the ESP. | `0xED9E` | un8 | read, write |  |  |  |  | 0 … 4 | 0: Normal communication, 1: Energy pulse (0.01 kWh), 2: Lighting PWM normal, 3: Lighting PWM inverted, 4: Virtual load output |
+    | `tx_port_operation_mode` | Function of the VE.Direct TX pin. Anything but 0 stops the Text output; HEX requests are still answered. 2 and 3 need the lighting controller timer, 4 only models without a real load output. | `0xED9E` | un8 | read, write |  |  |  |  | 0 … 4 | 0: Normal communication, 1: Energy pulse (0.01 kWh), 2: Lighting PWM normal, 3: Lighting PWM inverted, 4: Virtual load output |
     | `user_yield` | Resettable yield. | `0xEDDC` | un32 | read | 0.01 |  | kWh |  |  |  |
     | `voltage_compensation` | Compensation of the voltage drop in the battery cables. | `0xEDCA` | un16 | read, write | 0.01 |  | V | yes |  |  |
     | `voltage_settings_range` | Low byte lowest, high byte highest system voltage in V. | `0xEDCE` | un16 | read |  |  |  |  |  |  |
@@ -293,7 +293,7 @@ BMV-70x, BMV-712, SmartShunt. `device_family: bmv` · [Example configuration](ex
     | `current_threshold` | Currents below this value count as zero. | 0 … 2 A | yes |
     | `discharge_floor` | State of charge the time-to-go counts down to; also the relay low SOC switch level. | 0 … 99 % | yes |
     | `peukert_coefficient` | Peukert exponent of the battery. | 1 … 1.5 | yes |
-    | `relay_disable_time` | Minimum time the relay stays off. | 0 … 500 min | yes |
+    | `relay_disable_time` | Time the relay stays closed after its condition has disappeared (VE.Can register list). | 0 … 500 min | yes |
     | `relay_high_temperature` | Relay high temperature switch level. Raw 0 disables, write it with `victron.set_register` (a number accepts 174 … 372 K only and shows a disabled level as −273.15 °C). BMV-702/712. | -99.15 … 98.85 °C | yes |
     | `relay_high_temperature_clear` | Relay high temperature release level. Raw 0 disables, write it with `victron.set_register` (a number accepts 174 … 372 K only and shows a disabled level as −273.15 °C). BMV-702/712. | -99.15 … 98.85 °C | yes |
     | `relay_low_soc_clear` | Relay low state of charge release level; the switch level is `discharge_floor`. | 0 … 99 % | yes |
@@ -314,10 +314,10 @@ BMV-70x, BMV-712, SmartShunt. `device_family: bmv` · [Example configuration](ex
     | Preset | Description | Value |
     | --- | --- | --- |
     | `alarm_acknowledge` | Acknowledges an active alarm. | not documented, untested |
-    | `clear_history` | Clears the history data. | not documented, untested |
+    | `clear_history` | Clears the history data. | no payload (VE.Can), sent as un8, untested |
     | `restore_defaults` | Restores the factory settings. | not documented, untested |
-    | `synchronize` | Sets the state of charge to 100 % (manual synchronisation). | not documented, untested |
-    | `zero_current` | Calibrates the zero point of the current measurement. Run it with no load and no charge. | not documented, untested |
+    | `synchronize` | Sets the state of charge to 100 % (manual synchronisation). | no payload (VE.Can), sent as un8, untested |
+    | `zero_current` | Calibrates the zero point of the current measurement. Run it with no load and no charge. | no payload (VE.Can), sent as un8, untested |
 
 ??? note "External control and advanced (2)"
 
@@ -393,7 +393,7 @@ BMV-70x, BMV-712, SmartShunt. `device_family: bmv` · [Example configuration](ex
     | `power` | Battery power. | `0xED8E` | sn16 | read |  |  | W |  |  |  |
     | `product_id` | Product id. | `0x0100` | un32 | read |  |  |  |  |  |  |
     | `product_revision` | Hardware revision. BMV-712. | `0x0101` | un24 | read |  |  |  |  |  |  |
-    | `relay_disable_time` | Minimum time the relay stays off. | `0x100B` | un16 | read, write |  |  | min | yes | 0 … 500 |  |
+    | `relay_disable_time` | Time the relay stays closed after its condition has disappeared (VE.Can register list). | `0x100B` | un16 | read, write |  |  | min | yes | 0 … 500 |  |
     | `relay_high_starter` | Relay starter battery high voltage switch level, 0 disables. BMV-702/712. | `0x0356` | un16 | read | 0.1 |  | V | yes | 0 … 950 |  |
     | `relay_high_starter_clear` | Relay starter battery high voltage release level. BMV-702/712. | `0x0357` | un16 | read | 0.1 |  | V | yes | 0 … 950 |  |
     | `relay_high_temperature` | Relay high temperature switch level. Raw 0 disables, write it with `victron.set_register` (a number accepts 174 … 372 K only and shows a disabled level as −273.15 °C). BMV-702/712. | `0x035C` | un16 | read, write | 0.01 | -273.15 | °C | yes | 17400 … 37200 |  |
@@ -465,9 +465,9 @@ Phoenix Inverter. `device_family: inverter` · [Example configuration](examples/
 
     | Preset | Description | Options | NVM |
     | --- | --- | --- | --- |
-    | `device_mode` | Inverter on, off, eco or hibernate mode. Hibernate (firmware 1.15+) starts only when no VE.Direct message arrives for 24 s, so not while the keepalive runs. | 2: Inverter on, 4: Off, 5: Eco, 253: Hibernate |  |
+    | `device_mode` | Inverter on, off, eco or hibernate mode. Hibernate: firmware 1.15+, Smart models (capabilities bit 28); it starts only when no VE.Direct message arrives for 24 s, so not while the keepalive runs. Not stored until `nvm_command` saves it. | 2: Inverter on, 4: Off, 5: Eco, 253: Hibernate |  |
     | `inv_wave_set50hz_not60hz` | Output frequency 50 or 60 Hz. Takes effect after `nvm_command` save. | 0: 60 Hz, 1: 50 Hz |  |
-    | `relay_mode` | What drives the relay: normal operation, warnings and alarms, battery low, external fan, disabled or remote. | 0: Warnings and alarms, 2: Remote, 3: Disabled, 4: Normal operation, 5: Battery low, 6: External fan |  |
+    | `relay_mode` | What drives the relay: normal operation, warnings and alarms, battery low, external fan, disabled or remote. Not stored until `nvm_command` saves it. | 0: Warnings and alarms, 2: Remote, 3: Disabled, 4: Normal operation, 5: Battery low, 6: External fan |  |
 
 === "Number (9)"
 
@@ -525,8 +525,8 @@ Phoenix Inverter. `device_family: inverter` · [Example configuration](examples/
     | `capabilities1` | Bit mask of the features the model supports. | `0x0140` | un32 | read |  |  |  |  |  |  |
     | `capabilities_ble` | Bit mask of the Bluetooth features. Smart models. | `0x0150` | un32 | read |  |  |  |  |  |  |
     | `dc_channel1_voltage` | Battery voltage. | `0xED8D` | sn16 | read | 0.01 |  | V |  |  |  |
-    | `device_mode` | Inverter on, off, eco or hibernate mode. Hibernate (firmware 1.15+) starts only when no VE.Direct message arrives for 24 s, so not while the keepalive runs. | `0x0200` | un8 | read, write |  |  |  |  |  | 2: Inverter on, 4: Off, 5: Eco, 253: Hibernate |
-    | `device_off_reason_2` | Bit mask why the inverter is off: no input power, soft switch, remote input, internal. Firmware 1.17+. | `0x0207` | un32 | read |  |  |  |  |  |  |
+    | `device_mode` | Inverter on, off, eco or hibernate mode. Hibernate: firmware 1.15+, Smart models (capabilities bit 28); it starts only when no VE.Direct message arrives for 24 s, so not while the keepalive runs. Not stored until `nvm_command` saves it. | `0x0200` | un8 | read, write |  |  |  |  |  | 2: Inverter on, 4: Off, 5: Eco, 253: Hibernate |
+    | `device_off_reason_2` | Bit mask why the inverter is off: no input power, soft switch, remote input, internal, PayGo. Firmware 1.17+. | `0x0207` | un32 | read |  |  |  |  |  |  |
     | `device_state` | Operating state: off, low power (eco search), fault, inverting. | `0x0201` | un8 | read |  |  |  |  |  | 0: Off, 1: Low power, 2: Fault, 9: Inverting |
     | `history_energy` | Lifetime output energy. Firmware 1.17+. | `0x1041` | un32 | read | 0.01 |  | kVAh |  |  |  |
     | `history_time` | Lifetime operating time. Firmware 1.17+. | `0x1040` | un32 | read |  |  | s |  |  |  |
@@ -546,7 +546,7 @@ Phoenix Inverter. `device_family: inverter` · [Example configuration](examples/
     | `product_id` | Product id. | `0x0100` | un32 | read |  |  |  |  |  |  |
     | `product_revision` | Hardware revision. | `0x0101` | un24 | read |  |  |  |  |  |  |
     | `relay_control` | Opens (0) or closes (1) the relay. Takes effect only with `relay_mode` Remote; reads the actual state. | `0x034E` | un8 | read, write |  |  |  |  | 0 … 1 |  |
-    | `relay_mode` | What drives the relay: normal operation, warnings and alarms, battery low, external fan, disabled or remote. | `0x034F` | un8 | read, write |  |  |  |  |  | 0: Warnings and alarms, 2: Remote, 3: Disabled, 4: Normal operation, 5: Battery low, 6: External fan |
+    | `relay_mode` | What drives the relay: normal operation, warnings and alarms, battery low, external fan, disabled or remote. Not stored until `nvm_command` saves it. | `0x034F` | un8 | read, write |  |  |  |  |  | 0: Warnings and alarms, 2: Remote, 3: Disabled, 4: Normal operation, 5: Battery low, 6: External fan |
     | `restore_default` | Restores the factory settings. | `0x0004` | un8 | write |  |  |  |  |  |  |
     | `serial_number` | Serial number. | `0x010A` | string | read |  |  |  |  |  |  |
     | `settings_changed` | Unix time set by apps when they change settings, no effect on the inverter. Firmware 1.17+. | `0xEC41` | un32 | read, write |  |  |  |  |  |  |
@@ -577,21 +577,21 @@ Orion XS. `device_family: orion` · [Example configuration](examples/orion-xs-he
     | --- | --- | --- | --- |
     | `battery_type` | Battery type: built-in LiFePO4 or user defined. | 1: LiFePO4, 255: User defined | yes |
     | `device_function` | Operating mode: battery charger or power supply (PSU). | 0: Charger, 1: PSU | yes |
-    | `device_mode` | Switches the device on or off. | 1: On, 4: Off |  |
+    | `device_mode` | Switches the device on or off. The device may report off as 0 and on as 3 (Orion XS document), shown as numbers. | 1: On, 4: Off |  |
 
 === "Number (23)"
 
     | Preset | Description | Range | NVM |
     | --- | --- | --- | --- |
-    | `automatic_equalisation_mode` | Automatic equalisation interval: 0 off, 1 every day, 2 every other day and so on (days). | 0 … 250 | yes |
+    | `automatic_equalisation_mode` | Automatic equalisation: 0 off, 1..250. The MPPT document defines it as the interval in days, the Orion XS document gives only the range. | 0 … 250 | yes |
     | `battery_absorption_time_limit` | Maximum time in absorption. | range of the type, narrow it with `min_value` / `max_value` | yes |
-    | `battery_absorption_voltage` | Absorption voltage. Needs `battery_type` user defined. | range of the type, narrow it with `min_value` / `max_value` | yes |
+    | `battery_absorption_voltage` | Absorption voltage. Needs `battery_type` user defined (MPPT document, not stated for the Orion XS). | range of the type, narrow it with `min_value` / `max_value` | yes |
     | `battery_bulk_time_limit` | Maximum time in bulk. | range of the type, narrow it with `min_value` / `max_value` | yes |
-    | `battery_equalisation_voltage` | Equalisation voltage. Needs `battery_type` user defined. | range of the type, narrow it with `min_value` / `max_value` | yes |
-    | `battery_float_voltage` | Float voltage. Needs `battery_type` user defined. | range of the type, narrow it with `min_value` / `max_value` | yes |
+    | `battery_equalisation_voltage` | Equalisation voltage. Needs `battery_type` user defined (MPPT document, not stated for the Orion XS). | range of the type, narrow it with `min_value` / `max_value` | yes |
+    | `battery_float_voltage` | Float voltage. Needs `battery_type` user defined (MPPT document, not stated for the Orion XS). | range of the type, narrow it with `min_value` / `max_value` | yes |
     | `battery_low_temperature_level` | Charging stops or is reduced below this battery temperature. | range of the type, narrow it with `min_value` / `max_value` | yes |
     | `battery_maximum_current` | Maximum charge current. | range of the type, narrow it with `min_value` / `max_value` | yes |
-    | `battery_temperature_compensation` | Temperature compensation of the charge voltages. Needs `battery_type` user defined. | range of the type, narrow it with `min_value` / `max_value` | yes |
+    | `battery_temperature_compensation` | Temperature compensation of the charge voltages. Needs `battery_type` user defined (MPPT document, not stated for the Orion XS). | range of the type, narrow it with `min_value` / `max_value` | yes |
     | `battery_voltage` | System voltage: 12, 24 or 48 V. | range of the type, narrow it with `min_value` / `max_value` | yes |
     | `battery_voltage_setting` | System voltage setting: 12, 24 or 48 V. | range of the type, narrow it with `min_value` / `max_value` | yes |
     | `delayed_start_voltage` | Input voltage for the delayed start (with `start_delay`). | range of the type, narrow it with `min_value` / `max_value` | yes |
@@ -632,17 +632,17 @@ Orion XS. `device_family: orion` · [Example configuration](examples/orion-xs-he
     | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
     | `adaptive_mode` | Adaptive absorption time: the charger shortens absorption after a shallow discharge. | `0xEDFE` | un8 | read, write |  |  |  | yes | 0 … 1 |  |
     | `auto_equalise_stop_on_voltage` | Stops automatic equalisation when the equalisation voltage is reached. | `0xEDE5` | un8 | read, write |  |  |  | yes | 0 … 1 |  |
-    | `automatic_equalisation_mode` | Automatic equalisation interval: 0 off, 1 every day, 2 every other day and so on (days). | `0xEDFD` | un8 | read, write |  |  |  | yes | 0 … 250 |  |
+    | `automatic_equalisation_mode` | Automatic equalisation: 0 off, 1..250. The MPPT document defines it as the interval in days, the Orion XS document gives only the range. | `0xEDFD` | un8 | read, write |  |  |  | yes | 0 … 250 |  |
     | `battery_absorption_time_limit` | Maximum time in absorption. | `0xEDFB` | un16 | read, write | 0.01 |  | h | yes |  |  |
-    | `battery_absorption_voltage` | Absorption voltage. Needs `battery_type` user defined. | `0xEDF7` | un16 | read, write | 0.01 |  | V | yes |  |  |
+    | `battery_absorption_voltage` | Absorption voltage. Needs `battery_type` user defined (MPPT document, not stated for the Orion XS). | `0xEDF7` | un16 | read, write | 0.01 |  | V | yes |  |  |
     | `battery_bulk_time_limit` | Maximum time in bulk. | `0xEDFC` | un16 | read, write | 0.01 |  | h | yes |  |  |
     | `battery_charge_current` | Battery charge current. | `0x200A` | sn32 | read | 0.001 |  | A |  |  |  |
-    | `battery_equalisation_voltage` | Equalisation voltage. Needs `battery_type` user defined. | `0xEDF4` | un16 | read, write | 0.01 |  | V | yes |  |  |
-    | `battery_float_voltage` | Float voltage. Needs `battery_type` user defined. | `0xEDF6` | un16 | read, write | 0.01 |  | V | yes |  |  |
+    | `battery_equalisation_voltage` | Equalisation voltage. Needs `battery_type` user defined (MPPT document, not stated for the Orion XS). | `0xEDF4` | un16 | read, write | 0.01 |  | V | yes |  |  |
+    | `battery_float_voltage` | Float voltage. Needs `battery_type` user defined (MPPT document, not stated for the Orion XS). | `0xEDF6` | un16 | read, write | 0.01 |  | V | yes |  |  |
     | `battery_low_temperature_level` | Charging stops or is reduced below this battery temperature. | `0xEDE0` | sn16 | read, write | 0.01 |  | °C | yes |  |  |
     | `battery_maximum_current` | Maximum charge current. | `0xEDF0` | un16 | read, write | 0.1 |  | A | yes |  |  |
     | `battery_temperature` | Battery temperature. | `0xEDEC` | un16 | read | 0.01 | -273.15 | °C |  |  |  |
-    | `battery_temperature_compensation` | Temperature compensation of the charge voltages. Needs `battery_type` user defined. | `0xEDF2` | sn16 | read, write | 0.01 |  | mV/K | yes |  |  |
+    | `battery_temperature_compensation` | Temperature compensation of the charge voltages. Needs `battery_type` user defined (MPPT document, not stated for the Orion XS). | `0xEDF2` | sn16 | read, write | 0.01 |  | mV/K | yes |  |  |
     | `battery_temperature_sense` | Battery temperature from an external sensor, must be written at least once a minute. | `0x2003` | sn16 | read, write | 0.01 |  | °C |  |  |  |
     | `battery_type` | Battery type: built-in LiFePO4 or user defined. | `0xEDF1` | un8 | read, write |  |  |  | yes |  | 1: LiFePO4, 255: User defined |
     | `battery_voltage` | System voltage: 12, 24 or 48 V. | `0xEDEF` | un8 | read, write |  |  | V | yes |  |  |
@@ -664,7 +664,7 @@ Orion XS. `device_family: orion` · [Example configuration](examples/orion-xs-he
     | `cycle_sequence_number` | Start time of the current charge cycle. | `0x1099` | un32 | read |  |  | s |  |  |  |
     | `delayed_start_voltage` | Input voltage for the delayed start (with `start_delay`). | `0xEE38` | un16 | read, write | 0.01 |  | V | yes |  |  |
     | `device_function` | Operating mode: battery charger or power supply (PSU). | `0x0206` | un8 | read, write |  |  |  | yes | 0 … 1 | 0: Charger, 1: PSU |
-    | `device_mode` | Switches the device on or off. | `0x0200` | un8 | read, write |  |  |  |  |  | 1: On, 4: Off |
+    | `device_mode` | Switches the device on or off. The device may report off as 0 and on as 3 (Orion XS document), shown as numbers. | `0x0200` | un8 | read, write |  |  |  |  |  | 1: On, 4: Off |
     | `device_off_reason` | Bit mask why the device is off: no input power, remote input, ... | `0x0207` | un32 | read |  |  |  |  |  |  |
     | `device_state` | Charge state: bulk, absorption, float, ... | `0x0201` | un8 | read |  |  |  |  |  | 0: Not charging, 2: Fault, 3: Bulk, 4: Absorption, 5: Float, 6: Storage, 7: Manual equalise, 11: Power supply, 245: Wake-up, 246: Repeated absorption, 247: Auto equalise, 248: Battery safe, 250: Blocked, 252: External control, 255: Unavailable |
     | `equalisation_current_level` | Equalisation current in % of `battery_maximum_current`. | `0xEDE4` | un8 | read, write |  |  | % | yes |  |  |
@@ -710,7 +710,7 @@ Blue Smart IP22 / IP65 chargers. `device_family: charger` · [Example configurat
 
     | Preset | Description | Options | NVM |
     | --- | --- | --- | --- |
-    | `device_mode` | Charger mode. Values not verified, VE.Can uses 1 charger only, 3 on, 4 off. | 1: On, 4: Off |  |
+    | `device_mode` | Charger on (1) or off (4), the charger column of the MODE table of the VE.Direct protocol. Not observed on a device. | 1: On, 4: Off |  |
 
 === "Number (5)"
 
@@ -740,7 +740,7 @@ Blue Smart IP22 / IP65 chargers. `device_family: charger` · [Example configurat
     | `charger_error_code` | Error code, 0 no error. | `0xEDDA` | un8 | read |  |  |  |  |  |  |
     | `charger_maximum_current` | Rated output current of the charger. | `0xEDDF` | un16 | read | 0.1 |  | A |  |  |  |
     | `charger_voltage` | Voltage at the charger output. | `0xEDD5` | un16 | read | 0.01 |  | V |  |  |  |
-    | `device_mode` | Charger mode. Values not verified, VE.Can uses 1 charger only, 3 on, 4 off. | `0x0200` | un8 | read, write |  |  |  |  |  | 1: On, 4: Off |
+    | `device_mode` | Charger on (1) or off (4), the charger column of the MODE table of the VE.Direct protocol. Not observed on a device. | `0x0200` | un8 | read, write |  |  |  |  |  | 1: On, 4: Off |
     | `device_state` | Charge state: bulk, absorption, float, storage, ... | `0x0201` | un8 | read |  |  |  |  |  | 0: Off, 2: Fault, 3: Bulk, 4: Absorption, 5: Float, 6: Storage, 11: Power supply, 246: Repeated absorption, 247: Recondition, 248: Battery safe, 255: Not available |
     | `device_uptime` | Seconds since the device started. | `0x0120` | un32 | read |  |  | s |  |  |  |
     | `error_code` | Error code, 0 no error. | `0x2009` | un8 | read |  |  |  |  |  |  |
