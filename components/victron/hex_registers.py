@@ -569,6 +569,7 @@ PRESETS = {
             "type": "un16",
             "access": "rw",
             "scale": 0.1,
+            "unit": "A",
             "nvm": True,
         },
         "time_of_day": {"register": 0x2031, "type": "un16", "access": "rw"},
@@ -2103,6 +2104,7 @@ PRESETS = {
             "type": "un16",
             "access": "rw",
             "scale": 0.1,
+            "unit": "A",
             "nvm": True,
         },
         "voltage_compensation": {

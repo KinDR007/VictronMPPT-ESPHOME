@@ -92,7 +92,7 @@ SmartSolar / BlueSolar MPPT. `device_family: mppt` · [Example configuration](ex
     | `relay_panel_high_voltage_set` | Relay mode panel voltage high: switch level. | range of the type, narrow it with `min_value` / `max_value` |  |
     | `sunrise_delay` | Lighting controller: delay of the sunrise detection, against passing clouds. | range of the type, narrow it with `min_value` / `max_value` |  |
     | `sunset_delay` | Lighting controller: delay of the sunset detection, against passing clouds. | range of the type, narrow it with `min_value` / `max_value` |  |
-    | `tail_current` | Absorption ends when the charge current drops below this value. The Victron document gives no unit. | range of the type, narrow it with `min_value` / `max_value` | yes |
+    | `tail_current` | Absorption ends when the charge current drops below this value. | range of the type, narrow it with `min_value` / `max_value` | yes |
     | `voltage_compensation` | Compensation of the voltage drop in the battery cables. | range of the type, narrow it with `min_value` / `max_value` | yes |
 
 === "Button (2)"
@@ -219,7 +219,7 @@ SmartSolar / BlueSolar MPPT. `device_family: mppt` · [Example configuration](ex
     | `sunrise_delay` | Lighting controller: delay of the sunrise detection, against passing clouds. | `0xED97` | un16 | read, write |  |  | min |  |  |  |
     | `sunset_delay` | Lighting controller: delay of the sunset detection, against passing clouds. | `0xED96` | un16 | read, write |  |  | min |  |  |  |
     | `system_yield` | Total yield since installation. | `0xEDDD` | un32 | read | 0.01 |  | kWh |  |  |  |
-    | `tail_current` | Absorption ends when the charge current drops below this value. The Victron document gives no unit. | `0xEDE7` | un16 | read, write | 0.1 |  |  | yes |  |  |
+    | `tail_current` | Absorption ends when the charge current drops below this value. | `0xEDE7` | un16 | read, write | 0.1 |  | A | yes |  |  |
     | `time_of_day` | Lighting controller clock in minutes since mid-night, 65535 unknown. | `0x2031` | un16 | read, write |  |  |  |  |  |  |
     | `timer_event_0` | Lighting controller timer event: time offset, anchor (sunset, mid-night, sunrise) and dim level. | `0xEDA0` | un32 | read, write |  |  |  |  |  |  |
     | `timer_event_1` | Lighting controller timer event, see `timer_event_0`. | `0xEDA1` | un32 | read, write |  |  |  |  |  |  |
@@ -279,16 +279,16 @@ BMV-70x, BMV-712, SmartShunt. `device_family: bmv` · [Example configuration](ex
     | --- | --- | --- | --- |
     | `alarm_high_starter` | Starter battery high voltage alarm on level, 0 disables. BMV-702/712. | 0 … 95 V | yes |
     | `alarm_high_starter_clear` | Starter battery high voltage alarm off level. BMV-702/712. | 0 … 95 V | yes |
-    | `alarm_high_temperature` | High temperature alarm on level. Raw 0 disables, write it with `victron.set_register` (a number accepts 174 … 372 K only). BMV-702/712. | -99.15 … 98.85 °C | yes |
-    | `alarm_high_temperature_clear` | High temperature alarm off level. Raw 0 disables, write it with `victron.set_register` (a number accepts 174 … 372 K only). BMV-702/712. | -99.15 … 98.85 °C | yes |
+    | `alarm_high_temperature` | High temperature alarm on level. Raw 0 disables, write it with `victron.set_register` (a number accepts 174 … 372 K only and shows a disabled level as −273.15 °C). BMV-702/712. | -99.15 … 98.85 °C | yes |
+    | `alarm_high_temperature_clear` | High temperature alarm off level. Raw 0 disables, write it with `victron.set_register` (a number accepts 174 … 372 K only and shows a disabled level as −273.15 °C). BMV-702/712. | -99.15 … 98.85 °C | yes |
     | `alarm_high_voltage` | High voltage alarm on level, 0 disables. | 0 … 95 V | yes |
     | `alarm_high_voltage_clear` | High voltage alarm off level. | 0 … 95 V | yes |
     | `alarm_low_soc` | Low state of charge alarm on level, 0 disables. | 0 … 99 % | yes |
     | `alarm_low_soc_clear` | Low state of charge alarm off level. | 0 … 99 % | yes |
     | `alarm_low_starter` | Starter battery low voltage alarm on level, 0 disables. BMV-702/712. | 0 … 95 V | yes |
     | `alarm_low_starter_clear` | Starter battery low voltage alarm off level. BMV-702/712. | 0 … 95 V | yes |
-    | `alarm_low_temperature` | Low temperature alarm on level. Raw 0 disables, write it with `victron.set_register` (a number accepts 174 … 372 K only). BMV-702/712. | -99.15 … 98.85 °C | yes |
-    | `alarm_low_temperature_clear` | Low temperature alarm off level. Raw 0 disables, write it with `victron.set_register` (a number accepts 174 … 372 K only). BMV-702/712. | -99.15 … 98.85 °C | yes |
+    | `alarm_low_temperature` | Low temperature alarm on level. Raw 0 disables, write it with `victron.set_register` (a number accepts 174 … 372 K only and shows a disabled level as −273.15 °C). BMV-702/712. | -99.15 … 98.85 °C | yes |
+    | `alarm_low_temperature_clear` | Low temperature alarm off level. Raw 0 disables, write it with `victron.set_register` (a number accepts 174 … 372 K only and shows a disabled level as −273.15 °C). BMV-702/712. | -99.15 … 98.85 °C | yes |
     | `alarm_low_voltage` | Low voltage alarm on level, 0 disables. | 0 … 95 V | yes |
     | `alarm_low_voltage_clear` | Low voltage alarm off level. | 0 … 95 V | yes |
     | `alarm_mid_voltage` | Midpoint deviation alarm on level, 0 disables. | 0 … 99 % | yes |
@@ -304,15 +304,15 @@ BMV-70x, BMV-712, SmartShunt. `device_family: bmv` · [Example configuration](ex
     | `relay_disable_time` | Minimum time the relay stays off. | 0 … 500 min | yes |
     | `relay_high_starter` | Relay starter battery high voltage switch level, 0 disables. BMV-702/712. | 0 … 95 V | yes |
     | `relay_high_starter_clear` | Relay starter battery high voltage release level. BMV-702/712. | 0 … 95 V | yes |
-    | `relay_high_temperature` | Relay high temperature switch level. Raw 0 disables, write it with `victron.set_register` (a number accepts 174 … 372 K only). BMV-702/712. | -99.15 … 98.85 °C | yes |
-    | `relay_high_temperature_clear` | Relay high temperature release level. Raw 0 disables, write it with `victron.set_register` (a number accepts 174 … 372 K only). BMV-702/712. | -99.15 … 98.85 °C | yes |
+    | `relay_high_temperature` | Relay high temperature switch level. Raw 0 disables, write it with `victron.set_register` (a number accepts 174 … 372 K only and shows a disabled level as −273.15 °C). BMV-702/712. | -99.15 … 98.85 °C | yes |
+    | `relay_high_temperature_clear` | Relay high temperature release level. Raw 0 disables, write it with `victron.set_register` (a number accepts 174 … 372 K only and shows a disabled level as −273.15 °C). BMV-702/712. | -99.15 … 98.85 °C | yes |
     | `relay_high_voltage` | Relay high voltage switch level, 0 disables. | 0 … 95 V | yes |
     | `relay_high_voltage_clear` | Relay high voltage release level. | 0 … 95 V | yes |
     | `relay_low_soc_clear` | Relay low state of charge release level; the switch level is `discharge_floor`. | 0 … 99 % | yes |
     | `relay_low_starter` | Relay starter battery low voltage switch level, 0 disables. BMV-702/712. | 0 … 95 V | yes |
     | `relay_low_starter_clear` | Relay starter battery low voltage release level. BMV-702/712. | 0 … 95 V | yes |
-    | `relay_low_temperature` | Relay low temperature switch level. Raw 0 disables, write it with `victron.set_register` (a number accepts 174 … 372 K only). BMV-702/712. | -99.15 … 98.85 °C | yes |
-    | `relay_low_temperature_clear` | Relay low temperature release level. Raw 0 disables, write it with `victron.set_register` (a number accepts 174 … 372 K only). BMV-702/712. | -99.15 … 98.85 °C | yes |
+    | `relay_low_temperature` | Relay low temperature switch level. Raw 0 disables, write it with `victron.set_register` (a number accepts 174 … 372 K only and shows a disabled level as −273.15 °C). BMV-702/712. | -99.15 … 98.85 °C | yes |
+    | `relay_low_temperature_clear` | Relay low temperature release level. Raw 0 disables, write it with `victron.set_register` (a number accepts 174 … 372 K only and shows a disabled level as −273.15 °C). BMV-702/712. | -99.15 … 98.85 °C | yes |
     | `relay_low_voltage` | Relay low voltage switch level, 0 disables. | 0 … 95 V | yes |
     | `relay_low_voltage_clear` | Relay low voltage release level. | 0 … 95 V | yes |
     | `relay_mid_voltage` | Relay midpoint deviation switch level, 0 disables. BMV-702/712. | 0 … 99 % | yes |
@@ -352,16 +352,16 @@ BMV-70x, BMV-712, SmartShunt. `device_family: bmv` · [Example configuration](ex
     | `alarm_buzzer` | Sounds the buzzer on an alarm. | `0xEEFC` | un8 | read, write |  |  |  | yes | 0 … 1 |  |
     | `alarm_high_starter` | Starter battery high voltage alarm on level, 0 disables. BMV-702/712. | `0x0326` | un16 | read, write | 0.1 |  | V | yes | 0 … 950 |  |
     | `alarm_high_starter_clear` | Starter battery high voltage alarm off level. BMV-702/712. | `0x0327` | un16 | read, write | 0.1 |  | V | yes | 0 … 950 |  |
-    | `alarm_high_temperature` | High temperature alarm on level. Raw 0 disables, write it with `victron.set_register` (a number accepts 174 … 372 K only). BMV-702/712. | `0x032C` | un16 | read, write | 0.01 | -273.15 | °C | yes | 17400 … 37200 |  |
-    | `alarm_high_temperature_clear` | High temperature alarm off level. Raw 0 disables, write it with `victron.set_register` (a number accepts 174 … 372 K only). BMV-702/712. | `0x032D` | un16 | read, write | 0.01 | -273.15 | °C | yes | 17400 … 37200 |  |
+    | `alarm_high_temperature` | High temperature alarm on level. Raw 0 disables, write it with `victron.set_register` (a number accepts 174 … 372 K only and shows a disabled level as −273.15 °C). BMV-702/712. | `0x032C` | un16 | read, write | 0.01 | -273.15 | °C | yes | 17400 … 37200 |  |
+    | `alarm_high_temperature_clear` | High temperature alarm off level. Raw 0 disables, write it with `victron.set_register` (a number accepts 174 … 372 K only and shows a disabled level as −273.15 °C). BMV-702/712. | `0x032D` | un16 | read, write | 0.01 | -273.15 | °C | yes | 17400 … 37200 |  |
     | `alarm_high_voltage` | High voltage alarm on level, 0 disables. | `0x0322` | un16 | read, write | 0.1 |  | V | yes | 0 … 950 |  |
     | `alarm_high_voltage_clear` | High voltage alarm off level. | `0x0323` | un16 | read, write | 0.1 |  | V | yes | 0 … 950 |  |
     | `alarm_low_soc` | Low state of charge alarm on level, 0 disables. | `0x0328` | un16 | read, write | 0.1 |  | % | yes | 0 … 990 |  |
     | `alarm_low_soc_clear` | Low state of charge alarm off level. | `0x0329` | un16 | read, write | 0.1 |  | % | yes | 0 … 990 |  |
     | `alarm_low_starter` | Starter battery low voltage alarm on level, 0 disables. BMV-702/712. | `0x0324` | un16 | read, write | 0.1 |  | V | yes | 0 … 950 |  |
     | `alarm_low_starter_clear` | Starter battery low voltage alarm off level. BMV-702/712. | `0x0325` | un16 | read, write | 0.1 |  | V | yes | 0 … 950 |  |
-    | `alarm_low_temperature` | Low temperature alarm on level. Raw 0 disables, write it with `victron.set_register` (a number accepts 174 … 372 K only). BMV-702/712. | `0x032A` | un16 | read, write | 0.01 | -273.15 | °C | yes | 17400 … 37200 |  |
-    | `alarm_low_temperature_clear` | Low temperature alarm off level. Raw 0 disables, write it with `victron.set_register` (a number accepts 174 … 372 K only). BMV-702/712. | `0x032B` | un16 | read, write | 0.01 | -273.15 | °C | yes | 17400 … 37200 |  |
+    | `alarm_low_temperature` | Low temperature alarm on level. Raw 0 disables, write it with `victron.set_register` (a number accepts 174 … 372 K only and shows a disabled level as −273.15 °C). BMV-702/712. | `0x032A` | un16 | read, write | 0.01 | -273.15 | °C | yes | 17400 … 37200 |  |
+    | `alarm_low_temperature_clear` | Low temperature alarm off level. Raw 0 disables, write it with `victron.set_register` (a number accepts 174 … 372 K only and shows a disabled level as −273.15 °C). BMV-702/712. | `0x032B` | un16 | read, write | 0.01 | -273.15 | °C | yes | 17400 … 37200 |  |
     | `alarm_low_voltage` | Low voltage alarm on level, 0 disables. | `0x0320` | un16 | read, write | 0.1 |  | V | yes | 0 … 950 |  |
     | `alarm_low_voltage_clear` | Low voltage alarm off level. | `0x0321` | un16 | read, write | 0.1 |  | V | yes | 0 … 950 |  |
     | `alarm_mid_voltage` | Midpoint deviation alarm on level, 0 disables. | `0x0331` | un16 | read, write | 0.1 |  | % | yes | 0 … 990 |  |
@@ -409,16 +409,16 @@ BMV-70x, BMV-712, SmartShunt. `device_family: bmv` · [Example configuration](ex
     | `relay_disable_time` | Minimum time the relay stays off. | `0x100B` | un16 | read, write |  |  | min | yes | 0 … 500 |  |
     | `relay_high_starter` | Relay starter battery high voltage switch level, 0 disables. BMV-702/712. | `0x0356` | un16 | read, write | 0.1 |  | V | yes | 0 … 950 |  |
     | `relay_high_starter_clear` | Relay starter battery high voltage release level. BMV-702/712. | `0x0357` | un16 | read, write | 0.1 |  | V | yes | 0 … 950 |  |
-    | `relay_high_temperature` | Relay high temperature switch level. Raw 0 disables, write it with `victron.set_register` (a number accepts 174 … 372 K only). BMV-702/712. | `0x035C` | un16 | read, write | 0.01 | -273.15 | °C | yes | 17400 … 37200 |  |
-    | `relay_high_temperature_clear` | Relay high temperature release level. Raw 0 disables, write it with `victron.set_register` (a number accepts 174 … 372 K only). BMV-702/712. | `0x035D` | un16 | read, write | 0.01 | -273.15 | °C | yes | 17400 … 37200 |  |
+    | `relay_high_temperature` | Relay high temperature switch level. Raw 0 disables, write it with `victron.set_register` (a number accepts 174 … 372 K only and shows a disabled level as −273.15 °C). BMV-702/712. | `0x035C` | un16 | read, write | 0.01 | -273.15 | °C | yes | 17400 … 37200 |  |
+    | `relay_high_temperature_clear` | Relay high temperature release level. Raw 0 disables, write it with `victron.set_register` (a number accepts 174 … 372 K only and shows a disabled level as −273.15 °C). BMV-702/712. | `0x035D` | un16 | read, write | 0.01 | -273.15 | °C | yes | 17400 … 37200 |  |
     | `relay_high_voltage` | Relay high voltage switch level, 0 disables. | `0x0352` | un16 | read, write | 0.1 |  | V | yes | 0 … 950 |  |
     | `relay_high_voltage_clear` | Relay high voltage release level. | `0x0353` | un16 | read, write | 0.1 |  | V | yes | 0 … 950 |  |
     | `relay_invert` | Inverts the relay: normally open becomes normally closed. | `0x034D` | un8 | read, write |  |  |  | yes | 0 … 1 |  |
     | `relay_low_soc_clear` | Relay low state of charge release level; the switch level is `discharge_floor`. | `0x1009` | un16 | read, write | 0.1 |  | % | yes | 0 … 990 |  |
     | `relay_low_starter` | Relay starter battery low voltage switch level, 0 disables. BMV-702/712. | `0x0354` | un16 | read, write | 0.1 |  | V | yes | 0 … 950 |  |
     | `relay_low_starter_clear` | Relay starter battery low voltage release level. BMV-702/712. | `0x0355` | un16 | read, write | 0.1 |  | V | yes | 0 … 950 |  |
-    | `relay_low_temperature` | Relay low temperature switch level. Raw 0 disables, write it with `victron.set_register` (a number accepts 174 … 372 K only). BMV-702/712. | `0x035A` | un16 | read, write | 0.01 | -273.15 | °C | yes | 17400 … 37200 |  |
-    | `relay_low_temperature_clear` | Relay low temperature release level. Raw 0 disables, write it with `victron.set_register` (a number accepts 174 … 372 K only). BMV-702/712. | `0x035B` | un16 | read, write | 0.01 | -273.15 | °C | yes | 17400 … 37200 |  |
+    | `relay_low_temperature` | Relay low temperature switch level. Raw 0 disables, write it with `victron.set_register` (a number accepts 174 … 372 K only and shows a disabled level as −273.15 °C). BMV-702/712. | `0x035A` | un16 | read, write | 0.01 | -273.15 | °C | yes | 17400 … 37200 |  |
+    | `relay_low_temperature_clear` | Relay low temperature release level. Raw 0 disables, write it with `victron.set_register` (a number accepts 174 … 372 K only and shows a disabled level as −273.15 °C). BMV-702/712. | `0x035B` | un16 | read, write | 0.01 | -273.15 | °C | yes | 17400 … 37200 |  |
     | `relay_low_voltage` | Relay low voltage switch level, 0 disables. | `0x0350` | un16 | read, write | 0.1 |  | V | yes | 0 … 950 |  |
     | `relay_low_voltage_clear` | Relay low voltage release level. | `0x0351` | un16 | read, write | 0.1 |  | V | yes | 0 … 950 |  |
     | `relay_mid_voltage` | Relay midpoint deviation switch level, 0 disables. BMV-702/712. | `0x0361` | un16 | read, write | 0.1 |  | % | yes | 0 … 990 |  |
@@ -617,7 +617,7 @@ Orion XS. `device_family: orion` · [Example configuration](examples/orion-xs-he
     | `shutdown_voltage` | Engine shutdown detection: the charger stops below this input voltage. | range of the type, narrow it with `min_value` / `max_value` | yes |
     | `start_delay` | Delay of the start after the input voltage exceeded `delayed_start_voltage`. | range of the type, narrow it with `min_value` / `max_value` | yes |
     | `start_voltage` | Engine running detection: the charger starts above this input voltage. | range of the type, narrow it with `min_value` / `max_value` | yes |
-    | `tail_current` | Absorption ends when the charge current drops below this value. The Victron document gives no unit. | range of the type, narrow it with `min_value` / `max_value` | yes |
+    | `tail_current` | Absorption ends when the charge current drops below this value. | range of the type, narrow it with `min_value` / `max_value` | yes |
     | `voltage_compensation` | Compensation of the voltage drop in the battery cables. | range of the type, narrow it with `min_value` / `max_value` | yes |
 
 === "Button (2)"
@@ -706,7 +706,7 @@ Orion XS. `device_family: orion` · [Example configuration](examples/orion-xs-he
     | `shutdown_voltage` | Engine shutdown detection: the charger stops below this input voltage. | `0xEE36` | un16 | read, write | 0.01 |  | V | yes |  |  |
     | `start_delay` | Delay of the start after the input voltage exceeded `delayed_start_voltage`. | `0xEE39` | un32 | read, write |  |  | s | yes |  |  |
     | `start_voltage` | Engine running detection: the charger starts above this input voltage. | `0xEE37` | un16 | read, write | 0.01 |  | V | yes |  |  |
-    | `tail_current` | Absorption ends when the charge current drops below this value. The Victron document gives no unit. | `0xEDE7` | un16 | read, write | 0.1 |  |  | yes |  |  |
+    | `tail_current` | Absorption ends when the charge current drops below this value. | `0xEDE7` | un16 | read, write | 0.1 |  | A | yes |  |  |
     | `voltage_compensation` | Compensation of the voltage drop in the battery cables. | `0xEDCA` | un16 | read, write | 0.01 |  | V | yes |  |  |
 
 ## charger

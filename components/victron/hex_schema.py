@@ -261,6 +261,30 @@ def raw_in_type(config):
     return config
 
 
+def validate_mask(config):
+    """The mask fits the register type and every option lies inside it."""
+    mask = config.get(CONF_MASK)
+    if mask is None:
+        return config
+    low, high = TYPE_RANGES.get(config[CONF_TYPE], (None, None))
+    if low is not None and mask > high - low:
+        raise cv.Invalid(
+            f"Mask 0x{mask:X} does not fit type {config[CONF_TYPE]}", [CONF_MASK]
+        )
+    for raw in config.get(CONF_OPTIONS, {}):
+        if raw & ~mask:
+            origin = (
+                " of the preset, set `mask` to change it"
+                if CONF_PRESET in config
+                else ""
+            )
+            raise cv.Invalid(
+                f"Option {raw} has bits outside the mask 0x{mask:X}{origin}",
+                [CONF_OPTIONS],
+            )
+    return config
+
+
 def dispatch(hex_schema, text_schema):
     """Register entities (with `register:` or `preset:`) and Text-mode entities share a platform."""
 

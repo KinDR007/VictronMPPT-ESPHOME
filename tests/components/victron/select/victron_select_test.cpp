@@ -43,6 +43,16 @@ TEST_F(VictronSelectTest, MaskNeedsValue) {
   EXPECT_EQ(sent_().find(":8"), std::string::npos);  // no Set
 }
 
+TEST_F(VictronSelectTest, MaskNeedsAnAvailableValue) {
+  // un16 0xFFFF "not available" would set the reserved bits; un8 has no such marker
+  this->select_.set_type(hex::Type::UN16);
+  this->select_.set_mask(0x0F);
+  answer_poll_(0x0200, {0xFF, 0xFF});
+  this->select_.make_call().set_option("On").perform();
+  run_();
+  EXPECT_EQ(sent_().find(":8"), std::string::npos);  // no Set
+}
+
 TEST_F(VictronSelectTest, WithoutMaskWritesBeforeTheFirstRead) {
   this->select_.make_call().set_option("On").perform();
   run_();

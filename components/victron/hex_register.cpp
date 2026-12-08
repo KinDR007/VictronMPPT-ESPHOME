@@ -56,14 +56,15 @@ void HexTextSensor::publish_value() {
     this->publish_state(this->text_);
     return;
   }
+  const int64_t value = this->raw_ & this->mask_;
   for (const auto &[raw, label] : this->options_) {
-    if (raw == this->raw_) {
+    if (raw == value) {
       this->publish_state(label);
       return;
     }
   }
   char buffer[24];
-  snprintf(buffer, sizeof(buffer), "%" PRId64, this->raw_);
+  snprintf(buffer, sizeof(buffer), "%" PRId64, value);
   this->publish_state(buffer);
 }
 

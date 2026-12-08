@@ -12,6 +12,7 @@ from ..hex_schema import (
     register_keys,
     resolve_preset,
     setup_binding,
+    validate_mask,
 )
 
 DEPENDENCIES = ["victron"]
@@ -30,16 +31,6 @@ def _validate_options(config):
     return config
 
 
-def _validate_mask(config):
-    mask = config.get(CONF_MASK)
-    if mask is None:
-        return config
-    for raw in config[CONF_OPTIONS]:
-        if raw & ~mask:
-            raise cv.Invalid(f"Option {raw} has bits outside the mask", [CONF_OPTIONS])
-    return config
-
-
 CONFIG_SCHEMA = cv.All(
     resolve_preset(writable=True, scale=False, options=True, mask=True),
     select.select_schema(HexSelect).extend(
@@ -53,7 +44,7 @@ CONFIG_SCHEMA = cv.All(
     ),
     raw_in_type,
     _validate_options,
-    _validate_mask,
+    validate_mask,
 )
 
 FINAL_VALIDATE_SCHEMA = final_validate_register_entity

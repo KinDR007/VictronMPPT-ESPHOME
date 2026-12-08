@@ -429,6 +429,20 @@ TEST(VictronHexBindingTest, TextSensorOptionsAndStrings) {
   EXPECT_EQ(name.state, "MPPT");
 }
 
+// The same bits as the select of the preset: load_output_control with the lighting timer bit
+TEST(VictronHexBindingTest, TextSensorMask) {
+  HexTextSensor load;
+  load.set_type(Type::UN8);
+  load.set_mask(0x0F);
+  load.add_option(4, "On");
+  const uint8_t with_timer[1] = {0x84};
+  load.handle_value(with_timer, 1);
+  EXPECT_EQ(load.state, "On");
+  const uint8_t other[1] = {0x87};
+  load.handle_value(other, 1);
+  EXPECT_EQ(load.state, "7");
+}
+
 TEST(VictronHexBindingTest, BinarySensorBitmask) {
   HexBinarySensor no_input;
   no_input.set_type(Type::UN32);

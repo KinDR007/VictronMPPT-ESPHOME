@@ -88,10 +88,13 @@ class HexSensor final : public sensor::Sensor, public HexBinding {
 class HexTextSensor final : public text_sensor::TextSensor, public HexBinding {
  public:
   void add_option(int64_t raw, const std::string &label) { this->options_.emplace_back(raw, label); }
+  // Bits of the register that carry the option, the other bits are ignored
+  void set_mask(uint32_t mask) { this->mask_ = mask; }
 
  protected:
   void publish_value() override;
   std::vector<std::pair<int64_t, std::string>> options_;
+  int64_t mask_{-1};
 };
 
 class HexBinarySensor final : public binary_sensor::BinarySensor, public HexBinding {

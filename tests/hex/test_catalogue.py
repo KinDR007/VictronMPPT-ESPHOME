@@ -151,7 +151,8 @@ def test_load_output_control_masks_the_reserved_bits():
     assert all(raw & ~preset["mask"] == 0 for raw in preset["options"])
 
 
-def test_tail_current_has_no_unit_in_both_families():
+def test_tail_current_is_in_ampere_in_both_families():
+    # VE.Can register list: "current in 0.1A"; renaming the unit would break HA statistics
     presets = load_presets()
-    assert "unit" not in presets["mppt"]["tail_current"]
-    assert "unit" not in presets["orion"]["tail_current"]
+    assert presets["mppt"]["tail_current"]["unit"] == "A"
+    assert presets["orion"]["tail_current"]["unit"] == "A"

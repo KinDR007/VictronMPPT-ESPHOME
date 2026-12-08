@@ -204,11 +204,33 @@ class TestHexPresets:
         import esphome.config_validation as cv
         import pytest
 
-        from components.victron.select import _validate_mask
+        from components.victron.hex_schema import validate_mask
 
-        assert _validate_mask({"options": {1: "A", 4: "B"}, "mask": 0x0F})
-        with pytest.raises(cv.Invalid, match="outside the mask"):
-            _validate_mask({"options": {1: "A", 0x14: "B"}, "mask": 0x0F})
+        assert validate_mask(
+            {"type": "un8", "options": {1: "A", 4: "B"}, "mask": 0x0F}
+        )
+        with pytest.raises(cv.Invalid, match=r"outside the mask 0xF @"):
+            validate_mask({"type": "un8", "options": {1: "A", 0x14: "B"}, "mask": 0x0F})
+        # A mask from the preset says how to change it
+        with pytest.raises(cv.Invalid, match="of the preset, set `mask`"):
+            validate_mask(
+                {
+                    "preset": "mppt/load_output_control",
+                    "type": "un8",
+                    "options": {0x84: "Off + timer"},
+                    "mask": 0x0F,
+                }
+            )
+        with pytest.raises(cv.Invalid, match="does not fit type un8"):
+            validate_mask({"type": "un8", "options": {1: "A"}, "mask": 0x1FF})
+
+    def test_text_sensor_preset_gets_the_mask_of_the_select(self):
+        from components.victron.text_sensor import REGISTER_SCHEMA
+
+        config = REGISTER_SCHEMA(
+            {"preset": "mppt/load_output_control", "name": "Load output control"}
+        )
+        assert config["mask"] == 0x0F
 
     def test_resolve_rejects_writing_read_only(self):
         import esphome.config_validation as cv

@@ -234,11 +234,12 @@ hex:
     - id: 0xEDE7
       name: tail_current
       type: un16
+      unit: A
       scale: 0.1
       access: rw
       nvm: true
       value: 0
-      doc: "Tail current; the unit is not given in the Victron document"
+      doc: "Tail current (A; the HEX documents give no unit, the VE.Can register list gives 0.1 A)"
     - id: 0xEDE6
       name: low_temperature_charge_current
       type: un16

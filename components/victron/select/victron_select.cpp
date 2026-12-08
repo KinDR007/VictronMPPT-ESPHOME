@@ -22,8 +22,8 @@ void HexSelect::control(const std::string &value) {
     return;
   }
   // Reserved bits stay as the device reports them, so they must be known
-  if (!this->has_value_) {
-    ESP_LOGW(TAG, "Register 0x%04X not read yet, bits cannot be changed", this->register_);
+  if (!this->has_value_ || this->is_raw_not_available()) {
+    ESP_LOGW(TAG, "Register 0x%04X has no value, bits cannot be changed", this->register_);
     return;
   }
   const int64_t kept = this->raw_ & ~this->mask_;
