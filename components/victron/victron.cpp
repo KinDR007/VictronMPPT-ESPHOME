@@ -425,14 +425,10 @@ void VictronComponent::handle_hex_complete_(const hex::Request &request, const h
       return;
     }
     default:
-      // A Set without answer: show the device value again, the write may not have happened
-      if (request.command == hex::CMD_SET && response == nullptr) {
+      // A Set without answer or answered with an error frame (no register, so not dispatched)
+      if (request.command == hex::CMD_SET && (response == nullptr || response->command != hex::RSP_SET)) {
         ESP_LOGW(TAG, "Write to register 0x%04X not confirmed", request.id);
-        this->settle_set_(request.id);
-        for (auto *binding : this->hex_bindings_) {
-          if (binding->get_register() == request.id)
-            binding->handle_rejected();
-        }
+        this->set_failed_(request.id);
       }
       return;
   }
@@ -480,6 +476,10 @@ void VictronComponent::dispatch_register_frame_(const hex::Frame &frame) {
   } else if (frame.command == hex::RSP_ASYNC) {
     this->async_callback_.call(id, std::vector<uint8_t>(frame.value(), frame.value() + frame.value_length()));
   }
+  if (frame.command == hex::RSP_SET && flags != 0) {
+    this->set_failed_(id);
+    return;
+  }
   for (auto *binding : this->hex_bindings_) {
     if (binding->get_register() != id)
       continue;
@@ -487,12 +487,24 @@ void VictronComponent::dispatch_register_frame_(const hex::Frame &frame) {
       binding->handle_value(frame.value(), frame.value_length());
     } else if (frame.command == hex::RSP_GET && (flags & (hex::FLAG_UNKNOWN_ID | hex::FLAG_NOT_SUPPORTED))) {
       binding->handle_unsupported();
-    } else if (frame.command == hex::RSP_SET) {
-      binding->handle_rejected();
     }
   }
   if (frame.command == hex::RSP_SET)
     this->settle_set_(id);
+}
+
+void VictronComponent::set_failed_(uint16_t id) {
+  // Later Sets of the register started from this one (bits of another switch, duplicate check): drop them
+  const size_t dropped = this->hex_client_.cancel(hex::CMD_SET, id);
+  if (dropped > 0)
+    ESP_LOGW(TAG, "Dropped %u queued writes to register 0x%04X", static_cast<unsigned>(dropped), id);
+  this->settle_set_(id);
+  for (auto *binding : this->hex_bindings_) {
+    if (binding->get_register() == id)
+      binding->handle_rejected();
+  }
+  // The device may have applied the write and only its answer was lost: read the register again
+  this->hex_client_.get(id);
 }
 
 int64_t VictronComponent::expected_raw(uint16_t id, int64_t known) const {
@@ -552,7 +564,9 @@ bool VictronComponent::write_register(uint16_t id, hex::Type type, int64_t value
     if (!force && binding->has_value() && binding->get_type() == type &&
         binding->get_update_interval() != HEX_INTERVAL_NEVER && this->expected_raw(id, binding->get_raw()) == value) {
       ESP_LOGD(TAG, "Register 0x%04X already has value %" PRId64 ", not written", id, value);
-      binding->handle_rejected();
+      // While a Set is queued the entity waits for its echo, the last value read is no longer current
+      if (!this->hex_client_.has_pending(hex::CMD_SET, id))
+        binding->handle_rejected();
       return true;
     }
   }

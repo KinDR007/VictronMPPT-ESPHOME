@@ -400,6 +400,8 @@ class VictronComponent : public uart::UARTDevice, public Component {
   // Value of the last queued Set per register, kept until no Set of the register is pending
   std::vector<std::pair<uint16_t, int64_t>> hex_last_set_;
   void settle_set_(uint16_t id);
+  // A Set failed: drops the later Sets of the register, shows the last value read and reads it again
+  void set_failed_(uint16_t id);
   CallbackManager<void(const std::string &)> hex_frame_callback_;
   CallbackManager<void(uint16_t, const std::vector<uint8_t> &)> async_callback_;
   std::string label_;

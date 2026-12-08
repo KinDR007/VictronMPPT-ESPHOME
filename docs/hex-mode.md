@@ -250,8 +250,8 @@ Validation rejects register entities on a hub without `protocol: hex`, `number`,
 
 - A write is sent only when you change an entity, press a button or run an action, never on its own.
 - A value the register already has is not written (`Register 0x.... already has value ..., not written`): the last value read, or the last value of a write that is still waiting for its answer. Entities with `update_interval: never` always write, their value may be old. `victron.set_register` without an entity and buttons always write; `min_write_interval` still limits NVM writes.
-- A write without answer (`Write to register 0x.... not confirmed`) shows the last value read again.
-- Several `switch` entities with `bitmask` on one register can be switched one after the other: each write starts from the value of the write before.
+- A write without answer or with an error (`Write to register 0x.... not confirmed`, or `Set of register 0x.... failed`) shows the last value read again and reads the register again: the device may have applied a write whose answer was lost. Later writes of the same register that are still queued are dropped (`Dropped 1 queued writes to register 0x....`), they started from the failed one.
+- Several `switch` entities with `bitmask` on one register can be switched one after the other: each write starts from the value of the write before. On an NVM register `min_write_interval` applies to the whole register, so a second switch inside the interval is rejected.
 - NVM registers are written at most once per `min_write_interval`. Every NVM write is logged at INFO level with a counter since boot (`Writing NVM register 0xEDF0 = 100 (NVM write #3 since boot)`); a write inside the interval is rejected with a warning and the entity shows its last value.
 - Writes while the device is offline are rejected.
 - The component never saves settings implicitly. Products that need an explicit save (Phoenix Inverter) get a `button`, see [Device notes](#device-notes).

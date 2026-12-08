@@ -56,6 +56,19 @@ bool HexClient::has_pending(uint8_t command, uint16_t id) const {
   return false;
 }
 
+size_t HexClient::cancel(uint8_t command, uint16_t id) {
+  size_t kept = this->in_flight_ ? 1 : 0;
+  const size_t first = kept;
+  for (size_t i = first; i < this->count_; i++) {
+    if (this->queue_[i].command == command && this->queue_[i].id == id)
+      continue;
+    this->queue_[kept++] = this->queue_[i];
+  }
+  const size_t dropped = this->count_ - kept;
+  this->count_ = kept;
+  return dropped;
+}
+
 void HexClient::handle_frame(const Frame &frame, uint32_t now) {
   if (!this->in_flight_)
     return;

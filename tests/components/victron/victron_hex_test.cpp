@@ -427,8 +427,8 @@ TEST_F(VictronHexTest, UnboundNvmSameValueIsWrittenAgain) {
   EXPECT_NE(sent_().find(":8F7ED"), std::string::npos);
 }
 
-// A failed Set does not drop the value of a later Set of the same register that is still queued
-TEST_F(VictronHexTest, FailedSetKeepsTheQueuedSetExpected) {
+// A failed Set drops the later Sets of the register: they started from it
+TEST_F(VictronHexTest, FailedSetDropsTheLaterSets) {
   start_();
   answer_max_current_(150);
   EXPECT_TRUE(this->v_.write_register(0xEDF0, Type::UN16, 100, false));
@@ -436,28 +436,56 @@ TEST_F(VictronHexTest, FailedSetKeepsTheQueuedSetExpected) {
   run_();
   sent_();
   receive_(reg(hex::RSP_SET, 0xEDF0, {}, hex::FLAG_PARAMETER_ERROR));
-  EXPECT_EQ(this->v_.expected_raw(0xEDF0, 150), 120);
+  EXPECT_EQ(this->v_.expected_raw(0xEDF0, 150), 150);
+  EXPECT_FLOAT_EQ(this->max_current_.state, 15.0f);
   run_();
-  sent_();
-  receive_(reg(hex::RSP_SET, 0xEDF0, {0x78, 0x00}));
-  EXPECT_EQ(this->v_.expected_raw(0xEDF0, 120), 120);
+  EXPECT_EQ(sent_(), hex::encode_get(0xEDF0));
 }
 
-// The same, when the first Set gets no answer
-TEST_F(VictronHexTest, TimedOutSetKeepsTheQueuedSetExpected) {
+// The device may apply a Set whose answer is lost: the register is read again
+TEST_F(VictronHexTest, TimedOutSetReadsTheRegisterAgain) {
   start_();
   answer_max_current_(150);
   EXPECT_TRUE(this->v_.write_register(0xEDF0, Type::UN16, 100, false));
-  EXPECT_TRUE(this->v_.write_register(0xEDF0, Type::UN16, 120, false));
-  // First Set and its two retries time out, then the second Set is sent
-  bool second_sent = false;
-  for (int i = 0; i < 10 && !second_sent; i++) {
+  bool get_sent = false;
+  for (int i = 0; i < 10 && !get_sent; i++) {
     run_(500);
-    second_sent = sent_().find(":8F0ED007800") != std::string::npos;
+    get_sent = sent_().find(hex::encode_get(0xEDF0)) != std::string::npos;
   }
-  ASSERT_TRUE(second_sent);
+  ASSERT_TRUE(get_sent);
   ASSERT_TRUE(this->v_.is_hex_online());
-  EXPECT_EQ(this->v_.expected_raw(0xEDF0, 150), 120);
+  receive_(reg(hex::RSP_GET, 0xEDF0, {0x64, 0x00}));
+  EXPECT_FLOAT_EQ(this->max_current_.state, 10.0f);
+  // The old value can be written back
+  EXPECT_TRUE(this->v_.write_register(0xEDF0, Type::UN16, 150, false));
+  run_();
+  const uint8_t old_value[2] = {0x96, 0x00};
+  EXPECT_EQ(sent_(), hex::encode_set(0xEDF0, old_value, 2));
+}
+
+// An error frame has no register, the Set failed all the same
+TEST_F(VictronHexTest, ErrorFrameToSetIsAFailedWrite) {
+  start_();
+  answer_max_current_(150);
+  EXPECT_TRUE(this->v_.write_register(0xEDF0, Type::UN16, 100, false));
+  run_();
+  sent_();
+  const size_t published = this->max_current_history_.size();
+  receive_(frame(hex::RSP_ERROR, {0x00, 0x00}));
+  ASSERT_EQ(this->max_current_history_.size(), published + 1);
+  EXPECT_FLOAT_EQ(this->max_current_history_.back(), 15.0f);
+  run_();
+  EXPECT_EQ(sent_(), hex::encode_get(0xEDF0));
+}
+
+// Writing the value of a queued Set again keeps the entity waiting for the echo
+TEST_F(VictronHexTest, QueuedValueWrittenAgainIsNotRepublished) {
+  start_();
+  answer_max_current_(150);
+  const size_t published = this->max_current_history_.size();
+  EXPECT_TRUE(this->v_.write_register(0xEDF0, Type::UN16, 100, false));
+  EXPECT_TRUE(this->v_.write_register(0xEDF0, Type::UN16, 100, false));
+  EXPECT_EQ(this->max_current_history_.size(), published);
 }
 
 TEST_F(VictronHexTest, KeepalivePing) {

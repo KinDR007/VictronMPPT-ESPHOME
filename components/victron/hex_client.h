@@ -60,6 +60,8 @@ class HexClient {
   bool has_pending_get(uint16_t id) const { return this->has_pending(CMD_GET, id); }
   // A request with this command and register is queued or in flight
   bool has_pending(uint8_t command, uint16_t id) const;
+  // Drops the queued requests of a register that are not in flight; returns how many
+  size_t cancel(uint8_t command, uint16_t id);
   // Time of the last frame sent, 0 before the first one
   uint32_t last_send() const { return this->last_send_; }
   uint8_t consecutive_failures() const { return this->consecutive_failures_; }
