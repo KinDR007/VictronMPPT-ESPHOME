@@ -1,6 +1,7 @@
 #include "victron.h"
 #include "esphome/core/log.h"
 #include <algorithm>  // std::min, std::max_element
+#include <cctype>
 #include <cinttypes>
 #include "esphome/core/helpers.h"
 
@@ -205,8 +206,14 @@ void VictronComponent::loop() {
       sensor->invalidate_state();
 #endif
   }
-  if ((state_ > 0 || hex_length_ > 0) && (now - last_rx_ >= 200)) {
-    // No data in the middle of a block: discard the incomplete block
+  // A pause between two lines counts too, unless a HEX frame was sent during the block: the device
+  // may hold its text output while it answers
+  const bool hex_sent_in_block = this->hex_mode_ && this->hex_client_.last_send() != 0 &&
+                                 static_cast<int32_t>(this->hex_client_.last_send() - this->block_start_) >= 0;
+  const bool in_line = state_ > 0 || hex_length_ > 0;
+  // Only a real pause counts: bytes that waited in the UART buffer while loop() was blocked are no gap
+  if ((in_line || (this->in_block_ && !hex_sent_in_block)) && !available() && (now - last_rx_ >= 200)) {
+    // No data in the middle of a block, also between two lines: discard the incomplete block
     ESP_LOGW(TAG, "Discarding incomplete block: no data received for 200 ms");
     state_ = 0;
     hex_length_ = 0;
@@ -253,6 +260,12 @@ void VictronComponent::loop() {
     }
 
     checksum_ = (checksum_ + c) & 0xff;
+    if (state_ == 3) {
+      // Rest of an overlong field: skipped until the end of its line
+      if (c == '\r' || c == '\n')
+        state_ = 0;
+      continue;
+    }
     if (state_ == 0) {
       if (c == '\r' || c == '\n') {
         continue;
@@ -272,7 +285,7 @@ void VictronComponent::loop() {
         label_.push_back(c);
       } else {
         ESP_LOGV(TAG, "Discarding overlong label");
-        state_ = 0;
+        state_ = 3;
       }
       continue;
     }
@@ -314,7 +327,7 @@ void VictronComponent::loop() {
         value_.push_back(c);
       } else {
         ESP_LOGV(TAG, "Discarding overlong value of %s", label_.c_str());
-        state_ = 0;
+        state_ = 3;
       }
     }
   }
@@ -1107,75 +1120,86 @@ static std::string off_reason_text(uint32_t mask) {
   return value_list;
 }
 
+// The value as an integer number; '---' (no value, e.g. BMV not synchronised), an
+// empty value or other text are unknown instead of 0
+float VictronComponent::number_() const {
+  const char *start = this->value_.c_str();
+  char *end = nullptr;
+  const auto value = strtol(start, &end, 10);
+  if (end == start || *end != '\0')
+    return NAN;
+  return static_cast<float>(value);
+}
+
 void VictronComponent::handle_value_() {
   int value;
 
   if (label_ == "V") {
-    this->publish_state_(battery_voltage_sensor_, strtol(value_.c_str(), nullptr, 10) / 1000.0f);
+    this->publish_state_(battery_voltage_sensor_, this->number_() / 1000.0f);
     return;
   }
 
   if (label_ == "V2") {
     // mV to V
-    this->publish_state_(battery_voltage_2_sensor_, strtol(value_.c_str(), nullptr, 10) / 1000.0f);
+    this->publish_state_(battery_voltage_2_sensor_, this->number_() / 1000.0f);
     return;
   }
 
   if (label_ == "V3") {
     // mV to V
-    this->publish_state_(battery_voltage_3_sensor_, strtol(value_.c_str(), nullptr, 10) / 1000.0f);
+    this->publish_state_(battery_voltage_3_sensor_, this->number_() / 1000.0f);
     return;
   }
 
   if (label_ == "VS") {
     // mV to V
-    this->publish_state_(auxiliary_battery_voltage_sensor_, strtol(value_.c_str(), nullptr, 10) / 1000.0f);
+    this->publish_state_(auxiliary_battery_voltage_sensor_, this->number_() / 1000.0f);
     return;
   }
 
   if (label_ == "VM") {
     // mV to V
-    this->publish_state_(midpoint_voltage_of_the_battery_bank_sensor_, strtol(value_.c_str(), nullptr, 10) / 1000.0f);
+    this->publish_state_(midpoint_voltage_of_the_battery_bank_sensor_, this->number_() / 1000.0f);
     return;
   }
 
   if (label_ == "DM") {
     // Per mill to %
-    this->publish_state_(midpoint_deviation_of_the_battery_bank_sensor_, strtol(value_.c_str(), nullptr, 10) * 0.10f);
+    this->publish_state_(midpoint_deviation_of_the_battery_bank_sensor_, this->number_() * 0.10f);
     return;
   }
 
   if (label_ == "VPV") {
     // mV to V
-    this->publish_state_(panel_voltage_sensor_, strtol(value_.c_str(), nullptr, 10) / 1000.0f);
+    this->publish_state_(panel_voltage_sensor_, this->number_() / 1000.0f);
     return;
   }
 
   if (label_ == "PPV") {
-    this->publish_state_(panel_power_sensor_, strtol(value_.c_str(), nullptr, 10));
+    this->publish_state_(panel_power_sensor_, this->number_());
     return;
   }
 
   if (label_ == "I") {
     // mA to A
-    this->publish_state_(battery_current_sensor_, strtol(value_.c_str(), nullptr, 10) / 1000.0f);
+    this->publish_state_(battery_current_sensor_, this->number_() / 1000.0f);
     return;
   }
 
   if (label_ == "I2") {
     // mA to A
-    this->publish_state_(battery_current_2_sensor_, strtol(value_.c_str(), nullptr, 10) / 1000.0f);
+    this->publish_state_(battery_current_2_sensor_, this->number_() / 1000.0f);
     return;
   }
 
   if (label_ == "I3") {
     // mA to A
-    this->publish_state_(battery_current_3_sensor_, strtol(value_.c_str(), nullptr, 10) / 1000.0f);
+    this->publish_state_(battery_current_3_sensor_, this->number_() / 1000.0f);
     return;
   }
 
   if (label_ == "IL") {
-    this->publish_state_(load_current_sensor_, strtol(value_.c_str(), nullptr, 10) / 1000.0f);
+    this->publish_state_(load_current_sensor_, this->number_() / 1000.0f);
     return;
   }
 
@@ -1190,29 +1214,31 @@ void VictronComponent::handle_value_() {
       return;
     }
 
-    this->publish_state_(battery_temperature_sensor_, strtol(value_.c_str(), nullptr, 10));
+    this->publish_state_(battery_temperature_sensor_, this->number_());
     return;
   }
 
   if (label_ == "P") {
-    this->publish_state_(instantaneous_power_sensor_, strtol(value_.c_str(), nullptr, 10));
+    this->publish_state_(instantaneous_power_sensor_, this->number_());
     return;
   }
 
   if (label_ == "CE") {
     // mAh -> Ah
-    this->publish_state_(consumed_amp_hours_sensor_, strtol(value_.c_str(), nullptr, 10) / 1000.0f);
+    this->publish_state_(consumed_amp_hours_sensor_, this->number_() / 1000.0f);
     return;
   }
 
   if (label_ == "SOC") {
     // Per mill to %
-    this->publish_state_(state_of_charge_sensor_, strtol(value_.c_str(), nullptr, 10) * 0.10f);
+    this->publish_state_(state_of_charge_sensor_, this->number_() * 0.10f);
     return;
   }
 
   if (label_ == "TTG") {
-    this->publish_state_(time_to_go_sensor_, strtol(value_.c_str(), nullptr, 10));
+    // -1: infinite, the battery is not discharging
+    const float ttg = this->number_();
+    this->publish_state_(time_to_go_sensor_, ttg == -1.0f ? NAN : ttg);
     return;
   }
 
@@ -1245,29 +1271,29 @@ void VictronComponent::handle_value_() {
 
   if (label_ == "H1") {
     // mAh -> Ah
-    this->publish_state_(depth_of_the_deepest_discharge_sensor_, strtol(value_.c_str(), nullptr, 10) / 1000.0);
+    this->publish_state_(depth_of_the_deepest_discharge_sensor_, this->number_() / 1000.0);
     return;
   }
 
   if (label_ == "H2") {
     // mAh -> Ah
-    this->publish_state_(depth_of_the_last_discharge_sensor_, strtol(value_.c_str(), nullptr, 10) / 1000.0f);
+    this->publish_state_(depth_of_the_last_discharge_sensor_, this->number_() / 1000.0f);
     return;
   }
 
   if (label_ == "H3") {
     // mAh -> Ah
-    this->publish_state_(depth_of_the_average_discharge_sensor_, strtol(value_.c_str(), nullptr, 10) / 1000.0);
+    this->publish_state_(depth_of_the_average_discharge_sensor_, this->number_() / 1000.0);
     return;
   }
 
   if (label_ == "H4") {
-    this->publish_state_(number_of_charge_cycles_sensor_, strtol(value_.c_str(), nullptr, 10));
+    this->publish_state_(number_of_charge_cycles_sensor_, this->number_());
     return;
   }
 
   if (label_ == "H5") {
-    this->publish_state_(number_of_full_discharges_sensor_, strtol(value_.c_str(), nullptr, 10));
+    this->publish_state_(number_of_full_discharges_sensor_, this->number_());
     return;
   }
 
@@ -1278,19 +1304,19 @@ void VictronComponent::handle_value_() {
     }
 
     // mAh -> Ah
-    this->publish_state_(cumulative_amp_hours_drawn_sensor_, strtol(value_.c_str(), nullptr, 10) / 1000.0f);
+    this->publish_state_(cumulative_amp_hours_drawn_sensor_, this->number_() / 1000.0f);
     return;
   }
 
   if (label_ == "H7") {
     // mV to V
-    this->publish_state_(min_battery_voltage_sensor_, strtol(value_.c_str(), nullptr, 10) / 1000.0f);
+    this->publish_state_(min_battery_voltage_sensor_, this->number_() / 1000.0f);
     return;
   }
 
   if (label_ == "H8") {
     // mV to V
-    this->publish_state_(max_battery_voltage_sensor_, strtol(value_.c_str(), nullptr, 10) / 1000.0f);
+    this->publish_state_(max_battery_voltage_sensor_, this->number_() / 1000.0f);
     return;
   }
 
@@ -1301,7 +1327,7 @@ void VictronComponent::handle_value_() {
     }
 
     // sec -> min
-    this->publish_state_(last_full_charge_sensor_, (float) strtol(value_.c_str(), nullptr, 10) / 60.0f);
+    this->publish_state_(last_full_charge_sensor_, this->number_() / 60.0f);
     return;
   }
 
@@ -1311,78 +1337,78 @@ void VictronComponent::handle_value_() {
       return;
     }
 
-    this->publish_state_(number_of_automatic_synchronizations_sensor_, strtol(value_.c_str(), nullptr, 10));
+    this->publish_state_(number_of_automatic_synchronizations_sensor_, this->number_());
     return;
   }
 
   if (label_ == "H11") {
-    this->publish_state_(number_of_low_main_voltage_alarms_sensor_, strtol(value_.c_str(), nullptr, 10));
+    this->publish_state_(number_of_low_main_voltage_alarms_sensor_, this->number_());
     return;
   }
 
   if (label_ == "H12") {
-    this->publish_state_(number_of_high_main_voltage_alarms_sensor_, strtol(value_.c_str(), nullptr, 10));
+    this->publish_state_(number_of_high_main_voltage_alarms_sensor_, this->number_());
     return;
   }
 
   if (label_ == "H13") {
-    this->publish_state_(number_of_low_auxiliary_voltage_alarms_sensor_, strtol(value_.c_str(), nullptr, 10));
+    this->publish_state_(number_of_low_auxiliary_voltage_alarms_sensor_, this->number_());
     return;
   }
 
   if (label_ == "H14") {
-    this->publish_state_(number_of_high_auxiliary_voltage_alarms_sensor_, strtol(value_.c_str(), nullptr, 10));
+    this->publish_state_(number_of_high_auxiliary_voltage_alarms_sensor_, this->number_());
     return;
   }
 
   if (label_ == "H15") {
     // mV to V
-    this->publish_state_(min_auxiliary_battery_voltage_sensor_, strtol(value_.c_str(), nullptr, 10) / 1000.0f);
+    this->publish_state_(min_auxiliary_battery_voltage_sensor_, this->number_() / 1000.0f);
     return;
   }
 
   if (label_ == "H16") {
     // mV to V
-    this->publish_state_(max_auxiliary_battery_voltage_sensor_, strtol(value_.c_str(), nullptr, 10) / 1000.0f);
+    this->publish_state_(max_auxiliary_battery_voltage_sensor_, this->number_() / 1000.0f);
     return;
   }
 
   // "H17"    0.01 kWh   Amount of discharged energy (BMV) / Amount of produced energy (DC monitor)
   if (label_ == "H17") {
     // Wh
-    this->publish_state_(amount_of_discharged_energy_sensor_, strtol(value_.c_str(), nullptr, 10) * 10.0f);
+    this->publish_state_(amount_of_discharged_energy_sensor_, this->number_() * 10.0f);
     return;
   }
 
   // "H18"    0.01 kWh   Amount of charged energy (BMV) / Amount of consumed energy (DC monitor)
   if (label_ == "H18") {
     // Wh
-    this->publish_state_(amount_of_charged_energy_sensor_, strtol(value_.c_str(), nullptr, 10) * 10.0f);
+    this->publish_state_(amount_of_charged_energy_sensor_, this->number_() * 10.0f);
     return;
   }
 
   if (label_ == "H19") {
-    this->publish_state_(yield_total_sensor_, strtol(value_.c_str(), nullptr, 10) * 10.0f);
+    this->publish_state_(yield_total_sensor_, this->number_() * 10.0f);
     return;
   }
 
   if (label_ == "H20") {
-    this->publish_state_(yield_today_sensor_, strtol(value_.c_str(), nullptr, 10) * 10.0f);
+    this->publish_state_(yield_today_sensor_, this->number_() * 10.0f);
     return;
   }
 
   if (label_ == "H21") {
-    this->publish_state_(max_power_today_sensor_, strtol(value_.c_str(), nullptr, 10));
+    this->publish_state_(max_power_today_sensor_, this->number_());
     return;
   }
 
   if (label_ == "H22") {
-    this->publish_state_(yield_yesterday_sensor_, strtol(value_.c_str(), nullptr, 10) * 10.0f);
+    this->publish_state_(yield_yesterday_sensor_, this->number_() * 10.0f);
     return;
   }
 
   if (label_ == "H23") {
-    this->publish_state_(max_power_yesterday_sensor_, strtol(value_.c_str(), nullptr, 10));
+    this->publish_state_(max_power_yesterday_sensor_, this->number_());
     return;
   }
 
@@ -1407,9 +1433,23 @@ void VictronComponent::handle_value_() {
   }
 
   if (label_ == "FW") {
-    if (value_.size() > 2)
-      value_.insert(value_.size() - 2, ".");
-    this->publish_state_once_(firmware_version_text_sensor_, value_);
+    if (this->firmware_version_text_sensor_ == nullptr || this->firmware_version_text_sensor_->has_state())
+      return;
+
+    // 208 or 0208: version 2.08; C208: release candidate C of 2.08
+    std::string text = value_;
+    std::string candidate;
+    if (!text.empty() && isalpha(static_cast<unsigned char>(text[0]))) {
+      candidate = text.substr(0, 1);
+      text.erase(0, 1);
+    }
+    while (text.size() > 3 && text[0] == '0')
+      text.erase(0, 1);
+    if (text.size() > 2)
+      text.insert(text.size() - 2, ".");
+    if (!candidate.empty())
+      text += "-rc-" + candidate;
+    this->publish_state_once_(firmware_version_text_sensor_, text);
     return;
   }
 
@@ -1417,14 +1457,13 @@ void VictronComponent::handle_value_() {
     if (this->firmware_version_24bit_text_sensor_ == nullptr || this->firmware_version_24bit_text_sensor_->has_state())
       return;
 
-    if (value_.size() > 4) {
-      std::string release_type = value_.substr(value_.size() - 2, 2);
-      std::string version_number = value_.substr(0, value_.size() - 2);
-      version_number = version_number.insert(version_number.size() - 2, ".");
-      release_type = (release_type == "FF") ? "-official" : "-beta-" + release_type;
-
-      this->publish_state_once_(firmware_version_24bit_text_sensor_, version_number + release_type);
-      return;
+    // Up to 6 hex digits, zero padding optional: 0208FF and 208FF are both 2.08-official
+    if (value_.size() == 5 || value_.size() == 6) {
+      auto version = parse_hex<uint32_t>(value_.c_str(), value_.size());
+      if (version) {
+        this->publish_state_once_(firmware_version_24bit_text_sensor_, hex::format_version_24bit(*version));
+        return;
+      }
     }
 
     this->publish_state_once_(firmware_version_24bit_text_sensor_, value_);
@@ -1447,7 +1486,7 @@ void VictronComponent::handle_value_() {
   }
 
   if (label_ == "HSDS") {
-    this->publish_state_(day_number_sensor_, strtol(value_.c_str(), nullptr, 10));
+    this->publish_state_(day_number_sensor_, this->number_());
     return;
   }
 
@@ -1459,17 +1498,19 @@ void VictronComponent::handle_value_() {
   }
 
   if (label_ == "AC_OUT_V") {
-    this->publish_state_(ac_out_voltage_sensor_, strtol(value_.c_str(), nullptr, 10) / 100.0f);
+    this->publish_state_(ac_out_voltage_sensor_, this->number_() / 100.0f);
     return;
   }
 
   if (label_ == "AC_OUT_I") {
-    this->publish_state_(ac_out_current_sensor_, std::max(0.0f, strtol(value_.c_str(), nullptr, 10) / 10.0f));
+    // Negative values while idle are shown as 0; NAN (no number) stays unknown
+    const float current = this->number_() / 10.0f;
+    this->publish_state_(ac_out_current_sensor_, current < 0.0f ? 0.0f : current);
     return;
   }
 
   if (label_ == "AC_OUT_S") {
-    this->publish_state_(ac_out_apparent_power_sensor_, strtol(value_.c_str(), nullptr, 10));
+    this->publish_state_(ac_out_apparent_power_sensor_, this->number_());
     return;
   }
 
@@ -1495,17 +1536,17 @@ void VictronComponent::handle_value_() {
   }
 
   if (label_ == "DC_IN_V") {
-    this->publish_state_(dc_input_voltage_sensor_, strtol(value_.c_str(), nullptr, 10) / 100.0f);
+    this->publish_state_(dc_input_voltage_sensor_, this->number_() / 100.0f);
     return;
   }
 
   if (label_ == "DC_IN_I") {
-    this->publish_state_(dc_input_current_sensor_, strtol(value_.c_str(), nullptr, 10) / 10.0f);
+    this->publish_state_(dc_input_current_sensor_, this->number_() / 10.0f);
     return;
   }
 
   if (label_ == "DC_IN_P") {
-    this->publish_state_(dc_input_power_sensor_, strtol(value_.c_str(), nullptr, 10));
+    this->publish_state_(dc_input_power_sensor_, this->number_());
     return;
   }
 

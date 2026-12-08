@@ -56,6 +56,8 @@ class TestableVictron : public VictronComponent {
   using VictronComponent::label_;
   using VictronComponent::last_rx_;
   using VictronComponent::value_;
+  using VictronComponent::staged_numerics_;
+  using VictronComponent::in_block_;
   using VictronComponent::async_value_;
 
   // Fake clock for the HEX tests; the Text-mode tests use the real one

@@ -117,7 +117,7 @@ TEST_F(VictronHexTest, StartupOf24BitProduct) {
   run_();
   EXPECT_EQ(sent_(), hex::encode_get(0x0102));
   receive_(reg(hex::RSP_GET, 0x0102, {0xFF, 0x12, 0x01}));
-  EXPECT_EQ(this->fw24_.state, "01.12-official");
+  EXPECT_EQ(this->fw24_.state, "1.12-official");
   EXPECT_FALSE(this->fw_.has_state());
 }
 
@@ -256,6 +256,40 @@ TEST_F(VictronHexTest, ResponseInsideTextBlock) {
 
   EXPECT_FLOAT_EQ(this->max_current_.state, 15.0f);
   EXPECT_TRUE(bat_v.has_state());
+}
+
+// The device may hold its text output while it answers a HEX request
+TEST_F(VictronHexTest, PauseBetweenLinesAfterHexRequestKeepsTheBlock) {
+  sensor::Sensor bat_v;
+  this->v_.set_battery_voltage_sensor(&bat_v);
+  start_();
+  answer_max_current_(150);
+  auto bytes = encode_frame(SMARTSOLAR_MPPT_FRAME);
+  const std::string text(bytes.begin(), bytes.end());
+  const size_t cut = text.find("\r\nV\t") + 2;
+  run_(50);
+  receive_(text.substr(0, cut));
+  ASSERT_TRUE(this->v_.read_register(0x0100));
+  run_();
+  ASSERT_EQ(sent_(), hex::encode_get(0x0100));
+  run_(300);
+  EXPECT_TRUE(this->v_.in_block_);
+  receive_(text.substr(cut));
+  EXPECT_NEAR(bat_v.state, 12.45f, 0.001f);
+}
+
+TEST_F(VictronHexTest, PauseBetweenLinesWithoutHexRequestDiscardsTheBlock) {
+  sensor::Sensor bat_v;
+  this->v_.set_battery_voltage_sensor(&bat_v);
+  start_();
+  answer_max_current_(150);
+  auto bytes = encode_frame(SMARTSOLAR_MPPT_FRAME);
+  const std::string text(bytes.begin(), bytes.end());
+  const size_t cut = text.find("\r\nV\t") + 2;
+  run_(50);
+  receive_(text.substr(0, cut));
+  run_(300);
+  EXPECT_FALSE(this->v_.in_block_);
 }
 
 TEST_F(VictronHexTest, HexFrameTrigger) {
