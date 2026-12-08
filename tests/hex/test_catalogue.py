@@ -112,9 +112,11 @@ def test_inverter_device_state_options():
     }
 
 
-def test_mppt_link_device_state_has_the_device_state_table():
-    mppt = load_presets()["mppt"]
-    assert mppt["link_device_state"]["options"] == mppt["device_state"]["options"]
+def test_link_device_state_has_the_0x200c_table():
+    # BlueSolar and Orion XS HEX documents: 0x200C lists 249 load detect, not 250 blocked
+    for family in ("mppt", "orion"):
+        options = load_presets()[family]["link_device_state"]["options"]
+        assert sorted(options) == [0, 2, 3, 4, 5, 6, 7, 11, 245, 246, 247, 248, 249, 252, 255]
 
 
 def test_mppt_network_status_is_feedback():
@@ -167,4 +169,5 @@ def test_inverter_device_mode_knows_hibernate():
 def test_charger_device_state_has_the_charger_states():
     # Charger column of the CS table of the VE.Direct protocol
     options = load_presets()["charger"]["device_state"]["options"]
-    assert sorted(options) == [0, 2, 3, 4, 5, 6, 11, 246, 247, 248]
+    assert sorted(options) == [0, 2, 3, 4, 5, 6, 11, 246, 247, 248, 255]
+    assert options[0] == "Off"

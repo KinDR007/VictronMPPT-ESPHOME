@@ -464,7 +464,26 @@ hex:
       type: un8
       access: r
       value: 0
-      doc: "Error/warning enum, 0 no error (matches ERR 0). Type not listed in source, un8 as in cycle history"
+      doc: "Charger error code and warning (Orion XS HEX document, 0xEDDA table)"
+      options:
+        0: "No error"
+        1: "Battery temperature too high"
+        2: "Battery voltage too high"
+        17: "Charger temperature too high"
+        21: "Current sense failure"
+        26: "Charger terminal temperature too high"
+        28: "Converter issue"
+        33: "Input voltage too high"
+        67: "BMS connection lost (warning)"
+        116: "Calibration data lost"
+        117: "Invalid firmware"
+        119: "Settings lost"
+        120: "Reference voltage failure"
+        150: "Battery temperature too high (warning)"
+        151: "Battery temperature too low (warning)"
+        160: "Charger overtemperature, derating (warning)"
+        161: "Short circuit detected (warning)"
+        162: "Converter issue (warning)"
     # Restore factory defaults
     - id: 0x0004
       name: restore_default
@@ -795,7 +814,23 @@ hex:
       type: un8
       access: r
       value: 0
-      doc: "Link state enum, 0 NOT_CHARGING"
+      doc: "Device state of the network master (Orion XS HEX document, link device state table)"
+      options:
+        0: "Not charging"
+        2: "Fault"
+        3: "Bulk"
+        4: "Absorption"
+        5: "Float"
+        6: "Storage"
+        7: "Manual equalise"
+        11: "Power supply"
+        245: "Wake-up"
+        246: "Repeated absorption"
+        247: "Auto equalise"
+        248: "Battery safe"
+        249: "Load detect"
+        252: "External control"
+        255: "Unavailable"
     - id: 0x200D
       name: network_info
       type: un8

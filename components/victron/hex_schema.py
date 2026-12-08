@@ -65,6 +65,8 @@ TYPE_RANGES = {
     "un32": (0, 0xFFFFFFFF),
     "sn32": (-0x80000000, 0x7FFFFFFF),
 }
+# Types whose highest value is the "not available" marker (hex_codec is_not_available)
+NOT_AVAILABLE_TYPES = ("un16", "sn16", "un32", "sn32")
 INTERVAL_NEVER = 4294967295
 
 # Home Assistant device class per preset unit
@@ -174,6 +176,11 @@ def resolve_preset(
             step = preset.get("scale", 1)
             offset = preset.get("offset", 0)
             low, high = TYPE_RANGES[preset["type"]]
+            # The highest raw value of these types means "not available"
+            if preset["type"] in NOT_AVAILABLE_TYPES and not preset.get(
+                "available_all"
+            ):
+                high -= 1
             config.setdefault(
                 CONF_MIN_VALUE, round(preset.get("min", low) * step + offset, 6)
             )

@@ -17,7 +17,7 @@ text:
     - - [AC_OUT_I, "50"]
       - [AC_OUT_V, "23000"]
       - [AR, "1"]
-      - [CS, "5"]
+      - [CS, "9"]
       - [FW, "1.19"]
       - [MODE, "2"]
       - [PID, "0xA201"]
@@ -115,7 +115,7 @@ hex:
       name: device_state
       type: un8
       access: r
-      value: 5
+      value: 9
       doc: "0 off, 1 low power (eco search), 2 fault, 9 inverting; 5 only for CS consistency, not a listed state"
       options:
         0: "Off"
@@ -226,7 +226,7 @@ hex:
       type: un16
       scale: 0.01
       unit: V
-      access: w
+      access: rw
       value: 0x59D8
       doc: "Clamped by the device to setpoint_min/max (0x0231/0x0232), which depend on the model (230 V or 120 V); not stored until nvm_command saves it"
     - id: 0x0231
@@ -250,7 +250,7 @@ hex:
       type: un16
       scale: 1
       unit: VA
-      access: w
+      access: rw
       value: 25
       doc: "Eco search active below this load, since 1.15; not stored until nvm_command saves it"
     - id: 0x2207
@@ -258,13 +258,13 @@ hex:
       type: un16
       scale: 1
       unit: VA
-      access: w
+      access: rw
       value: 40
       doc: "Eco search inactive above this load, since 1.15; not stored until nvm_command saves it"
     - id: 0xEB03
       name: inv_wave_set50hz_not60hz
       type: un8
-      access: w
+      access: rw
       min: 0
       max: 1
       value: 1
@@ -277,7 +277,7 @@ hex:
       type: sn16
       scale: 0.001
       unit: A
-      access: w
+      access: rw
       value: 100
       doc: "Eco threshold on AC current, FW 1.00-1.14 only; not stored until nvm_command saves it"
     - id: 0xEB06
@@ -285,13 +285,13 @@ hex:
       type: un8
       scale: 0.25
       unit: s
-      access: w
+      access: rw
       value: 12
       doc: "Interval of eco power test bursts; not stored until nvm_command saves it"
     - id: 0xEB10
       name: inv_oper_eco_load_detect_periods
       type: un8
-      access: w
+      access: rw
       value: 4
       doc: "Burst length in AC periods (1 period = 0.02 s at 50 Hz, 0.016 s at 60 Hz), since 1.17; not stored until nvm_command saves it"
     - id: 0x2210
@@ -299,7 +299,7 @@ hex:
       type: un16
       scale: 0.01
       unit: V
-      access: w
+      access: rw
       value: 930
       doc: "Low battery shutdown threshold; not stored until nvm_command saves it"
     - id: 0x0320
@@ -307,7 +307,7 @@ hex:
       type: un16
       scale: 0.01
       unit: V
-      access: w
+      access: rw
       value: 1090
       doc: "Low battery warning threshold; not stored until nvm_command saves it"
     - id: 0x0321
@@ -315,7 +315,7 @@ hex:
       type: un16
       scale: 0.01
       unit: V
-      access: w
+      access: rw
       value: 1200
       doc: "Charge detect threshold after low voltage shutdown; not stored until nvm_command saves it"
     - id: 0x2211
@@ -337,7 +337,7 @@ hex:
     - id: 0xEBBA
       name: inv_prot_ubat_dyn_cutoff_enable
       type: un8
-      access: w
+      access: rw
       min: 0
       max: 1
       value: 0
@@ -345,25 +345,25 @@ hex:
     - id: 0xEBB7
       name: inv_prot_ubat_dyn_cutoff_factor
       type: un16
-      access: w
+      access: rw
       value: 0
       doc: "Dynamic cutoff factor, meaning not described, since 1.03"
     - id: 0xEBB5
       name: inv_prot_ubat_dyn_cutoff_factor2000
       type: un16
-      access: w
+      access: rw
       value: 0
       doc: "Dynamic cutoff factor, meaning not described, since 1.03"
     - id: 0xEBB3
       name: inv_prot_ubat_dyn_cutoff_factor250
       type: un16
-      access: w
+      access: rw
       value: 0
       doc: "Dynamic cutoff factor, meaning not described, since 1.03"
     - id: 0xEBB2
       name: inv_prot_ubat_dyn_cutoff_factor5
       type: un16
-      access: w
+      access: rw
       value: 0
       doc: "Dynamic cutoff factor, meaning not described, since 1.03"
     - id: 0xEBB1
@@ -385,7 +385,7 @@ hex:
     - id: 0x034F
       name: relay_mode
       type: un8
-      access: w
+      access: rw
       value: 4
       doc: "4 normal, 0 warnings and alarms, 5 battery low, 6 external fan, 3 disabled, 2 remote"
       options:
