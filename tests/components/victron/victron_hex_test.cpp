@@ -258,6 +258,40 @@ TEST_F(VictronHexTest, ResponseInsideTextBlock) {
   EXPECT_TRUE(bat_v.has_state());
 }
 
+// The device may hold its text output while it answers a HEX request
+TEST_F(VictronHexTest, PauseBetweenLinesAfterHexRequestKeepsTheBlock) {
+  sensor::Sensor bat_v;
+  this->v_.set_battery_voltage_sensor(&bat_v);
+  start_();
+  answer_max_current_(150);
+  auto bytes = encode_frame(SMARTSOLAR_MPPT_FRAME);
+  const std::string text(bytes.begin(), bytes.end());
+  const size_t cut = text.find("\r\nV\t") + 2;
+  run_(50);
+  receive_(text.substr(0, cut));
+  ASSERT_TRUE(this->v_.read_register(0x0100));
+  run_();
+  ASSERT_EQ(sent_(), hex::encode_get(0x0100));
+  run_(300);
+  EXPECT_TRUE(this->v_.in_block_);
+  receive_(text.substr(cut));
+  EXPECT_NEAR(bat_v.state, 12.45f, 0.001f);
+}
+
+TEST_F(VictronHexTest, PauseBetweenLinesWithoutHexRequestDiscardsTheBlock) {
+  sensor::Sensor bat_v;
+  this->v_.set_battery_voltage_sensor(&bat_v);
+  start_();
+  answer_max_current_(150);
+  auto bytes = encode_frame(SMARTSOLAR_MPPT_FRAME);
+  const std::string text(bytes.begin(), bytes.end());
+  const size_t cut = text.find("\r\nV\t") + 2;
+  run_(50);
+  receive_(text.substr(0, cut));
+  run_(300);
+  EXPECT_FALSE(this->v_.in_block_);
+}
+
 TEST_F(VictronHexTest, HexFrameTrigger) {
   std::vector<std::string> frames;
   this->v_.add_on_hex_frame_callback([&frames](const std::string &frame) { frames.push_back(frame); });

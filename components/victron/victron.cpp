@@ -206,8 +206,13 @@ void VictronComponent::loop() {
       sensor->invalidate_state();
 #endif
   }
+  // A pause between two lines counts too, unless a HEX frame was sent during the block: the device
+  // may hold its text output while it answers
+  const bool hex_sent_in_block = this->hex_mode_ && this->hex_client_.last_send() != 0 &&
+                                 static_cast<int32_t>(this->hex_client_.last_send() - this->block_start_) >= 0;
+  const bool in_line = state_ > 0 || hex_length_ > 0;
   // Only a real pause counts: bytes that waited in the UART buffer while loop() was blocked are no gap
-  if ((state_ > 0 || hex_length_ > 0 || this->in_block_) && !available() && (now - last_rx_ >= 200)) {
+  if ((in_line || (this->in_block_ && !hex_sent_in_block)) && !available() && (now - last_rx_ >= 200)) {
     // No data in the middle of a block, also between two lines: discard the incomplete block
     ESP_LOGW(TAG, "Discarding incomplete block: no data received for 200 ms");
     state_ = 0;

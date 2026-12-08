@@ -860,11 +860,14 @@ TEST(VictronTextCornerCaseTest, PauseBetweenLinesDiscardsTheBlock) {
   v.set_battery_voltage_sensor(&bat_v);
   auto bytes = encode_frame(SMARTSOLAR_MPPT_FRAME);
   const std::string text(bytes.begin(), bytes.end());
-  const size_t cut = text.find("\r\nV\t") + 2;  // ends after a complete line
+  const size_t cut = text.find("\r\n", text.find("\r\nV\t") + 2) + 2;  // ends after the V line
   feed(v, std::vector<uint8_t>(bytes.begin(), bytes.begin() + cut));
   ASSERT_TRUE(v.in_block_);
+  ASSERT_FALSE(v.staged_numerics_.empty());
   expire_rx_timeout(v);
   EXPECT_FALSE(v.in_block_);
+  EXPECT_TRUE(v.staged_numerics_.empty());
+  EXPECT_FALSE(bat_v.has_state());
   // The next complete block is decoded
   process_frame(v, SMARTSOLAR_MPPT_FRAME);
   EXPECT_NEAR(bat_v.state, 12.45f, 0.001f);
