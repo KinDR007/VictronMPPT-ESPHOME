@@ -5,12 +5,14 @@ from esphome.const import CONF_OPTIONS
 
 from ..common import victron_ns
 from ..hex_schema import (
+    CONF_MASK,
     OPTIONS_SCHEMA,
     final_validate_register_entity,
     raw_in_type,
     register_keys,
     resolve_preset,
     setup_binding,
+    validate_mask,
 )
 
 DEPENDENCIES = ["victron"]
@@ -30,16 +32,19 @@ def _validate_options(config):
 
 
 CONFIG_SCHEMA = cv.All(
-    resolve_preset(writable=True, scale=False, options=True),
+    resolve_preset(writable=True, scale=False, options=True, mask=True),
     select.select_schema(HexSelect).extend(
         {
             **register_keys(numeric=True),
             # {raw: label}; presets bring the enum labels
             cv.Required(CONF_OPTIONS): OPTIONS_SCHEMA,
+            # Bits of the register that carry the options, the others are kept when writing
+            cv.Optional(CONF_MASK): cv.hex_uint32_t,
         }
     ),
     raw_in_type,
     _validate_options,
+    validate_mask,
 )
 
 FINAL_VALIDATE_SCHEMA = final_validate_register_entity
@@ -49,4 +54,6 @@ async def to_code(config):
     options = config[CONF_OPTIONS]
     var = await select.new_select(config, options=list(options.values()))
     cg.add(var.set_values(list(options.keys())))
+    if CONF_MASK in config:
+        cg.add(var.set_mask(config[CONF_MASK]))
     await setup_binding(var, config)

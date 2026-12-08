@@ -247,11 +247,12 @@ hex:
     - id: 0xEDE7
       name: tail_current
       type: un16
+      unit: A
       access: rw
       scale: 0.1
       nvm: true
       value: 20
-      doc: "Unit not given in source. Placeholder value"
+      doc: "Tail current (A; the HEX documents give no unit, the VE.Can register list gives 0.1 A). Placeholder value"
     - id: 0xEDE6
       name: low_temperature_charge_current
       type: un16
@@ -260,7 +261,8 @@ hex:
       unit: "A"
       nvm: true
       value: 65535
-      doc: "0xFFFF = use max"
+      available_all: true
+      doc: "Low temperature charge current (A); raw 0xFFFF (6553.5 A) = use the maximum charge current"
     - id: 0xEDE5
       name: auto_equalise_stop_on_voltage
       type: un8

@@ -30,11 +30,15 @@ class HexBinding {
   void set_type(hex::Type type) { this->type_ = type; }
   void set_update_interval(uint32_t interval) { this->update_interval_ = interval; }
   void set_nvm(bool nvm) { this->nvm_ = nvm; }
+  // The reserved "not available" raw value (0xFFFF, ...) is a real value of the register
+  void set_available_all(bool available_all) { this->available_all_ = available_all; }
 
   uint16_t get_register() const { return this->register_; }
   hex::Type get_type() const { return this->type_; }
   uint32_t get_update_interval() const { return this->update_interval_; }
   bool is_nvm() const { return this->nvm_; }
+  // The register reports "not available" (all bits set), unless every value is valid for it
+  bool is_raw_not_available() const { return !this->available_all_ && hex::is_not_available(this->type_, this->raw_); }
   bool is_supported() const { return this->supported_; }
   bool has_value() const { return this->has_value_; }
   int64_t get_raw() const { return this->raw_; }
@@ -61,6 +65,7 @@ class HexBinding {
   hex::Type type_{hex::Type::UN16};
   uint32_t update_interval_{HEX_INTERVAL_DEFAULT};
   bool nvm_{false};
+  bool available_all_{false};
   bool supported_{true};
   bool has_value_{false};
   int64_t raw_{0};
@@ -83,10 +88,13 @@ class HexSensor final : public sensor::Sensor, public HexBinding {
 class HexTextSensor final : public text_sensor::TextSensor, public HexBinding {
  public:
   void add_option(int64_t raw, const std::string &label) { this->options_.emplace_back(raw, label); }
+  // Bits of the register that carry the option, the other bits are ignored
+  void set_mask(uint32_t mask) { this->mask_ = mask; }
 
  protected:
   void publish_value() override;
   std::vector<std::pair<int64_t, std::string>> options_;
+  int64_t mask_{-1};
 };
 
 class HexBinarySensor final : public binary_sensor::BinarySensor, public HexBinding {

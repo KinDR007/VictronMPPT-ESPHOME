@@ -62,6 +62,10 @@ def script_for(profile) -> list[str]:
     for reg in regs:
         data = reg.encode()
         lines.append(f"{t} {protocol.set_(reg.id, data)}")  # same value back
+        if reg.also is not None and reg.writable:
+            lines.append(f"{t} {protocol.set_(reg.id, reg.encode(reg.also))}")
+            if reg.min is not None and reg.min - 1 != reg.also:
+                lines.append(f"{t} {protocol.set_(reg.id, reg.encode(reg.min - 1))}")
         if reg.size and reg.max is not None and reg.max < (1 << (8 * reg.size - 1)) - 1:
             lines.append(
                 f"{t} {protocol.set_(reg.id, reg.encode(reg.max + 1))}"

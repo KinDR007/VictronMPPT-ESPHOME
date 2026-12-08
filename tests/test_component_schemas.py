@@ -181,9 +181,56 @@ class TestHexPresets:
         config = resolve_preset(writable=True, unit=True, limits=True)(
             {"preset": "bmv/alarm_low_temperature"}
         )
-        assert config["min_value"] == -273.15
+        # Raw 17400..37200 (174..372 K); raw 0 (disabled) is written with victron.set_register
+        assert config["min_value"] == -99.15
         assert config["max_value"] == 98.85
         assert config["offset"] == -273.15
+
+    def test_resolve_fills_available_all_and_mask_where_accepted(self):
+        from components.victron.hex_schema import resolve_preset
+
+        preset = "mppt/low_temperature_charge_current"
+        config = resolve_preset(unit=True, available_all=True)({"preset": preset})
+        assert config["available_all"] is True
+        # Platforms without the option do not get the key
+        assert "available_all" not in resolve_preset(unit=True)({"preset": preset})
+        config = resolve_preset(options=True, mask=True)(
+            {"preset": "mppt/load_output_control"}
+        )
+        assert config["mask"] == 0x0F
+        assert 4 in config["options"]
+
+    def test_select_mask_must_cover_the_options(self):
+        import esphome.config_validation as cv
+        import pytest
+
+        from components.victron.hex_schema import validate_mask
+
+        assert validate_mask(
+            {"type": "un8", "options": {1: "A", 4: "B"}, "mask": 0x0F}
+        )
+        with pytest.raises(cv.Invalid, match=r"outside the mask 0xF @"):
+            validate_mask({"type": "un8", "options": {1: "A", 0x14: "B"}, "mask": 0x0F})
+        # A mask from the preset says how to change it
+        with pytest.raises(cv.Invalid, match="of the preset, set `mask`"):
+            validate_mask(
+                {
+                    "preset": "mppt/load_output_control",
+                    "type": "un8",
+                    "options": {0x84: "Off + timer"},
+                    "mask": 0x0F,
+                }
+            )
+        with pytest.raises(cv.Invalid, match="does not fit type un8"):
+            validate_mask({"type": "un8", "options": {1: "A"}, "mask": 0x1FF})
+
+    def test_text_sensor_preset_gets_the_mask_of_the_select(self):
+        from components.victron.text_sensor import REGISTER_SCHEMA
+
+        config = REGISTER_SCHEMA(
+            {"preset": "mppt/load_output_control", "name": "Load output control"}
+        )
+        assert config["mask"] == 0x0F
 
     def test_resolve_rejects_writing_read_only(self):
         import esphome.config_validation as cv

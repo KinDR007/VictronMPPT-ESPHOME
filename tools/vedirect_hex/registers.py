@@ -82,6 +82,12 @@ class Register:
     nvm: bool = False
     min: int | None = None
     max: int | None = None
+    # One more accepted raw value outside min/max (0 = disabled next to a range)
+    also: int | None = None
+    # Every raw value is a measurement or setting, the "not available" marker (0xFFFF) included
+    available_all: bool = False
+    # Bits of the value that carry the enum, the others are kept when writing
+    mask: int | None = None
     async_: bool = False
     doc: str = ""
     # Enum labels {raw: label} for select / text sensor presets
@@ -103,6 +109,8 @@ class Register:
 
     def in_limits(self, raw: RawValue) -> bool:
         if not isinstance(raw, int):
+            return True
+        if raw == self.also:
             return True
         return (self.min is None or raw >= self.min) and (
             self.max is None or raw <= self.max
@@ -164,6 +172,9 @@ def _register_from_dict(data: dict, device: str) -> Register:
         nvm=data.get("nvm", False),
         min=data.get("min"),
         max=data.get("max"),
+        also=data.get("also"),
+        available_all=data.get("available_all", False),
+        mask=data.get("mask"),
         async_=data.get("async", False),
         doc=data.get("doc", ""),
         options=dict(data.get("options", {})),
@@ -181,7 +192,7 @@ def _register_from_dict(data: dict, device: str) -> Register:
         raise ProfileError(f"{where}: {err}") from None
     if reg.size is not None:
         low, high = value_range(reg.type)
-        for limit in (reg.min, reg.max):
+        for limit in (reg.min, reg.max, reg.also):
             if limit is not None and not low <= limit <= high:
                 raise ProfileError(
                     f"{where}: limit {limit} out of range for {reg.type}"
@@ -199,6 +210,10 @@ def _register_from_dict(data: dict, device: str) -> Register:
                 or not isinstance(label, str)
             ):
                 raise ProfileError(f"{where}: invalid option {raw!r}: {label!r}")
+            if reg.mask is not None and raw & ~reg.mask:
+                raise ProfileError(f"{where}: option {raw} has bits outside the mask")
+    if reg.mask is not None and not reg.options:
+        raise ProfileError(f"{where}: mask needs options")
     return reg
 
 

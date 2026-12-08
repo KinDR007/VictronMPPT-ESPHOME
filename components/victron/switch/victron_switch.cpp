@@ -21,7 +21,9 @@ void HexSwitch::write_state(bool state) {
     ESP_LOGW(TAG, "Register 0x%04X not read yet, bits cannot be changed", this->register_);
     return;
   }
-  const int64_t value = state ? (this->raw_ | this->bitmask_) : (this->raw_ & ~static_cast<int64_t>(this->bitmask_));
+  // From the newest value, including writes still queued (another switch of the same register)
+  const int64_t current = this->parent_->expected_raw(this->register_, this->raw_);
+  const int64_t value = state ? (current | this->bitmask_) : (current & ~static_cast<int64_t>(this->bitmask_));
   this->parent_->write_register(this->register_, this->type_, value, this->nvm_);
 }
 

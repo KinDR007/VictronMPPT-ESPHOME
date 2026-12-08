@@ -28,8 +28,10 @@ Generated from tools/vedirect_hex/profiles by
 `python -m tools.vedirect_hex gen-catalogue`. Do not edit by hand.
 
 Keys: register, type, access (r, rw, w), optional scale, offset (physical =
-raw * scale + offset), unit, nvm, min and max (raw limits) and options
-({raw: label}). See docs/hex-mode.md.
+raw * scale + offset), unit, nvm, min and max (raw limits), also (one more
+valid raw value), available_all (0xFFFF and similar is a value, not "not
+available"), mask (bits of the enum, other bits are kept when writing) and
+options ({raw: label}). See docs/hex-mode.md.
 """
 
 '''
@@ -49,6 +51,12 @@ def entry(reg: Register) -> dict:
         data["min"] = reg.min
     if reg.max is not None:
         data["max"] = reg.max
+    if reg.also is not None:
+        data["also"] = reg.also
+    if reg.available_all:
+        data["available_all"] = True
+    if reg.mask is not None:
+        data["mask"] = reg.mask
     if reg.options:
         data["options"] = dict(sorted(reg.options.items()))
     return data

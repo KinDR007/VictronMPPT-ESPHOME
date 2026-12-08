@@ -41,6 +41,8 @@ CONF_REGISTER = "register"
 CONF_SCALE = "scale"
 CONF_NVM = "nvm"
 CONF_BITMASK = "bitmask"
+CONF_AVAILABLE_ALL = "available_all"
+CONF_MASK = "mask"
 
 HexType = victron_ns.namespace("hex").enum("Type", is_class=True)
 HEX_TYPES = {
@@ -123,6 +125,8 @@ def resolve_preset(
     unit: bool = False,
     options: bool = False,
     limits: bool = False,
+    available_all: bool = False,
+    mask: bool = False,
     register_only: bool = False,
     readable: bool = False,
 ):
@@ -162,6 +166,10 @@ def resolve_preset(
                     config.setdefault(CONF_STATE_CLASS, "total_increasing")
         if options and "options" in preset:
             config.setdefault(CONF_OPTIONS, preset["options"])
+        if available_all and "available_all" in preset:
+            config.setdefault(CONF_AVAILABLE_ALL, preset["available_all"])
+        if mask and "mask" in preset:
+            config.setdefault(CONF_MASK, preset["mask"])
         if limits:
             step = preset.get("scale", 1)
             offset = preset.get("offset", 0)
@@ -249,6 +257,30 @@ def raw_in_type(config):
         if not low <= raw <= high:
             raise cv.Invalid(
                 f"Option {raw} does not fit type {config[CONF_TYPE]}", [CONF_OPTIONS]
+            )
+    return config
+
+
+def validate_mask(config):
+    """The mask fits the register type and every option lies inside it."""
+    mask = config.get(CONF_MASK)
+    if mask is None:
+        return config
+    low, high = TYPE_RANGES.get(config[CONF_TYPE], (None, None))
+    if low is not None and mask > high - low:
+        raise cv.Invalid(
+            f"Mask 0x{mask:X} does not fit type {config[CONF_TYPE]}", [CONF_MASK]
+        )
+    for raw in config.get(CONF_OPTIONS, {}):
+        if raw & ~mask:
+            origin = (
+                " of the preset, set `mask` to change it"
+                if CONF_PRESET in config
+                else ""
+            )
+            raise cv.Invalid(
+                f"Option {raw} has bits outside the mask 0x{mask:X}{origin}",
+                [CONF_OPTIONS],
             )
     return config
 

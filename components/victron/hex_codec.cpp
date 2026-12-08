@@ -187,8 +187,13 @@ bool is_not_available(Type type, int64_t value) {
 
 std::string format_version(uint16_t version) {
   // Bits 15..14 are the firmware type, the rest is the version read as hex
-  char buffer[8];
-  snprintf(buffer, sizeof(buffer), "%X.%02X", (version >> 8) & 0x3F, version & 0xFF);
+  char buffer[16];
+  if ((version >> 14) == 0x3) {
+    // Release candidate: the highest nibble is the candidate, e.g. 0xD101 = 1.01 candidate D
+    snprintf(buffer, sizeof(buffer), "%X.%02X-rc-%X", (version >> 8) & 0x0F, version & 0xFF, version >> 12);
+  } else {
+    snprintf(buffer, sizeof(buffer), "%X.%02X", (version >> 8) & 0x3F, version & 0xFF);
+  }
   return buffer;
 }
 
@@ -196,9 +201,9 @@ std::string format_version_24bit(uint32_t version) {
   char buffer[24];
   const uint8_t release = version & 0xFF;
   if (release == 0xFF) {
-    snprintf(buffer, sizeof(buffer), "%02X.%02X-official", (version >> 16) & 0xFF, (version >> 8) & 0xFF);
+    snprintf(buffer, sizeof(buffer), "%X.%02X-official", (version >> 16) & 0xFF, (version >> 8) & 0xFF);
   } else {
-    snprintf(buffer, sizeof(buffer), "%02X.%02X-beta-%02X", (version >> 16) & 0xFF, (version >> 8) & 0xFF, release);
+    snprintf(buffer, sizeof(buffer), "%X.%02X-beta-%02X", (version >> 16) & 0xFF, (version >> 8) & 0xFF, release);
   }
   return buffer;
 }

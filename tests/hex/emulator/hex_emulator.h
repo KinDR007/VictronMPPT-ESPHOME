@@ -26,6 +26,8 @@ struct RegDef {
   bool has_max;
   int64_t min;
   int64_t max;
+  bool has_also;
+  int64_t also;
   const uint8_t *init;
   uint8_t init_len;
 };
@@ -370,7 +372,8 @@ class HexDevice {
         return;
       }
       const int64_t raw = decode_int(reg.type, value, len);
-      if ((reg.has_min && raw < reg.min) || (reg.has_max && raw > reg.max)) {
+      const bool also = reg.has_also && raw == reg.also;
+      if (!also && ((reg.has_min && raw < reg.min) || (reg.has_max && raw > reg.max))) {
         this->queue_flags_(CMD_SET, id, FLAG_PARAMETER_ERROR);
         return;
       }

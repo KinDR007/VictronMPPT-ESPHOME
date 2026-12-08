@@ -88,87 +88,87 @@ static const uint8_t INIT_2018[] = {0x00};
 static const uint8_t INIT_2027[] = {0x45, 0xA1, 0x00, 0x00};
 
 static const RegDef REGS[] = {
-    {0x0100, Type::UN32, ACCESS_R, false, false, false, false, 0, 0, INIT_0100, 4},  // product_id
-    {0x0104, Type::UN8, ACCESS_R, false, false, false, false, 0, 0, INIT_0104, 1},  // group_id
-    {0x010A, Type::STRING, ACCESS_R, false, false, false, false, 0, 0, INIT_010A, 11},  // serial_number
-    {0x010B, Type::STRING, ACCESS_R, false, false, false, false, 0, 0, INIT_010B, 27},  // model_name
-    {0x0140, Type::UN32, ACCESS_R, false, false, false, false, 0, 0, INIT_0140, 4},  // capabilities
-    {0x0200, Type::UN8, ACCESS_RW, false, false, false, false, 0, 0, INIT_0200, 1},  // device_mode
-    {0x0201, Type::UN8, ACCESS_R, false, false, false, false, 0, 0, INIT_0201, 1},  // device_state
-    {0x0202, Type::UN32, ACCESS_RW, false, false, false, false, 0, 0, INIT_0202, 4},  // remote_control_used
-    {0x0207, Type::UN32, ACCESS_R, false, false, false, false, 0, 0, INIT_0207, 4},  // device_off_reason
-    {0xEDFE, Type::UN8, ACCESS_RW, true, false, true, true, 0, 1, INIT_EDFE, 1},  // adaptive_mode
-    {0xEDFD, Type::UN8, ACCESS_RW, true, false, true, true, 0, 250, INIT_EDFD, 1},  // automatic_equalisation_mode
-    {0xEDFB, Type::UN16, ACCESS_RW, true, false, false, false, 0, 0, INIT_EDFB, 2},  // battery_absorption_time_limit
-    {0xEDF7, Type::UN16, ACCESS_RW, true, false, false, false, 0, 0, INIT_EDF7, 2},  // battery_absorption_voltage
-    {0xEDF6, Type::UN16, ACCESS_RW, true, false, false, false, 0, 0, INIT_EDF6, 2},  // battery_float_voltage
-    {0xEDF4, Type::UN16, ACCESS_RW, true, false, false, false, 0, 0, INIT_EDF4, 2},  // battery_equalisation_voltage
-    {0xEDF2, Type::SN16, ACCESS_RW, true, false, false, false, 0, 0, INIT_EDF2, 2},  // battery_temperature_compensation
-    {0xEDF1, Type::UN8, ACCESS_RW, true, false, false, false, 0, 0, INIT_EDF1, 1},  // battery_type
-    {0xEDF0, Type::UN16, ACCESS_RW, true, false, false, false, 0, 0, INIT_EDF0, 2},  // battery_maximum_current
-    {0xEDEF, Type::UN8, ACCESS_RW, true, false, false, false, 0, 0, INIT_EDEF, 1},  // battery_voltage
-    {0xEDEC, Type::UN16, ACCESS_R, false, false, false, false, 0, 0, INIT_EDEC, 2},  // battery_temperature
-    {0xEDEA, Type::UN8, ACCESS_RW, true, false, false, false, 0, 0, INIT_EDEA, 1},  // battery_voltage_setting
-    {0xEDE8, Type::UN8, ACCESS_RW, true, false, true, true, 0, 1, INIT_EDE8, 1},  // bms_present
-    {0xEDE7, Type::UN16, ACCESS_RW, true, false, false, false, 0, 0, INIT_EDE7, 2},  // tail_current
-    {0xEDE6, Type::UN16, ACCESS_RW, true, false, false, false, 0, 0, INIT_EDE6, 2},  // low_temperature_charge_current
-    {0xEDE5, Type::UN8, ACCESS_RW, true, false, true, true, 0, 1, INIT_EDE5, 1},  // auto_equalise_stop_on_voltage
-    {0xEDE4, Type::UN8, ACCESS_RW, true, false, false, false, 0, 0, INIT_EDE4, 1},  // equalisation_current_level
-    {0xEDE3, Type::UN16, ACCESS_RW, true, false, false, false, 0, 0, INIT_EDE3, 2},  // equalisation_duration
-    {0xED2E, Type::UN16, ACCESS_RW, true, false, false, false, 0, 0, INIT_ED2E, 2},  // rebulk_voltage_offset
-    {0xEDE0, Type::SN16, ACCESS_RW, true, false, false, false, 0, 0, INIT_EDE0, 2},  // battery_low_temperature_level
-    {0xEDCA, Type::UN16, ACCESS_RW, true, false, false, false, 0, 0, INIT_EDCA, 2},  // voltage_compensation
-    {0xEDDF, Type::UN16, ACCESS_R, false, false, false, false, 0, 0, INIT_EDDF, 2},  // charger_maximum_current
-    {0xEDDD, Type::UN32, ACCESS_R, false, false, false, false, 0, 0, INIT_EDDD, 4},  // system_yield
-    {0xEDDC, Type::UN32, ACCESS_R, false, false, false, false, 0, 0, INIT_EDDC, 4},  // user_yield
-    {0xEDDB, Type::SN16, ACCESS_R, false, false, false, false, 0, 0, INIT_EDDB, 2},  // charger_internal_temperature
-    {0xEDDA, Type::UN8, ACCESS_R, false, false, false, false, 0, 0, INIT_EDDA, 1},  // charger_error_code
-    {0xEDD7, Type::UN16, ACCESS_R, false, false, false, false, 0, 0, INIT_EDD7, 2},  // charger_current
-    {0xEDD5, Type::UN16, ACCESS_R, false, true, false, false, 0, 0, INIT_EDD5, 2},  // charger_voltage
-    {0xEDD4, Type::UN8, ACCESS_R, false, false, false, false, 0, 0, INIT_EDD4, 1},  // additional_charger_state_info
-    {0xEDD3, Type::UN16, ACCESS_R, false, false, false, false, 0, 0, INIT_EDD3, 2},  // yield_today
-    {0xEDD2, Type::UN16, ACCESS_R, false, false, false, false, 0, 0, INIT_EDD2, 2},  // maximum_power_today
-    {0xEDD1, Type::UN16, ACCESS_R, false, false, false, false, 0, 0, INIT_EDD1, 2},  // yield_yesterday
-    {0xEDD0, Type::UN16, ACCESS_R, false, false, false, false, 0, 0, INIT_EDD0, 2},  // maximum_power_yesterday
-    {0xEDCE, Type::UN16, ACCESS_R, false, false, false, false, 0, 0, INIT_EDCE, 2},  // voltage_settings_range
-    {0xEDCD, Type::UN8, ACCESS_R, false, false, false, false, 0, 0, INIT_EDCD, 1},  // history_version
-    {0x2211, Type::UN16, ACCESS_R, false, false, false, false, 0, 0, INIT_2211, 2},  // adjustable_voltage_minimum
-    {0x2212, Type::UN16, ACCESS_R, false, false, false, false, 0, 0, INIT_2212, 2},  // adjustable_voltage_maximum
-    {0xEDBC, Type::UN32, ACCESS_R, false, false, false, false, 0, 0, INIT_EDBC, 4},  // panel_power
-    {0xEDBB, Type::UN16, ACCESS_R, false, false, false, false, 0, 0, INIT_EDBB, 2},  // panel_voltage
-    {0xEDBD, Type::UN16, ACCESS_R, false, false, false, false, 0, 0, INIT_EDBD, 2},  // panel_current
-    {0xEDB8, Type::UN16, ACCESS_R, false, false, false, false, 0, 0, INIT_EDB8, 2},  // panel_maximum_voltage
-    {0xEDB3, Type::UN8, ACCESS_R, false, false, false, false, 0, 0, INIT_EDB3, 1},  // tracker_mode
-    {0xEDD9, Type::UN8, ACCESS_RW, false, false, true, true, 0, 10, INIT_EDD9, 1},  // relay_operation_mode
-    {0x0350, Type::UN16, ACCESS_RW, false, false, false, false, 0, 0, INIT_0350, 2},  // relay_battery_low_voltage_set
-    {0x0351, Type::UN16, ACCESS_RW, false, false, false, false, 0, 0, INIT_0351, 2},  // relay_battery_low_voltage_clear
-    {0x0352, Type::UN16, ACCESS_RW, false, false, false, false, 0, 0, INIT_0352, 2},  // relay_battery_high_voltage_set
-    {0x0353, Type::UN16, ACCESS_RW, false, false, false, false, 0, 0, INIT_0353, 2},  // relay_battery_high_voltage_clear
-    {0xEDBA, Type::UN16, ACCESS_RW, false, false, false, false, 0, 0, INIT_EDBA, 2},  // relay_panel_high_voltage_set
-    {0xEDB9, Type::UN16, ACCESS_RW, false, false, false, false, 0, 0, INIT_EDB9, 2},  // relay_panel_high_voltage_clear
-    {0x100A, Type::UN16, ACCESS_RW, false, false, false, false, 0, 0, INIT_100A, 2},  // relay_minimum_enabled_time
-    {0xED9E, Type::UN8, ACCESS_RW, false, false, true, true, 0, 4, INIT_ED9E, 1},  // tx_port_operation_mode
-    {0x104F, Type::BYTES, ACCESS_R, false, true, false, false, 0, 0, INIT_104F, 34},  // history_total
-    {0x1050, Type::BYTES, ACCESS_R, false, true, false, false, 0, 0, INIT_1050, 34},  // history_day_0
-    {0x1051, Type::BYTES, ACCESS_R, false, false, false, false, 0, 0, INIT_1051, 34},  // history_day_1
-    {0x2000, Type::UN8, ACCESS_R, false, false, false, false, 0, 0, INIT_2000, 1},  // charge_algorithm_version
-    {0x2001, Type::UN16, ACCESS_RW, false, false, false, false, 0, 0, INIT_2001, 2},  // charge_voltage_setpoint
-    {0x2002, Type::UN16, ACCESS_RW, false, true, false, false, 0, 0, INIT_2002, 2},  // battery_voltage_sense
-    {0x2003, Type::SN16, ACCESS_RW, false, true, false, false, 0, 0, INIT_2003, 2},  // battery_temperature_sense
-    {0x2004, Type::UN8, ACCESS_RW, false, false, false, false, 0, 0, INIT_2004, 1},  // remote_command
-    {0x2007, Type::UN32, ACCESS_RW, false, false, false, false, 0, 0, INIT_2007, 4},  // charge_state_elapsed_time
-    {0x2008, Type::UN16, ACCESS_RW, false, false, false, false, 0, 0, INIT_2008, 2},  // absorption_time
-    {0x2009, Type::UN8, ACCESS_RW, false, false, false, false, 0, 0, INIT_2009, 1},  // remote_error_code
-    {0x200A, Type::SN32, ACCESS_RW, false, false, false, false, 0, 0, INIT_200A, 4},  // battery_charge_current
-    {0x200B, Type::UN16, ACCESS_RW, false, false, false, false, 0, 0, INIT_200B, 2},  // battery_idle_voltage
-    {0x200C, Type::UN8, ACCESS_RW, false, false, false, false, 0, 0, INIT_200C, 1},  // link_device_state
-    {0x200D, Type::UN8, ACCESS_R, false, false, false, false, 0, 0, INIT_200D, 1},  // network_info
-    {0x200E, Type::UN8, ACCESS_RW, false, false, false, false, 0, 0, INIT_200E, 1},  // network_mode
-    {0x200F, Type::UN8, ACCESS_RW, false, false, false, false, 0, 0, INIT_200F, 1},  // network_status
-    {0x2013, Type::SN32, ACCESS_RW, false, false, false, false, 0, 0, INIT_2013, 4},  // total_charge_current
-    {0x2015, Type::UN16, ACCESS_RW, false, false, false, false, 0, 0, INIT_2015, 2},  // charge_current_limit
-    {0x2018, Type::UN8, ACCESS_R, false, false, false, false, 0, 0, INIT_2018, 1},  // manual_equalisation_pending
-    {0x2027, Type::UN32, ACCESS_RW, false, false, false, false, 0, 0, INIT_2027, 4},  // total_dc_input_power
+    {0x0100, Type::UN32, ACCESS_R, false, false, false, false, 0, 0, false, 0, INIT_0100, 4},  // product_id
+    {0x0104, Type::UN8, ACCESS_R, false, false, false, false, 0, 0, false, 0, INIT_0104, 1},  // group_id
+    {0x010A, Type::STRING, ACCESS_R, false, false, false, false, 0, 0, false, 0, INIT_010A, 11},  // serial_number
+    {0x010B, Type::STRING, ACCESS_R, false, false, false, false, 0, 0, false, 0, INIT_010B, 27},  // model_name
+    {0x0140, Type::UN32, ACCESS_R, false, false, false, false, 0, 0, false, 0, INIT_0140, 4},  // capabilities
+    {0x0200, Type::UN8, ACCESS_RW, false, false, false, false, 0, 0, false, 0, INIT_0200, 1},  // device_mode
+    {0x0201, Type::UN8, ACCESS_R, false, false, false, false, 0, 0, false, 0, INIT_0201, 1},  // device_state
+    {0x0202, Type::UN32, ACCESS_RW, false, false, false, false, 0, 0, false, 0, INIT_0202, 4},  // remote_control_used
+    {0x0207, Type::UN32, ACCESS_R, false, false, false, false, 0, 0, false, 0, INIT_0207, 4},  // device_off_reason
+    {0xEDFE, Type::UN8, ACCESS_RW, true, false, true, true, 0, 1, false, 0, INIT_EDFE, 1},  // adaptive_mode
+    {0xEDFD, Type::UN8, ACCESS_RW, true, false, true, true, 0, 250, false, 0, INIT_EDFD, 1},  // automatic_equalisation_mode
+    {0xEDFB, Type::UN16, ACCESS_RW, true, false, false, false, 0, 0, false, 0, INIT_EDFB, 2},  // battery_absorption_time_limit
+    {0xEDF7, Type::UN16, ACCESS_RW, true, false, false, false, 0, 0, false, 0, INIT_EDF7, 2},  // battery_absorption_voltage
+    {0xEDF6, Type::UN16, ACCESS_RW, true, false, false, false, 0, 0, false, 0, INIT_EDF6, 2},  // battery_float_voltage
+    {0xEDF4, Type::UN16, ACCESS_RW, true, false, false, false, 0, 0, false, 0, INIT_EDF4, 2},  // battery_equalisation_voltage
+    {0xEDF2, Type::SN16, ACCESS_RW, true, false, false, false, 0, 0, false, 0, INIT_EDF2, 2},  // battery_temperature_compensation
+    {0xEDF1, Type::UN8, ACCESS_RW, true, false, false, false, 0, 0, false, 0, INIT_EDF1, 1},  // battery_type
+    {0xEDF0, Type::UN16, ACCESS_RW, true, false, false, false, 0, 0, false, 0, INIT_EDF0, 2},  // battery_maximum_current
+    {0xEDEF, Type::UN8, ACCESS_RW, true, false, false, false, 0, 0, false, 0, INIT_EDEF, 1},  // battery_voltage
+    {0xEDEC, Type::UN16, ACCESS_R, false, false, false, false, 0, 0, false, 0, INIT_EDEC, 2},  // battery_temperature
+    {0xEDEA, Type::UN8, ACCESS_RW, true, false, false, false, 0, 0, false, 0, INIT_EDEA, 1},  // battery_voltage_setting
+    {0xEDE8, Type::UN8, ACCESS_RW, true, false, true, true, 0, 1, false, 0, INIT_EDE8, 1},  // bms_present
+    {0xEDE7, Type::UN16, ACCESS_RW, true, false, false, false, 0, 0, false, 0, INIT_EDE7, 2},  // tail_current
+    {0xEDE6, Type::UN16, ACCESS_RW, true, false, false, false, 0, 0, false, 0, INIT_EDE6, 2},  // low_temperature_charge_current
+    {0xEDE5, Type::UN8, ACCESS_RW, true, false, true, true, 0, 1, false, 0, INIT_EDE5, 1},  // auto_equalise_stop_on_voltage
+    {0xEDE4, Type::UN8, ACCESS_RW, true, false, false, false, 0, 0, false, 0, INIT_EDE4, 1},  // equalisation_current_level
+    {0xEDE3, Type::UN16, ACCESS_RW, true, false, false, false, 0, 0, false, 0, INIT_EDE3, 2},  // equalisation_duration
+    {0xED2E, Type::UN16, ACCESS_RW, true, false, false, false, 0, 0, false, 0, INIT_ED2E, 2},  // rebulk_voltage_offset
+    {0xEDE0, Type::SN16, ACCESS_RW, true, false, false, false, 0, 0, false, 0, INIT_EDE0, 2},  // battery_low_temperature_level
+    {0xEDCA, Type::UN16, ACCESS_RW, true, false, false, false, 0, 0, false, 0, INIT_EDCA, 2},  // voltage_compensation
+    {0xEDDF, Type::UN16, ACCESS_R, false, false, false, false, 0, 0, false, 0, INIT_EDDF, 2},  // charger_maximum_current
+    {0xEDDD, Type::UN32, ACCESS_R, false, false, false, false, 0, 0, false, 0, INIT_EDDD, 4},  // system_yield
+    {0xEDDC, Type::UN32, ACCESS_R, false, false, false, false, 0, 0, false, 0, INIT_EDDC, 4},  // user_yield
+    {0xEDDB, Type::SN16, ACCESS_R, false, false, false, false, 0, 0, false, 0, INIT_EDDB, 2},  // charger_internal_temperature
+    {0xEDDA, Type::UN8, ACCESS_R, false, false, false, false, 0, 0, false, 0, INIT_EDDA, 1},  // charger_error_code
+    {0xEDD7, Type::UN16, ACCESS_R, false, false, false, false, 0, 0, false, 0, INIT_EDD7, 2},  // charger_current
+    {0xEDD5, Type::UN16, ACCESS_R, false, true, false, false, 0, 0, false, 0, INIT_EDD5, 2},  // charger_voltage
+    {0xEDD4, Type::UN8, ACCESS_R, false, false, false, false, 0, 0, false, 0, INIT_EDD4, 1},  // additional_charger_state_info
+    {0xEDD3, Type::UN16, ACCESS_R, false, false, false, false, 0, 0, false, 0, INIT_EDD3, 2},  // yield_today
+    {0xEDD2, Type::UN16, ACCESS_R, false, false, false, false, 0, 0, false, 0, INIT_EDD2, 2},  // maximum_power_today
+    {0xEDD1, Type::UN16, ACCESS_R, false, false, false, false, 0, 0, false, 0, INIT_EDD1, 2},  // yield_yesterday
+    {0xEDD0, Type::UN16, ACCESS_R, false, false, false, false, 0, 0, false, 0, INIT_EDD0, 2},  // maximum_power_yesterday
+    {0xEDCE, Type::UN16, ACCESS_R, false, false, false, false, 0, 0, false, 0, INIT_EDCE, 2},  // voltage_settings_range
+    {0xEDCD, Type::UN8, ACCESS_R, false, false, false, false, 0, 0, false, 0, INIT_EDCD, 1},  // history_version
+    {0x2211, Type::UN16, ACCESS_R, false, false, false, false, 0, 0, false, 0, INIT_2211, 2},  // adjustable_voltage_minimum
+    {0x2212, Type::UN16, ACCESS_R, false, false, false, false, 0, 0, false, 0, INIT_2212, 2},  // adjustable_voltage_maximum
+    {0xEDBC, Type::UN32, ACCESS_R, false, false, false, false, 0, 0, false, 0, INIT_EDBC, 4},  // panel_power
+    {0xEDBB, Type::UN16, ACCESS_R, false, false, false, false, 0, 0, false, 0, INIT_EDBB, 2},  // panel_voltage
+    {0xEDBD, Type::UN16, ACCESS_R, false, false, false, false, 0, 0, false, 0, INIT_EDBD, 2},  // panel_current
+    {0xEDB8, Type::UN16, ACCESS_R, false, false, false, false, 0, 0, false, 0, INIT_EDB8, 2},  // panel_maximum_voltage
+    {0xEDB3, Type::UN8, ACCESS_R, false, false, false, false, 0, 0, false, 0, INIT_EDB3, 1},  // tracker_mode
+    {0xEDD9, Type::UN8, ACCESS_RW, false, false, true, true, 0, 10, false, 0, INIT_EDD9, 1},  // relay_operation_mode
+    {0x0350, Type::UN16, ACCESS_RW, false, false, false, false, 0, 0, false, 0, INIT_0350, 2},  // relay_battery_low_voltage_set
+    {0x0351, Type::UN16, ACCESS_RW, false, false, false, false, 0, 0, false, 0, INIT_0351, 2},  // relay_battery_low_voltage_clear
+    {0x0352, Type::UN16, ACCESS_RW, false, false, false, false, 0, 0, false, 0, INIT_0352, 2},  // relay_battery_high_voltage_set
+    {0x0353, Type::UN16, ACCESS_RW, false, false, false, false, 0, 0, false, 0, INIT_0353, 2},  // relay_battery_high_voltage_clear
+    {0xEDBA, Type::UN16, ACCESS_RW, false, false, false, false, 0, 0, false, 0, INIT_EDBA, 2},  // relay_panel_high_voltage_set
+    {0xEDB9, Type::UN16, ACCESS_RW, false, false, false, false, 0, 0, false, 0, INIT_EDB9, 2},  // relay_panel_high_voltage_clear
+    {0x100A, Type::UN16, ACCESS_RW, false, false, false, false, 0, 0, false, 0, INIT_100A, 2},  // relay_minimum_enabled_time
+    {0xED9E, Type::UN8, ACCESS_RW, false, false, true, true, 0, 4, false, 0, INIT_ED9E, 1},  // tx_port_operation_mode
+    {0x104F, Type::BYTES, ACCESS_R, false, true, false, false, 0, 0, false, 0, INIT_104F, 34},  // history_total
+    {0x1050, Type::BYTES, ACCESS_R, false, true, false, false, 0, 0, false, 0, INIT_1050, 34},  // history_day_0
+    {0x1051, Type::BYTES, ACCESS_R, false, false, false, false, 0, 0, false, 0, INIT_1051, 34},  // history_day_1
+    {0x2000, Type::UN8, ACCESS_R, false, false, false, false, 0, 0, false, 0, INIT_2000, 1},  // charge_algorithm_version
+    {0x2001, Type::UN16, ACCESS_RW, false, false, false, false, 0, 0, false, 0, INIT_2001, 2},  // charge_voltage_setpoint
+    {0x2002, Type::UN16, ACCESS_RW, false, true, false, false, 0, 0, false, 0, INIT_2002, 2},  // battery_voltage_sense
+    {0x2003, Type::SN16, ACCESS_RW, false, true, false, false, 0, 0, false, 0, INIT_2003, 2},  // battery_temperature_sense
+    {0x2004, Type::UN8, ACCESS_RW, false, false, false, false, 0, 0, false, 0, INIT_2004, 1},  // remote_command
+    {0x2007, Type::UN32, ACCESS_RW, false, false, false, false, 0, 0, false, 0, INIT_2007, 4},  // charge_state_elapsed_time
+    {0x2008, Type::UN16, ACCESS_RW, false, false, false, false, 0, 0, false, 0, INIT_2008, 2},  // absorption_time
+    {0x2009, Type::UN8, ACCESS_RW, false, false, false, false, 0, 0, false, 0, INIT_2009, 1},  // remote_error_code
+    {0x200A, Type::SN32, ACCESS_RW, false, false, false, false, 0, 0, false, 0, INIT_200A, 4},  // battery_charge_current
+    {0x200B, Type::UN16, ACCESS_RW, false, false, false, false, 0, 0, false, 0, INIT_200B, 2},  // battery_idle_voltage
+    {0x200C, Type::UN8, ACCESS_RW, false, false, false, false, 0, 0, false, 0, INIT_200C, 1},  // link_device_state
+    {0x200D, Type::UN8, ACCESS_R, false, false, false, false, 0, 0, false, 0, INIT_200D, 1},  // network_info
+    {0x200E, Type::UN8, ACCESS_RW, false, false, false, false, 0, 0, false, 0, INIT_200E, 1},  // network_mode
+    {0x200F, Type::UN8, ACCESS_R, false, false, false, false, 0, 0, false, 0, INIT_200F, 1},  // network_status
+    {0x2013, Type::SN32, ACCESS_RW, false, false, false, false, 0, 0, false, 0, INIT_2013, 4},  // total_charge_current
+    {0x2015, Type::UN16, ACCESS_RW, false, false, false, false, 0, 0, false, 0, INIT_2015, 2},  // charge_current_limit
+    {0x2018, Type::UN8, ACCESS_R, false, false, false, false, 0, 0, false, 0, INIT_2018, 1},  // manual_equalisation_pending
+    {0x2027, Type::UN32, ACCESS_RW, false, false, false, false, 0, 0, false, 0, INIT_2027, 4},  // total_dc_input_power
 };
 
 static const TextField BLOCK_0[] = {{"PID", "0xA06C"}, {"FWE", "316FF"}, {"SER#", "HQ2247EP3FN"}, {"V", "52700"}, {"I", "7600"}, {"VPV", "103870"}, {"PPV", "412"}, {"MPPT", "2"}, {"CS", "3"}, {"OR", "0x00000000"}, {"ERR", "0"}, {"LOAD", "ON"}, {"Relay", "OFF"}, {"H19", "1158"}, {"H20", "77"}, {"H21", "479"}, {"H22", "135"}, {"H23", "525"}, {"HSDS", "2"}};

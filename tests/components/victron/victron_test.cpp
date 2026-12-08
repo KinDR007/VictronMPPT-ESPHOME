@@ -430,7 +430,7 @@ TEST(VictronBmv712Test, DeviceInfo) {
   process_frame(v, BMV712_FRAME);
 
   EXPECT_EQ(device_type.state, "BMV-712 Smart");
-  EXPECT_EQ(fw.state, "04.08");
+  EXPECT_EQ(fw.state, "4.08");
   EXPECT_EQ(model.state, "712 Smart");
 }
 
@@ -471,7 +471,7 @@ TEST(VictronBlueSmartIp22Test, DeviceInfo) {
   process_frame(v, BLUESMART_IP22_FRAME);
 
   EXPECT_EQ(device_type.state, "Blue Smart IP22 Charger 24|8");
-  EXPECT_EQ(fwe.state, "03.42-official");
+  EXPECT_EQ(fwe.state, "3.42-official");
   EXPECT_EQ(serial.state, "HQ2249TNFVM");
   EXPECT_EQ(hwrev.state, "57825");
 }
@@ -510,7 +510,7 @@ TEST(VictronBlueSmartIp65Test, DeviceInfo) {
   process_frame(v, BLUESMART_IP65_FRAME);
 
   EXPECT_EQ(device_type.state, "Blue Smart IP65 Charger 12|25");
-  EXPECT_EQ(fwe.state, "03.25-official");
+  EXPECT_EQ(fwe.state, "3.25-official");
   EXPECT_EQ(serial.state, "HQ2232GGMEH");
   EXPECT_EQ(hwrev.state, "136663");
 }
@@ -812,6 +812,114 @@ TEST(VictronEdgeCaseTest, FweVersionShortForm) {
   v.set_firmware_version_24bit_text_sensor(&fwe);
   decode(v, "FWE", "1234");
   EXPECT_EQ(fwe.state, "1234");
+}
+
+// #289: '---' (BMV not synchronised, SmartShunt as DC monitor) and other non-numbers are unknown, not 0
+TEST(VictronTextCornerCaseTest, DashesAndNonNumbersAreUnknown) {
+  TestableVictron v;
+  sensor::Sensor soc, ce, ttg, h1, h4, bat_v;
+  v.set_state_of_charge_sensor(&soc);
+  v.set_consumed_amp_hours_sensor(&ce);
+  v.set_time_to_go_sensor(&ttg);
+  v.set_depth_of_the_deepest_discharge_sensor(&h1);
+  v.set_number_of_charge_cycles_sensor(&h4);
+  v.set_battery_voltage_sensor(&bat_v);
+  decode(v, "SOC", "---");
+  decode(v, "CE", "---");
+  decode(v, "TTG", "---");
+  decode(v, "H1", "---");
+  decode(v, "H4", "---");
+  decode(v, "V", "");
+  EXPECT_TRUE(std::isnan(soc.state));
+  EXPECT_TRUE(std::isnan(ce.state));
+  EXPECT_TRUE(std::isnan(ttg.state));
+  EXPECT_TRUE(std::isnan(h1.state));
+  EXPECT_TRUE(std::isnan(h4.state));
+  EXPECT_TRUE(std::isnan(bat_v.state));
+  decode(v, "V", "12x");
+  EXPECT_TRUE(std::isnan(bat_v.state));
+  decode(v, "V", "-12800");
+  EXPECT_NEAR(bat_v.state, -12.8f, 0.001f);
+}
+
+// #289: TTG -1 means infinite (the battery is not discharging)
+TEST(VictronTextCornerCaseTest, TimeToGoInfiniteIsUnknown) {
+  TestableVictron v;
+  sensor::Sensor ttg;
+  v.set_time_to_go_sensor(&ttg);
+  decode(v, "TTG", "-1");
+  EXPECT_TRUE(std::isnan(ttg.state));
+  decode(v, "TTG", "120");
+  EXPECT_FLOAT_EQ(ttg.state, 120.0f);
+}
+
+// #289: a pause after complete lines discards the unfinished block
+TEST(VictronTextCornerCaseTest, PauseBetweenLinesDiscardsTheBlock) {
+  TestableVictron v;
+  sensor::Sensor bat_v;
+  v.set_battery_voltage_sensor(&bat_v);
+  auto bytes = encode_frame(SMARTSOLAR_MPPT_FRAME);
+  const std::string text(bytes.begin(), bytes.end());
+  const size_t cut = text.find("\r\n", text.find("\r\nV\t") + 2) + 2;  // ends after the V line
+  feed(v, std::vector<uint8_t>(bytes.begin(), bytes.begin() + cut));
+  ASSERT_TRUE(v.in_block_);
+  ASSERT_FALSE(v.staged_numerics_.empty());
+  expire_rx_timeout(v);
+  EXPECT_FALSE(v.in_block_);
+  EXPECT_TRUE(v.staged_numerics_.empty());
+  EXPECT_FALSE(bat_v.has_state());
+  // The next complete block is decoded
+  process_frame(v, SMARTSOLAR_MPPT_FRAME);
+  EXPECT_NEAR(bat_v.state, 12.45f, 0.001f);
+}
+
+// #289: bytes that waited in the UART buffer while loop() was blocked are not a gap
+TEST(VictronTextCornerCaseTest, StalledLoopKeepsTheBlock) {
+  TestableVictron v;
+  sensor::Sensor bat_v;
+  v.set_battery_voltage_sensor(&bat_v);
+  auto bytes = encode_frame(SMARTSOLAR_MPPT_FRAME);
+  const size_t half = bytes.size() / 2;
+  feed(v, std::vector<uint8_t>(bytes.begin(), bytes.begin() + half));
+  v.uart_.inject(std::vector<uint8_t>(bytes.begin() + half, bytes.end()));
+  v.last_rx_ = millis() - 1000;  // loop() was blocked, the rest is already buffered
+  while (v.uart_.available() > 0)
+    v.loop();
+  EXPECT_NEAR(bat_v.state, 12.45f, 0.001f);
+}
+
+// #289: an overlong value drops only its own field
+TEST(VictronTextCornerCaseTest, OverlongValueKeepsTheNextField) {
+  TestableVictron v;
+  sensor::Sensor bat_v;
+  v.set_battery_voltage_sensor(&bat_v);
+  feed(v, encode_frame(Frame{{"PID", "0xA053"}, {"SER#", std::string(100, 'X')}, {"V", "12800"}}));
+  EXPECT_NEAR(bat_v.state, 12.8f, 0.001f);
+}
+
+// #289: FW / FWE in all forms of the protocol document
+TEST(VictronTextCornerCaseTest, FirmwareVersionForms) {
+  struct Case {
+    const char *label;
+    const char *value;
+    const char *text;
+  };
+  static const Case CASES[] = {
+      {"FWE", "0208FF", "2.08-official"},
+      {"FWE", "208FF", "2.08-official"},
+      {"FWE", "020801", "2.08-beta-01"},
+      {"FW", "208", "2.08"},
+      {"FW", "0208", "2.08"},
+      {"FW", "C208", "2.08-rc-C"},
+  };
+  for (const auto &c : CASES) {
+    TestableVictron v;
+    text_sensor::TextSensor fw, fwe;
+    v.set_firmware_version_text_sensor(&fw);
+    v.set_firmware_version_24bit_text_sensor(&fwe);
+    decode(v, c.label, c.value);
+    EXPECT_EQ(std::string(c.label) == "FW" ? fw.state : fwe.state, c.text) << c.label << "=" << c.value;
+  }
 }
 
 TEST(VictronEdgeCaseTest, OffReasonAllBits) {

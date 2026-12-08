@@ -121,6 +121,19 @@ TEST_F(VictronHexClientTest, FrameErrorIsRetried) {
   EXPECT_EQ(this->completed_[0].response.command, RSP_ERROR);
 }
 
+// The request in flight stays, queued requests of the register are dropped
+TEST_F(VictronHexClientTest, CancelKeepsTheRequestInFlight) {
+  const uint8_t value[2] = {0x64, 0x00};
+  this->client_.request(CMD_SET, 0xEDF0, value, 2);
+  this->client_.request(CMD_SET, 0xEDF0, value, 2);
+  this->client_.get(0xEDF7);
+  this->client_.request(CMD_SET, 0xEDF0, value, 2);
+  tick_();
+  EXPECT_EQ(this->client_.cancel(CMD_SET, 0xEDF0), 2u);
+  EXPECT_EQ(this->client_.pending(), 2u);
+  EXPECT_TRUE(this->client_.has_pending_get(0xEDF7));
+}
+
 // Response 2 "Checksum error" of the Orion XS HEX document, example :2AAAAFF
 TEST_F(VictronHexClientTest, ChecksumErrorIsRetried) {
   this->client_.get(0xEDF0);

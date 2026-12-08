@@ -160,7 +160,7 @@ The device keeps sending its Text-mode blocks; HEX frames may arrive in the midd
 
 ### Asynchronous messages
 
-Some devices send changed values on their own: MPPT chargers with firmware 1.17 or newer send most registers on change as long as they received HEX frames in the last two minutes, which the polling and the keepalive ping ensure. The component passes them to the entities of that register and to the `on_async` trigger. Entities with `update_interval: never` are updated only by these messages and by write answers.
+Some devices send changed values on their own: MPPT chargers with firmware 1.17 or newer send most registers on change as long as they received HEX frames in the last two minutes, which the polling and the keepalive ping ensure. The component passes them to the entities of that register and to the `on_async` trigger. Entities with `update_interval: never` are updated only by these messages and by write answers; after the device was offline they stay unknown until the next one.
 
 ### Offline device
 
@@ -219,6 +219,8 @@ Registers hold integers. `scale` and `offset` convert them: a charge current reg
 | `binary_sensor` | `bitmask` | On when any of these bits is set. Default: on for any non-zero value. |
 | `number` | `min_value`, `max_value`, `step` | Range in physical units. Presets fill them from the register limits, or with the full range of the type when the documents give none; narrow them to your system (e.g. `max_value: 15`). Required for a register without preset. |
 | `select` | `options` | `{raw value: label}`, required without preset. |
+| `select`, `text_sensor` | `mask` | Bits of the register that carry the option. Other bits are ignored when reading and, by a select, kept as the device reports them when writing. Set by the preset `mppt/load_output_control` (`0x0F`: bit 7 is the lighting timer); set `mask` yourself to use other bits in `options`. A select has to read the register once before it can change it. |
+| `sensor`, `number` | `available_all` | `true`: the raw value `0xFFFF` (`0x7FFF`, ...) is shown as a value instead of unknown. Set by presets whose documented value range includes it, e.g. `low_temperature_charge_current` (0xFFFF = 6553.5 A = use the maximum). |
 | `switch` | `on_value`, `off_value` | Raw values written for on and off. Default `1` and `0`. |
 | `switch` | `bitmask` | Instead of on/off values: sets or clears these bits and keeps the others. On when all bits are set. The register has to be read once before the switch can change it. |
 | `button` | `value` | Raw value written on every press (also when it equals the current value). |
@@ -249,7 +251,9 @@ Validation rejects register entities on a hub without `protocol: hex`, `number`,
 ## Write safety
 
 - A write is sent only when you change an entity, press a button or run an action, never on its own.
-- A value equal to the last read value is not written (`Register 0x.... already has value ..., not written`). Buttons always write.
+- A value the register already has is not written (`Register 0x.... already has value ..., not written`): the last value read, or the last value of a write that is still waiting for its answer. Entities with `update_interval: never` always write, their value may be old. `victron.set_register` without an entity and buttons always write; `min_write_interval` still limits NVM writes.
+- A write without answer or with an error (`Write to register 0x.... not confirmed`, or `Set of register 0x.... failed`) shows the last value read again and reads the register again: the device may have applied a write whose answer was lost. Later writes of the same register that are still queued are dropped (`Dropped 1 queued writes to register 0x....`), they started from the failed one.
+- Several `switch` entities with `bitmask` on one register can be switched one after the other: each write starts from the value of the write before. On an NVM register `min_write_interval` applies to the whole register, so a second switch inside the interval is rejected.
 - NVM registers are written at most once per `min_write_interval`. Every NVM write is logged at INFO level with a counter since boot (`Writing NVM register 0xEDF0 = 100 (NVM write #3 since boot)`); a write inside the interval is rejected with a warning and the entity shows its last value.
 - Writes while the device is offline are rejected.
 - The component never saves settings implicitly. Products that need an explicit save (Phoenix Inverter) get a `button`, see [Device notes](#device-notes).
@@ -343,8 +347,8 @@ Do not drive a setting from a fast changing value (power, SOC) without a long de
 | Family | Notes |
 | --- | --- |
 | `mppt` | `device_mode` switches the charger on (1) or off (4). Firmware older than 1.42 also needs bit 1 of `remote_control_used` set after every power-up before `device_mode` works; the bit can only be set and is cleared at restart. The component does not set it on its own: use a `button` with `register: 0x0202`, `type: un32`, `value: 2`. `load_output_control` (models with load output) takes 0 (off), 1 (automatic, default), 2 and 3 (alternative levels), 4 (on, without discharge guard), 5 to 7 (user levels, AES). |
-| `bmv` | Most BMV / SmartShunt settings are NVM registers. `synchronize`, `clear_history`, `zero_current` and `restore_defaults` are write-only commands; the Victron document does not give their payload, the presets assume `un8`. Verify on your device before relying on them. |
-| `inverter` | Most settings are write-only and not stored until `nvm_command` is written: add a `button` with `preset: inverter/nvm_command` and `value: 1` and press it after changing settings. Keep `keepalive` below 24 s, otherwise an inverter with hibernation stops answering. |
+| `bmv` | Most BMV / SmartShunt settings are NVM registers. The temperature alarm and relay levels accept the raw value 0 (disabled) or 17400 to 37200 (174 to 372 K); a `number` covers only the range and shows a disabled level as −273.15 °C, write 0 with `victron.set_register` to disable.  `synchronize`, `clear_history`, `zero_current` and `restore_defaults` are write-only commands; the Victron document does not give their payload, the presets assume `un8`. Verify on your device before relying on them. |
+| `inverter` | Most settings are write-only and live in RAM until `nvm_command` is written. Only `nvm_command` is an NVM register for the write rate limit, because it writes the flash: add a `button` with `preset: inverter/nvm_command` and `value: 1` and press it after changing settings. Keep `keepalive` below 24 s, otherwise an inverter with hibernation stops answering. |
 | `orion` | Orion XS reports its firmware as 24-bit version (`firmware_version_24bit`). Several settings have no range in the documents: set `min_value` and `max_value` of a `number` yourself. |
 | `charger` | Derived from related products and not verified on a device. Read a register before you write it. |
 
