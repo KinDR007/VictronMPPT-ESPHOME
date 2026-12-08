@@ -51,7 +51,7 @@ SmartSolar / BlueSolar MPPT. `device_family: mppt` · [Example configuration](ex
     | Preset | Description | Options | NVM |
     | --- | --- | --- | --- |
     | `device_mode` | Switches the charger on or off. | 1: On, 4: Off |  |
-    | `load_output_control` | Load output mode: off, BatteryLife, fixed levels, user defined levels, on, automatic energy selector. | 0: Off, 1: Auto (BatteryLife), 2: Alternative 1, 3: Alternative 2, 4: On, 5: User defined 1, 6: User defined 2, 7: Automatic energy selector |  |
+    | `load_output_control` | Load output mode: off, BatteryLife, fixed levels, user defined levels, on, automatic energy selector. Only the lower 4 bits are the mode, the upper bits (bit 7 lighting timer) are kept when writing. | 0: Off, 1: Auto (BatteryLife), 2: Alternative 1, 3: Alternative 2, 4: On, 5: User defined 1, 6: User defined 2, 7: Automatic energy selector |  |
     | `relay_operation_mode` | What drives the relay: panel or battery voltage, temperature, error, float, day detection, load control. | 0: Always off, 1: Panel voltage high, 2: Internal temperature high, 3: Battery voltage low, 4: Equalisation active, 5: Error condition, 6: Internal temperature low, 7: Battery voltage high, 8: Float or storage, 9: Day detection, 10: Load control |  |
     | `rx_port_operation_mode` | Function of the VE.Direct RX pin: remote on/off or load output control. | 0: Remote on/off, 1: Load output configuration, 2: Load remote control inverted, 3: Load remote control normal |  |
     | `tx_port_operation_mode` | Function of the VE.Direct TX pin. Anything but 0 stops the communication with the ESP. | 0: Normal communication, 1: Energy pulse (0.01 kWh), 2: Lighting PWM normal, 3: Lighting PWM inverted, 4: Virtual load output |  |
@@ -78,7 +78,7 @@ SmartSolar / BlueSolar MPPT. `device_family: mppt` · [Example configuration](ex
     | `load_offset_voltage` | Load output: offset of the switch levels. | range of the type, narrow it with `min_value` / `max_value` |  |
     | `load_switch_high_level` | Load output: switch on level of the user defined modes. | range of the type, narrow it with `min_value` / `max_value` |  |
     | `load_switch_low_level` | Load output: switch off level of the user defined modes. | range of the type, narrow it with `min_value` / `max_value` |  |
-    | `low_temperature_charge_current` | Charge current below `battery_low_temperature_level`. 6553.5 A (0xFFFF) uses the maximum. | range of the type, narrow it with `min_value` / `max_value` | yes |
+    | `low_temperature_charge_current` | Charge current below `battery_low_temperature_level`. 6553.5 A (raw 0xFFFF) uses the maximum and is shown as that value. | range of the type, narrow it with `min_value` / `max_value` | yes |
     | `mid_point_shift` | Lighting controller: difference between solar mid-night and clock mid-night. | range of the type, narrow it with `min_value` / `max_value` |  |
     | `panel_voltage_day` | Lighting controller: day is detected above this panel voltage, 0 uses the default. | range of the type, narrow it with `min_value` / `max_value` |  |
     | `panel_voltage_night` | Lighting controller: night is detected below this panel voltage, 0 uses the default. | range of the type, narrow it with `min_value` / `max_value` |  |
@@ -102,7 +102,7 @@ SmartSolar / BlueSolar MPPT. `device_family: mppt` · [Example configuration](ex
     | `remote_command` | Command: 1 starts, 2 stops a manual equalisation (models with manual equalisation). | 1 start, 2 stop equalisation |
     | `remote_control_used` | Bit mask, write 2 to enable remote on/off with `device_mode` (firmware below 1.42). | 2 (enable remote on/off) |
 
-??? note "External control and advanced (21)"
+??? note "External control and advanced (20)"
 
     | Preset | Description | Access |
     | --- | --- | --- |
@@ -114,9 +114,8 @@ SmartSolar / BlueSolar MPPT. `device_family: mppt` · [Example configuration](ex
     | `charge_current_limit` | Charge current limit set by external control (ESS, DVCC, BMS). | read, write |
     | `charge_state_elapsed_time` | Time in the current charge state, copied from the master to slave units. | read, write |
     | `charge_voltage_setpoint` | Charge voltage set by external control or the master unit. | read, write |
-    | `link_device_state` | Charge state of the group, written to slave units. | read, write |
+    | `link_device_state` | Charge state of the group (same states as `device_state`), written to slave units. | read, write |
     | `network_mode` | Bit mask: stand-alone (0), charge master, slave, external control or BMS mode. | read, write |
-    | `network_status` | Status of the network communication. | read, write |
     | `remote_error_code` | Error code of the group, written to slave units. | read, write |
     | `time_of_day` | Lighting controller clock in minutes since mid-night, 65535 unknown. | read, write |
     | `timer_event_0` | Lighting controller timer event: time offset, anchor (sunset, mid-night, sunrise) and dim level. | read, write |
@@ -175,17 +174,17 @@ SmartSolar / BlueSolar MPPT. `device_family: mppt` · [Example configuration](ex
     | `gradual_dim_speed` | Lighting controller: 0 dims immediately, n dims 1 % every n seconds. | `0xED9B` | un8 | read, write |  |  | s |  |  |  |
     | `group_id` | Group of chargers for synchronised charging. | `0x0104` | un8 | read |  |  |  |  |  |  |
     | `history_version` | Version of the history data format. | `0xEDCD` | un8 | read |  |  |  |  |  |  |
-    | `link_device_state` | Charge state of the group, written to slave units. | `0x200C` | un8 | read, write |  |  |  |  |  |  |
+    | `link_device_state` | Charge state of the group (same states as `device_state`), written to slave units. | `0x200C` | un8 | read, write |  |  |  |  |  | 0: Not charging, 2: Fault, 3: Bulk, 4: Absorption, 5: Float, 6: Storage, 7: Manual equalise, 245: Wake-up, 247: Auto equalise, 250: Blocked, 252: External control, 255: Unavailable |
     | `load_aes_timer` | Load output: on duration of the automatic energy selector between the on and off levels. | `0xED90` | un16 | read, write |  |  | min |  |  |  |
     | `load_current` | Load output current. | `0xEDAD` | un16 | read | 0.1 |  | A |  |  |  |
     | `load_offset_voltage` | Load output: offset of the switch levels. | `0xEDAC` | un8 | read, write | 0.01 |  | V |  |  |  |
-    | `load_output_control` | Load output mode: off, BatteryLife, fixed levels, user defined levels, on, automatic energy selector. | `0xEDAB` | un8 | read, write |  |  |  |  |  | 0: Off, 1: Auto (BatteryLife), 2: Alternative 1, 3: Alternative 2, 4: On, 5: User defined 1, 6: User defined 2, 7: Automatic energy selector |
+    | `load_output_control` | Load output mode: off, BatteryLife, fixed levels, user defined levels, on, automatic energy selector. Only the lower 4 bits are the mode, the upper bits (bit 7 lighting timer) are kept when writing. | `0xEDAB` | un8 | read, write |  |  |  |  |  | 0: Off, 1: Auto (BatteryLife), 2: Alternative 1, 3: Alternative 2, 4: On, 5: User defined 1, 6: User defined 2, 7: Automatic energy selector |
     | `load_output_off_reason` | Bit mask why the load output is off: battery low, short circuit, timer, remote input, ... | `0xED91` | un8 | read |  |  |  |  |  |  |
     | `load_output_state` | Load output on or off. | `0xEDA8` | un8 | read |  |  |  |  |  |  |
     | `load_output_voltage` | Load output voltage. | `0xEDA9` | un16 | read | 0.01 |  | V |  |  |  |
     | `load_switch_high_level` | Load output: switch on level of the user defined modes. | `0xED9D` | un16 | read, write | 0.01 |  | V |  |  |  |
     | `load_switch_low_level` | Load output: switch off level of the user defined modes. | `0xED9C` | un16 | read, write | 0.01 |  | V |  |  |  |
-    | `low_temperature_charge_current` | Charge current below `battery_low_temperature_level`. 6553.5 A (0xFFFF) uses the maximum. | `0xEDE6` | un16 | read, write | 0.1 |  | A | yes |  |  |
+    | `low_temperature_charge_current` | Charge current below `battery_low_temperature_level`. 6553.5 A (raw 0xFFFF) uses the maximum and is shown as that value. | `0xEDE6` | un16 | read, write | 0.1 |  | A | yes |  |  |
     | `manual_equalisation_pending` | A manual equalisation is pending. | `0x2018` | un8 | read |  |  |  |  |  |  |
     | `maximum_power_today` | Highest panel power today. | `0xEDD2` | un16 | read |  |  | W |  |  |  |
     | `maximum_power_yesterday` | Highest panel power yesterday. | `0xEDD0` | un16 | read |  |  | W |  |  |  |
@@ -193,7 +192,7 @@ SmartSolar / BlueSolar MPPT. `device_family: mppt` · [Example configuration](ex
     | `model_name` | Model name. | `0x010B` | string | read |  |  |  |  |  |  |
     | `network_info` | Bit mask of the VE.Smart network role. | `0x200D` | un8 | read |  |  |  |  |  |  |
     | `network_mode` | Bit mask: stand-alone (0), charge master, slave, external control or BMS mode. | `0x200E` | un8 | read, write |  |  |  |  |  |  |
-    | `network_status` | Status of the network communication. | `0x200F` | un8 | read, write |  |  |  |  |  |  |
+    | `network_status` | Charge algorithm feedback: low nibble stand-alone, master or slave, bits 4 … 7 sensor inputs in use. | `0x200F` | un8 | read |  |  |  |  |  |  |
     | `panel_current` | Panel current. Not on 10, 15 and 20 A models. | `0xEDBD` | un16 | read | 0.1 |  | A |  |  |  |
     | `panel_maximum_voltage` | Highest allowed panel voltage of the model. | `0xEDB8` | un16 | read | 0.01 |  | V |  |  |  |
     | `panel_power` | Panel power. | `0xEDBC` | un32 | read | 0.01 |  | W |  |  |  |
@@ -280,16 +279,16 @@ BMV-70x, BMV-712, SmartShunt. `device_family: bmv` · [Example configuration](ex
     | --- | --- | --- | --- |
     | `alarm_high_starter` | Starter battery high voltage alarm on level, 0 disables. BMV-702/712. | 0 … 95 V | yes |
     | `alarm_high_starter_clear` | Starter battery high voltage alarm off level. BMV-702/712. | 0 … 95 V | yes |
-    | `alarm_high_temperature` | High temperature alarm on level, raw 0 (−273.15 °C) disables. BMV-702/712. | -273.15 … 98.85 °C | yes |
-    | `alarm_high_temperature_clear` | High temperature alarm off level. BMV-702/712. | -273.15 … 98.85 °C | yes |
+    | `alarm_high_temperature` | High temperature alarm on level. Raw 0 disables, write it with `victron.set_register` (a number accepts 174 … 372 K only and shows a disabled level as −273.15 °C). BMV-702/712. | -99.15 … 98.85 °C | yes |
+    | `alarm_high_temperature_clear` | High temperature alarm off level. Raw 0 disables, write it with `victron.set_register` (a number accepts 174 … 372 K only and shows a disabled level as −273.15 °C). BMV-702/712. | -99.15 … 98.85 °C | yes |
     | `alarm_high_voltage` | High voltage alarm on level, 0 disables. | 0 … 95 V | yes |
     | `alarm_high_voltage_clear` | High voltage alarm off level. | 0 … 95 V | yes |
     | `alarm_low_soc` | Low state of charge alarm on level, 0 disables. | 0 … 99 % | yes |
     | `alarm_low_soc_clear` | Low state of charge alarm off level. | 0 … 99 % | yes |
     | `alarm_low_starter` | Starter battery low voltage alarm on level, 0 disables. BMV-702/712. | 0 … 95 V | yes |
     | `alarm_low_starter_clear` | Starter battery low voltage alarm off level. BMV-702/712. | 0 … 95 V | yes |
-    | `alarm_low_temperature` | Low temperature alarm on level, raw 0 (−273.15 °C) disables. BMV-702/712. | -273.15 … 98.85 °C | yes |
-    | `alarm_low_temperature_clear` | Low temperature alarm off level. BMV-702/712. | -273.15 … 98.85 °C | yes |
+    | `alarm_low_temperature` | Low temperature alarm on level. Raw 0 disables, write it with `victron.set_register` (a number accepts 174 … 372 K only and shows a disabled level as −273.15 °C). BMV-702/712. | -99.15 … 98.85 °C | yes |
+    | `alarm_low_temperature_clear` | Low temperature alarm off level. Raw 0 disables, write it with `victron.set_register` (a number accepts 174 … 372 K only and shows a disabled level as −273.15 °C). BMV-702/712. | -99.15 … 98.85 °C | yes |
     | `alarm_low_voltage` | Low voltage alarm on level, 0 disables. | 0 … 95 V | yes |
     | `alarm_low_voltage_clear` | Low voltage alarm off level. | 0 … 95 V | yes |
     | `alarm_mid_voltage` | Midpoint deviation alarm on level, 0 disables. | 0 … 99 % | yes |
@@ -305,15 +304,15 @@ BMV-70x, BMV-712, SmartShunt. `device_family: bmv` · [Example configuration](ex
     | `relay_disable_time` | Minimum time the relay stays off. | 0 … 500 min | yes |
     | `relay_high_starter` | Relay starter battery high voltage switch level, 0 disables. BMV-702/712. | 0 … 95 V | yes |
     | `relay_high_starter_clear` | Relay starter battery high voltage release level. BMV-702/712. | 0 … 95 V | yes |
-    | `relay_high_temperature` | Relay high temperature switch level, raw 0 (−273.15 °C) disables. BMV-702/712. | -273.15 … 98.85 °C | yes |
-    | `relay_high_temperature_clear` | Relay high temperature release level. BMV-702/712. | -273.15 … 98.85 °C | yes |
+    | `relay_high_temperature` | Relay high temperature switch level. Raw 0 disables, write it with `victron.set_register` (a number accepts 174 … 372 K only and shows a disabled level as −273.15 °C). BMV-702/712. | -99.15 … 98.85 °C | yes |
+    | `relay_high_temperature_clear` | Relay high temperature release level. Raw 0 disables, write it with `victron.set_register` (a number accepts 174 … 372 K only and shows a disabled level as −273.15 °C). BMV-702/712. | -99.15 … 98.85 °C | yes |
     | `relay_high_voltage` | Relay high voltage switch level, 0 disables. | 0 … 95 V | yes |
     | `relay_high_voltage_clear` | Relay high voltage release level. | 0 … 95 V | yes |
     | `relay_low_soc_clear` | Relay low state of charge release level; the switch level is `discharge_floor`. | 0 … 99 % | yes |
     | `relay_low_starter` | Relay starter battery low voltage switch level, 0 disables. BMV-702/712. | 0 … 95 V | yes |
     | `relay_low_starter_clear` | Relay starter battery low voltage release level. BMV-702/712. | 0 … 95 V | yes |
-    | `relay_low_temperature` | Relay low temperature switch level, raw 0 (−273.15 °C) disables. BMV-702/712. | -273.15 … 98.85 °C | yes |
-    | `relay_low_temperature_clear` | Relay low temperature release level. BMV-702/712. | -273.15 … 98.85 °C | yes |
+    | `relay_low_temperature` | Relay low temperature switch level. Raw 0 disables, write it with `victron.set_register` (a number accepts 174 … 372 K only and shows a disabled level as −273.15 °C). BMV-702/712. | -99.15 … 98.85 °C | yes |
+    | `relay_low_temperature_clear` | Relay low temperature release level. Raw 0 disables, write it with `victron.set_register` (a number accepts 174 … 372 K only and shows a disabled level as −273.15 °C). BMV-702/712. | -99.15 … 98.85 °C | yes |
     | `relay_low_voltage` | Relay low voltage switch level, 0 disables. | 0 … 95 V | yes |
     | `relay_low_voltage_clear` | Relay low voltage release level. | 0 … 95 V | yes |
     | `relay_mid_voltage` | Relay midpoint deviation switch level, 0 disables. BMV-702/712. | 0 … 99 % | yes |
@@ -353,16 +352,16 @@ BMV-70x, BMV-712, SmartShunt. `device_family: bmv` · [Example configuration](ex
     | `alarm_buzzer` | Sounds the buzzer on an alarm. | `0xEEFC` | un8 | read, write |  |  |  | yes | 0 … 1 |  |
     | `alarm_high_starter` | Starter battery high voltage alarm on level, 0 disables. BMV-702/712. | `0x0326` | un16 | read, write | 0.1 |  | V | yes | 0 … 950 |  |
     | `alarm_high_starter_clear` | Starter battery high voltage alarm off level. BMV-702/712. | `0x0327` | un16 | read, write | 0.1 |  | V | yes | 0 … 950 |  |
-    | `alarm_high_temperature` | High temperature alarm on level, raw 0 (−273.15 °C) disables. BMV-702/712. | `0x032C` | un16 | read, write | 0.01 | -273.15 | °C | yes | 0 … 37200 |  |
-    | `alarm_high_temperature_clear` | High temperature alarm off level. BMV-702/712. | `0x032D` | un16 | read, write | 0.01 | -273.15 | °C | yes | 0 … 37200 |  |
+    | `alarm_high_temperature` | High temperature alarm on level. Raw 0 disables, write it with `victron.set_register` (a number accepts 174 … 372 K only and shows a disabled level as −273.15 °C). BMV-702/712. | `0x032C` | un16 | read, write | 0.01 | -273.15 | °C | yes | 17400 … 37200 |  |
+    | `alarm_high_temperature_clear` | High temperature alarm off level. Raw 0 disables, write it with `victron.set_register` (a number accepts 174 … 372 K only and shows a disabled level as −273.15 °C). BMV-702/712. | `0x032D` | un16 | read, write | 0.01 | -273.15 | °C | yes | 17400 … 37200 |  |
     | `alarm_high_voltage` | High voltage alarm on level, 0 disables. | `0x0322` | un16 | read, write | 0.1 |  | V | yes | 0 … 950 |  |
     | `alarm_high_voltage_clear` | High voltage alarm off level. | `0x0323` | un16 | read, write | 0.1 |  | V | yes | 0 … 950 |  |
     | `alarm_low_soc` | Low state of charge alarm on level, 0 disables. | `0x0328` | un16 | read, write | 0.1 |  | % | yes | 0 … 990 |  |
     | `alarm_low_soc_clear` | Low state of charge alarm off level. | `0x0329` | un16 | read, write | 0.1 |  | % | yes | 0 … 990 |  |
     | `alarm_low_starter` | Starter battery low voltage alarm on level, 0 disables. BMV-702/712. | `0x0324` | un16 | read, write | 0.1 |  | V | yes | 0 … 950 |  |
     | `alarm_low_starter_clear` | Starter battery low voltage alarm off level. BMV-702/712. | `0x0325` | un16 | read, write | 0.1 |  | V | yes | 0 … 950 |  |
-    | `alarm_low_temperature` | Low temperature alarm on level, raw 0 (−273.15 °C) disables. BMV-702/712. | `0x032A` | un16 | read, write | 0.01 | -273.15 | °C | yes | 0 … 37200 |  |
-    | `alarm_low_temperature_clear` | Low temperature alarm off level. BMV-702/712. | `0x032B` | un16 | read, write | 0.01 | -273.15 | °C | yes | 0 … 37200 |  |
+    | `alarm_low_temperature` | Low temperature alarm on level. Raw 0 disables, write it with `victron.set_register` (a number accepts 174 … 372 K only and shows a disabled level as −273.15 °C). BMV-702/712. | `0x032A` | un16 | read, write | 0.01 | -273.15 | °C | yes | 17400 … 37200 |  |
+    | `alarm_low_temperature_clear` | Low temperature alarm off level. Raw 0 disables, write it with `victron.set_register` (a number accepts 174 … 372 K only and shows a disabled level as −273.15 °C). BMV-702/712. | `0x032B` | un16 | read, write | 0.01 | -273.15 | °C | yes | 17400 … 37200 |  |
     | `alarm_low_voltage` | Low voltage alarm on level, 0 disables. | `0x0320` | un16 | read, write | 0.1 |  | V | yes | 0 … 950 |  |
     | `alarm_low_voltage_clear` | Low voltage alarm off level. | `0x0321` | un16 | read, write | 0.1 |  | V | yes | 0 … 950 |  |
     | `alarm_mid_voltage` | Midpoint deviation alarm on level, 0 disables. | `0x0331` | un16 | read, write | 0.1 |  | % | yes | 0 … 990 |  |
@@ -410,16 +409,16 @@ BMV-70x, BMV-712, SmartShunt. `device_family: bmv` · [Example configuration](ex
     | `relay_disable_time` | Minimum time the relay stays off. | `0x100B` | un16 | read, write |  |  | min | yes | 0 … 500 |  |
     | `relay_high_starter` | Relay starter battery high voltage switch level, 0 disables. BMV-702/712. | `0x0356` | un16 | read, write | 0.1 |  | V | yes | 0 … 950 |  |
     | `relay_high_starter_clear` | Relay starter battery high voltage release level. BMV-702/712. | `0x0357` | un16 | read, write | 0.1 |  | V | yes | 0 … 950 |  |
-    | `relay_high_temperature` | Relay high temperature switch level, raw 0 (−273.15 °C) disables. BMV-702/712. | `0x035C` | un16 | read, write | 0.01 | -273.15 | °C | yes | 0 … 37200 |  |
-    | `relay_high_temperature_clear` | Relay high temperature release level. BMV-702/712. | `0x035D` | un16 | read, write | 0.01 | -273.15 | °C | yes | 0 … 37200 |  |
+    | `relay_high_temperature` | Relay high temperature switch level. Raw 0 disables, write it with `victron.set_register` (a number accepts 174 … 372 K only and shows a disabled level as −273.15 °C). BMV-702/712. | `0x035C` | un16 | read, write | 0.01 | -273.15 | °C | yes | 17400 … 37200 |  |
+    | `relay_high_temperature_clear` | Relay high temperature release level. Raw 0 disables, write it with `victron.set_register` (a number accepts 174 … 372 K only and shows a disabled level as −273.15 °C). BMV-702/712. | `0x035D` | un16 | read, write | 0.01 | -273.15 | °C | yes | 17400 … 37200 |  |
     | `relay_high_voltage` | Relay high voltage switch level, 0 disables. | `0x0352` | un16 | read, write | 0.1 |  | V | yes | 0 … 950 |  |
     | `relay_high_voltage_clear` | Relay high voltage release level. | `0x0353` | un16 | read, write | 0.1 |  | V | yes | 0 … 950 |  |
     | `relay_invert` | Inverts the relay: normally open becomes normally closed. | `0x034D` | un8 | read, write |  |  |  | yes | 0 … 1 |  |
     | `relay_low_soc_clear` | Relay low state of charge release level; the switch level is `discharge_floor`. | `0x1009` | un16 | read, write | 0.1 |  | % | yes | 0 … 990 |  |
     | `relay_low_starter` | Relay starter battery low voltage switch level, 0 disables. BMV-702/712. | `0x0354` | un16 | read, write | 0.1 |  | V | yes | 0 … 950 |  |
     | `relay_low_starter_clear` | Relay starter battery low voltage release level. BMV-702/712. | `0x0355` | un16 | read, write | 0.1 |  | V | yes | 0 … 950 |  |
-    | `relay_low_temperature` | Relay low temperature switch level, raw 0 (−273.15 °C) disables. BMV-702/712. | `0x035A` | un16 | read, write | 0.01 | -273.15 | °C | yes | 0 … 37200 |  |
-    | `relay_low_temperature_clear` | Relay low temperature release level. BMV-702/712. | `0x035B` | un16 | read, write | 0.01 | -273.15 | °C | yes | 0 … 37200 |  |
+    | `relay_low_temperature` | Relay low temperature switch level. Raw 0 disables, write it with `victron.set_register` (a number accepts 174 … 372 K only and shows a disabled level as −273.15 °C). BMV-702/712. | `0x035A` | un16 | read, write | 0.01 | -273.15 | °C | yes | 17400 … 37200 |  |
+    | `relay_low_temperature_clear` | Relay low temperature release level. Raw 0 disables, write it with `victron.set_register` (a number accepts 174 … 372 K only and shows a disabled level as −273.15 °C). BMV-702/712. | `0x035B` | un16 | read, write | 0.01 | -273.15 | °C | yes | 17400 … 37200 |  |
     | `relay_low_voltage` | Relay low voltage switch level, 0 disables. | `0x0350` | un16 | read, write | 0.1 |  | V | yes | 0 … 950 |  |
     | `relay_low_voltage_clear` | Relay low voltage release level. | `0x0351` | un16 | read, write | 0.1 |  | V | yes | 0 … 950 |  |
     | `relay_mid_voltage` | Relay midpoint deviation switch level, 0 disables. BMV-702/712. | `0x0361` | un16 | read, write | 0.1 |  | % | yes | 0 … 990 |  |
@@ -472,30 +471,30 @@ Phoenix Inverter. `device_family: inverter` · [Example configuration](examples/
     | Preset | Description | NVM |
     | --- | --- | --- |
     | `ble_mode` | Switches Bluetooth on or off. Smart models, firmware 1.17+. |  |
-    | `inv_prot_ubat_dyn_cutoff_enable` | Dynamic cut-off: the low battery shutdown level depends on the AC output current. Write-only: the state shows the last written value. | yes |
+    | `inv_prot_ubat_dyn_cutoff_enable` | Dynamic cut-off: the low battery shutdown level depends on the AC output current. Write-only: the state shows the last written value. |  |
     | `relay_control` | Opens (0) or closes (1) the relay. Takes effect only with `relay_mode` Remote; reads the actual state. |  |
 
 === "Select (3)"
 
     | Preset | Description | Options | NVM |
     | --- | --- | --- | --- |
-    | `device_mode` | Inverter on, off or eco mode. | 2: Inverter on, 4: Off, 5: Eco | yes |
-    | `inv_wave_set50hz_not60hz` | Output frequency 50 or 60 Hz. Takes effect after `nvm_command` save. Write-only: the state shows the last written value. | 0: 60 Hz, 1: 50 Hz | yes |
-    | `relay_mode` | What drives the relay: normal operation, warnings and alarms, battery low, external fan, disabled or remote. Write-only: the state shows the last written value. | 0: Warnings and alarms, 2: Remote, 3: Disabled, 4: Normal operation, 5: Battery low, 6: External fan | yes |
+    | `device_mode` | Inverter on, off or eco mode. | 2: Inverter on, 4: Off, 5: Eco |  |
+    | `inv_wave_set50hz_not60hz` | Output frequency 50 or 60 Hz. Takes effect after `nvm_command` save. Write-only: the state shows the last written value. | 0: 60 Hz, 1: 50 Hz |  |
+    | `relay_mode` | What drives the relay: normal operation, warnings and alarms, battery low, external fan, disabled or remote. Write-only: the state shows the last written value. | 0: Warnings and alarms, 2: Remote, 3: Disabled, 4: Normal operation, 5: Battery low, 6: External fan |  |
 
 === "Number (9)"
 
     | Preset | Description | Range | NVM |
     | --- | --- | --- | --- |
-    | `ac_load_sense_power_clear` | Eco mode: load search ends above this load. Firmware 1.15+. Write-only: the state shows the last written value. | range of the type, narrow it with `min_value` / `max_value` | yes |
-    | `ac_load_sense_power_threshold` | Eco mode: load search starts below this load. Firmware 1.15+. Write-only: the state shows the last written value. | range of the type, narrow it with `min_value` / `max_value` | yes |
-    | `ac_out_voltage_setpoint` | AC output voltage. The range depends on the model (230 V or 120 V): set `min_value` / `max_value` within `ac_out_voltage_setpoint_min` and `_max`. Write-only: the state shows the last written value. | range of the type, narrow it with `min_value` / `max_value` | yes |
-    | `alarm_low_voltage_clear` | After a low battery shutdown the inverter restarts above this voltage. Write-only: the state shows the last written value. | range of the type, narrow it with `min_value` / `max_value` | yes |
-    | `alarm_low_voltage_set` | Low battery warning level. Write-only: the state shows the last written value. | range of the type, narrow it with `min_value` / `max_value` | yes |
-    | `inv_oper_eco_load_detect_periods` | Eco mode: length of a load search burst in AC periods. Firmware 1.17+. Write-only: the state shows the last written value. | range of the type, narrow it with `min_value` / `max_value` | yes |
-    | `inv_oper_eco_mode_inv_min` | Eco mode threshold on the AC current. Firmware 1.00 to 1.14 only. Write-only: the state shows the last written value. | range of the type, narrow it with `min_value` / `max_value` | yes |
-    | `inv_oper_eco_mode_retry_time` | Eco mode: interval between load search bursts. Write-only: the state shows the last written value. | range of the type, narrow it with `min_value` / `max_value` | yes |
-    | `shutdown_low_voltage_set` | Low battery shutdown level. Write-only: the state shows the last written value. | range of the type, narrow it with `min_value` / `max_value` | yes |
+    | `ac_load_sense_power_clear` | Eco mode: load search ends above this load. Firmware 1.15+. Write-only: the state shows the last written value. | range of the type, narrow it with `min_value` / `max_value` |  |
+    | `ac_load_sense_power_threshold` | Eco mode: load search starts below this load. Firmware 1.15+. Write-only: the state shows the last written value. | range of the type, narrow it with `min_value` / `max_value` |  |
+    | `ac_out_voltage_setpoint` | AC output voltage. The range depends on the model (230 V or 120 V): set `min_value` / `max_value` within `ac_out_voltage_setpoint_min` and `_max`. Write-only: the state shows the last written value. | range of the type, narrow it with `min_value` / `max_value` |  |
+    | `alarm_low_voltage_clear` | After a low battery shutdown the inverter restarts above this voltage. Write-only: the state shows the last written value. | range of the type, narrow it with `min_value` / `max_value` |  |
+    | `alarm_low_voltage_set` | Low battery warning level. Write-only: the state shows the last written value. | range of the type, narrow it with `min_value` / `max_value` |  |
+    | `inv_oper_eco_load_detect_periods` | Eco mode: length of a load search burst in AC periods (0.02 s at 50 Hz, 0.016 s at 60 Hz), not seconds. Firmware 1.17+. Write-only: the state shows the last written value. | range of the type, narrow it with `min_value` / `max_value` |  |
+    | `inv_oper_eco_mode_inv_min` | Eco mode threshold on the AC current. Firmware 1.00 to 1.14 only. Write-only: the state shows the last written value. | range of the type, narrow it with `min_value` / `max_value` |  |
+    | `inv_oper_eco_mode_retry_time` | Eco mode: interval between load search bursts. Write-only: the state shows the last written value. | range of the type, narrow it with `min_value` / `max_value` |  |
+    | `shutdown_low_voltage_set` | Low battery shutdown level. Write-only: the state shows the last written value. | range of the type, narrow it with `min_value` / `max_value` |  |
 
 === "Button (2)"
 
@@ -520,18 +519,18 @@ Phoenix Inverter. `device_family: inverter` · [Example configuration](examples/
 
     | Preset | Description | Register | Type | Access | Scale | Offset | Unit | NVM | Raw range | Options |
     | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-    | `ac_load_sense_power_clear` | Eco mode: load search ends above this load. Firmware 1.15+. | `0x2207` | un16 | write |  |  | VA | yes |  |  |
-    | `ac_load_sense_power_threshold` | Eco mode: load search starts below this load. Firmware 1.15+. | `0x2206` | un16 | write |  |  | VA | yes |  |  |
+    | `ac_load_sense_power_clear` | Eco mode: load search ends above this load. Firmware 1.15+. | `0x2207` | un16 | write |  |  | VA |  |  |  |
+    | `ac_load_sense_power_threshold` | Eco mode: load search starts below this load. Firmware 1.15+. | `0x2206` | un16 | write |  |  | VA |  |  |  |
     | `ac_out_apparent_power` | Apparent output power. Firmware 1.15+. | `0x2205` | sn32 | read |  |  | VA |  |  |  |
     | `ac_out_current` | AC output current. | `0x2201` | sn16 | read | 0.1 |  | A |  |  |  |
     | `ac_out_nom_voltage` | Nominal AC output voltage. | `0x2202` | un8 | read |  |  | V |  |  |  |
     | `ac_out_rated_power` | Rated AC output power. | `0x2203` | sn16 | read |  |  | VA |  |  |  |
     | `ac_out_voltage` | AC output voltage. | `0x2200` | sn16 | read | 0.01 |  | V |  |  |  |
-    | `ac_out_voltage_setpoint` | AC output voltage. The range depends on the model (230 V or 120 V): set `min_value` / `max_value` within `ac_out_voltage_setpoint_min` and `_max`. | `0x0230` | un16 | write | 0.01 |  | V | yes |  |  |
+    | `ac_out_voltage_setpoint` | AC output voltage. The range depends on the model (230 V or 120 V): set `min_value` / `max_value` within `ac_out_voltage_setpoint_min` and `_max`. | `0x0230` | un16 | write | 0.01 |  | V |  |  |  |
     | `ac_out_voltage_setpoint_max` | Highest allowed `ac_out_voltage_setpoint`. | `0x0232` | un16 | read | 0.01 |  | V |  |  |  |
     | `ac_out_voltage_setpoint_min` | Lowest allowed `ac_out_voltage_setpoint`. | `0x0231` | un16 | read | 0.01 |  | V |  |  |  |
-    | `alarm_low_voltage_clear` | After a low battery shutdown the inverter restarts above this voltage. | `0x0321` | un16 | write | 0.01 |  | V | yes |  |  |
-    | `alarm_low_voltage_set` | Low battery warning level. | `0x0320` | un16 | write | 0.01 |  | V | yes |  |  |
+    | `alarm_low_voltage_clear` | After a low battery shutdown the inverter restarts above this voltage. | `0x0321` | un16 | write | 0.01 |  | V |  |  |  |
+    | `alarm_low_voltage_set` | Low battery warning level. | `0x0320` | un16 | write | 0.01 |  | V |  |  |  |
     | `alarm_reason` | Bit mask of the reason that triggered an alarm, same bits as `warning_reason`. | `0x031E` | un16 | read |  |  |  |  |  |  |
     | `app_version` | Firmware version. | `0x0102` | un32 | read |  |  |  |  |  |  |
     | `bat_voltage` | Nominal battery voltage. | `0xEDEF` | un8 | read |  |  | V |  |  |  |
@@ -539,32 +538,32 @@ Phoenix Inverter. `device_family: inverter` · [Example configuration](examples/
     | `capabilities1` | Bit mask of the features the model supports. | `0x0140` | un32 | read |  |  |  |  |  |  |
     | `capabilities_ble` | Bit mask of the Bluetooth features. Smart models. | `0x0150` | un32 | read |  |  |  |  |  |  |
     | `dc_channel1_voltage` | Battery voltage. | `0xED8D` | sn16 | read | 0.01 |  | V |  |  |  |
-    | `device_mode` | Inverter on, off or eco mode. | `0x0200` | un8 | read, write |  |  |  | yes |  | 2: Inverter on, 4: Off, 5: Eco |
+    | `device_mode` | Inverter on, off or eco mode. | `0x0200` | un8 | read, write |  |  |  |  |  | 2: Inverter on, 4: Off, 5: Eco |
     | `device_off_reason_2` | Bit mask why the inverter is off: no input power, soft switch, remote input, internal. Firmware 1.17+. | `0x0207` | un32 | read |  |  |  |  |  |  |
-    | `device_state` | Operating state: off, low power (eco search), fault, inverting. | `0x0201` | un8 | read |  |  |  |  |  |  |
+    | `device_state` | Operating state: off, low power (eco search), fault, inverting. | `0x0201` | un8 | read |  |  |  |  |  | 0: Off, 1: Low power, 2: Fault, 9: Inverting |
     | `history_energy` | Lifetime output energy. Firmware 1.17+. | `0x1041` | un32 | read | 0.01 |  | kVAh |  |  |  |
     | `history_time` | Lifetime operating time. Firmware 1.17+. | `0x1040` | un32 | read |  |  | s |  |  |  |
     | `inv_loop_get_iinv` | Current of the inverter control loop. | `0xEB4E` | sn16 | read | 0.001 |  | A |  |  |  |
-    | `inv_oper_eco_load_detect_periods` | Eco mode: length of a load search burst in AC periods. Firmware 1.17+. | `0xEB10` | un8 | write | 0.02 |  | s | yes |  |  |
-    | `inv_oper_eco_mode_inv_min` | Eco mode threshold on the AC current. Firmware 1.00 to 1.14 only. | `0xEB04` | sn16 | write | 0.001 |  | A | yes |  |  |
-    | `inv_oper_eco_mode_retry_time` | Eco mode: interval between load search bursts. | `0xEB06` | un8 | write | 0.25 |  | s | yes |  |  |
-    | `inv_prot_ubat_dyn_cutoff_enable` | Dynamic cut-off: the low battery shutdown level depends on the AC output current. | `0xEBBA` | un8 | write |  |  |  | yes | 0 … 1 |  |
-    | `inv_prot_ubat_dyn_cutoff_factor` | Dynamic cut-off factor, meaning not described by Victron. | `0xEBB7` | un16 | write |  |  |  | yes |  |  |
-    | `inv_prot_ubat_dyn_cutoff_factor2000` | Dynamic cut-off factor, meaning not described by Victron. | `0xEBB5` | un16 | write |  |  |  | yes |  |  |
-    | `inv_prot_ubat_dyn_cutoff_factor250` | Dynamic cut-off factor, meaning not described by Victron. | `0xEBB3` | un16 | write |  |  |  | yes |  |  |
-    | `inv_prot_ubat_dyn_cutoff_factor5` | Dynamic cut-off factor, meaning not described by Victron. | `0xEBB2` | un16 | write |  |  |  | yes |  |  |
+    | `inv_oper_eco_load_detect_periods` | Eco mode: length of a load search burst in AC periods (0.02 s at 50 Hz, 0.016 s at 60 Hz), not seconds. Firmware 1.17+. | `0xEB10` | un8 | write |  |  |  |  |  |  |
+    | `inv_oper_eco_mode_inv_min` | Eco mode threshold on the AC current. Firmware 1.00 to 1.14 only. | `0xEB04` | sn16 | write | 0.001 |  | A |  |  |  |
+    | `inv_oper_eco_mode_retry_time` | Eco mode: interval between load search bursts. | `0xEB06` | un8 | write | 0.25 |  | s |  |  |  |
+    | `inv_prot_ubat_dyn_cutoff_enable` | Dynamic cut-off: the low battery shutdown level depends on the AC output current. | `0xEBBA` | un8 | write |  |  |  |  | 0 … 1 |  |
+    | `inv_prot_ubat_dyn_cutoff_factor` | Dynamic cut-off factor, meaning not described by Victron. | `0xEBB7` | un16 | write |  |  |  |  |  |  |
+    | `inv_prot_ubat_dyn_cutoff_factor2000` | Dynamic cut-off factor, meaning not described by Victron. | `0xEBB5` | un16 | write |  |  |  |  |  |  |
+    | `inv_prot_ubat_dyn_cutoff_factor250` | Dynamic cut-off factor, meaning not described by Victron. | `0xEBB3` | un16 | write |  |  |  |  |  |  |
+    | `inv_prot_ubat_dyn_cutoff_factor5` | Dynamic cut-off factor, meaning not described by Victron. | `0xEBB2` | un16 | write |  |  |  |  |  |  |
     | `inv_prot_ubat_dyn_cutoff_voltage` | Effective shutdown level of the dynamic cut-off. | `0xEBB1` | un16 | read | 0.001 |  | V |  |  |  |
-    | `inv_wave_set50hz_not60hz` | Output frequency 50 or 60 Hz. Takes effect after `nvm_command` save. | `0xEB03` | un8 | write |  |  |  | yes | 0 … 1 | 0: 60 Hz, 1: 50 Hz |
+    | `inv_wave_set50hz_not60hz` | Output frequency 50 or 60 Hz. Takes effect after `nvm_command` save. | `0xEB03` | un8 | write |  |  |  |  | 0 … 1 | 0: 60 Hz, 1: 50 Hz |
     | `model_name` | Model name. | `0x010B` | string | read |  |  |  |  |  |  |
-    | `nvm_command` | Settings storage: 1 save, 2 revert, 3 backup, 4 factory defaults. Changed settings are lost on restart until saved. | `0xEB99` | un8 | write |  |  |  |  | 0 … 4 |  |
+    | `nvm_command` | Settings storage: 1 save, 2 revert, 3 backup, 4 factory defaults. Changed settings are lost on restart until saved. | `0xEB99` | un8 | write |  |  |  | yes | 0 … 4 |  |
     | `product_id` | Product id. | `0x0100` | un32 | read |  |  |  |  |  |  |
     | `product_revision` | Hardware revision. | `0x0101` | un24 | read |  |  |  |  |  |  |
     | `relay_control` | Opens (0) or closes (1) the relay. Takes effect only with `relay_mode` Remote; reads the actual state. | `0x034E` | un8 | read, write |  |  |  |  | 0 … 1 |  |
-    | `relay_mode` | What drives the relay: normal operation, warnings and alarms, battery low, external fan, disabled or remote. | `0x034F` | un8 | write |  |  |  | yes |  | 0: Warnings and alarms, 2: Remote, 3: Disabled, 4: Normal operation, 5: Battery low, 6: External fan |
+    | `relay_mode` | What drives the relay: normal operation, warnings and alarms, battery low, external fan, disabled or remote. | `0x034F` | un8 | write |  |  |  |  |  | 0: Warnings and alarms, 2: Remote, 3: Disabled, 4: Normal operation, 5: Battery low, 6: External fan |
     | `restore_default` | Restores the factory settings. | `0x0004` | un8 | write |  |  |  |  |  |  |
     | `serial_number` | Serial number. | `0x010A` | string | read |  |  |  |  |  |  |
     | `settings_changed` | Unix time set by apps when they change settings, no effect on the inverter. Firmware 1.17+. | `0xEC41` | un32 | read, write |  |  |  |  |  |  |
-    | `shutdown_low_voltage_set` | Low battery shutdown level. | `0x2210` | un16 | write | 0.01 |  | V | yes |  |  |
+    | `shutdown_low_voltage_set` | Low battery shutdown level. | `0x2210` | un16 | write | 0.01 |  | V |  |  |  |
     | `voltage_range_max` | Highest value the battery voltage levels accept. | `0x2212` | un16 | read | 0.01 |  | V |  |  |  |
     | `voltage_range_min` | Lowest value the battery voltage levels accept. | `0x2211` | un16 | read | 0.01 |  | V |  |  |  |
     | `warning_reason` | Bit mask of active warnings: battery voltage, temperature, overload, poor DC connection, AC voltage. | `0x031C` | un16 | read |  |  |  |  |  |  |
@@ -613,7 +612,7 @@ Orion XS. `device_family: orion` · [Example configuration](examples/orion-xs-he
     | `equalisation_duration` | Duration of an equalisation. | range of the type, narrow it with `min_value` / `max_value` | yes |
     | `input_voltage_lockout` | The device stops below this input voltage. | range of the type, narrow it with `min_value` / `max_value` | yes |
     | `input_voltage_restart` | After a lockout the device restarts above this input voltage. | range of the type, narrow it with `min_value` / `max_value` | yes |
-    | `low_temperature_charge_current` | Charge current below `battery_low_temperature_level`. 6553.5 A (0xFFFF) uses the maximum. | range of the type, narrow it with `min_value` / `max_value` | yes |
+    | `low_temperature_charge_current` | Charge current below `battery_low_temperature_level`. 6553.5 A (raw 0xFFFF) uses the maximum and is shown as that value. | range of the type, narrow it with `min_value` / `max_value` | yes |
     | `re_bulk_voltage_offset` | The charger returns to bulk when the voltage drops this far below float. | range of the type, narrow it with `min_value` / `max_value` | yes |
     | `shutdown_voltage` | Engine shutdown detection: the charger stops below this input voltage. | range of the type, narrow it with `min_value` / `max_value` | yes |
     | `start_delay` | Delay of the start after the input voltage exceeded `delayed_start_voltage`. | range of the type, narrow it with `min_value` / `max_value` | yes |
@@ -692,11 +691,11 @@ Orion XS. `device_family: orion` · [Example configuration](examples/orion-xs-he
     | `input_voltage_lockout` | The device stops below this input voltage. | `0x0320` | un16 | read, write | 0.1 |  | V | yes |  |  |
     | `input_voltage_restart` | After a lockout the device restarts above this input voltage. | `0x0321` | un16 | read, write | 0.1 |  | V | yes |  |  |
     | `link_device_state` | Charge state of the group. | `0x200C` | un8 | read |  |  |  |  |  |  |
-    | `low_temperature_charge_current` | Charge current below `battery_low_temperature_level`. 6553.5 A (0xFFFF) uses the maximum. | `0xEDE6` | un16 | read, write | 0.1 |  | A | yes |  |  |
+    | `low_temperature_charge_current` | Charge current below `battery_low_temperature_level`. 6553.5 A (raw 0xFFFF) uses the maximum and is shown as that value. | `0xEDE6` | un16 | read, write | 0.1 |  | A | yes |  |  |
     | `model_name` | Model name. | `0x010B` | string | read |  |  |  |  |  |  |
     | `network_info` | Bit mask of the network role. | `0x200D` | un8 | read |  |  |  |  |  |  |
     | `network_mode` | Bit mask of the network mode, 0 stand-alone. | `0x200E` | un8 | read, write |  |  |  |  |  |  |
-    | `network_status` | Status of the network communication. | `0x200F` | un8 | read |  |  |  |  |  |  |
+    | `network_status` | Charge algorithm feedback: low nibble stand-alone, master or slave, bits 4 … 7 sensor inputs in use. | `0x200F` | un8 | read |  |  |  |  |  |  |
     | `output_current` | Output current. | `0xED8F` | un16 | read | 0.1 |  | A |  |  |  |
     | `output_power` | Output power. | `0xED8E` | un32 | read | 0.01 |  | W |  |  |  |
     | `output_voltage` | Output voltage. | `0xED8D` | un16 | read | 0.01 |  | V |  |  |  |
@@ -707,7 +706,7 @@ Orion XS. `device_family: orion` · [Example configuration](examples/orion-xs-he
     | `shutdown_voltage` | Engine shutdown detection: the charger stops below this input voltage. | `0xEE36` | un16 | read, write | 0.01 |  | V | yes |  |  |
     | `start_delay` | Delay of the start after the input voltage exceeded `delayed_start_voltage`. | `0xEE39` | un32 | read, write |  |  | s | yes |  |  |
     | `start_voltage` | Engine running detection: the charger starts above this input voltage. | `0xEE37` | un16 | read, write | 0.01 |  | V | yes |  |  |
-    | `tail_current` | Absorption ends when the charge current drops below this value. | `0xEDE7` | un16 | read, write | 0.1 |  |  | yes |  |  |
+    | `tail_current` | Absorption ends when the charge current drops below this value. | `0xEDE7` | un16 | read, write | 0.1 |  | A | yes |  |  |
     | `voltage_compensation` | Compensation of the voltage drop in the battery cables. | `0xEDCA` | un16 | read, write | 0.01 |  | V | yes |  |  |
 
 ## charger

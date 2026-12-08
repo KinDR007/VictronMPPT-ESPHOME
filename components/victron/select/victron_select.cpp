@@ -18,12 +18,22 @@ void HexSelect::control(const std::string &value) {
   auto index = this->index_of(value);
   if (!index.has_value() || *index >= this->values_.size())
     return;
-  this->parent_->write_register(this->register_, this->type_, this->values_[*index], this->nvm_);
+  if (this->mask_ == -1) {
+    this->parent_->write_register(this->register_, this->type_, this->values_[*index], this->nvm_);
+    return;
+  }
+  // Reserved bits stay as the device reports them, so they must be known
+  if (!this->has_value_ || this->is_raw_not_available()) {
+    ESP_LOGW(TAG, "Register 0x%04X has no value, bits cannot be changed", this->register_);
+    return;
+  }
+  const int64_t kept = this->raw_ & ~this->mask_;
+  this->parent_->write_register(this->register_, this->type_, kept | this->values_[*index], this->nvm_);
 }
 
 void HexSelect::publish_value() {
   for (size_t i = 0; i < this->values_.size(); i++) {
-    if (this->values_[i] != this->raw_)
+    if (this->values_[i] != (this->raw_ & this->mask_))
       continue;
 #if ESPHOME_VERSION_CODE >= VERSION_CODE(2025, 11, 0)
     // By index, so at() does not copy the label on every poll, Async message and Set echo (#283).

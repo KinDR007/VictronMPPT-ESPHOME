@@ -58,7 +58,7 @@ def render(profile: Profile) -> str:
             f"    {{0x{reg.id:04X}, Type::{TYPE_NAMES[reg.type]}, {ACCESS_NAMES[reg.access]}, "
             f"{str(reg.nvm).lower()}, {str(reg.async_).lower()}, "
             f"{str(reg.min is not None).lower()}, {str(reg.max is not None).lower()}, "
-            f"{reg.min or 0}, {reg.max or 0}, INIT_{reg.id:04X}, {size}}},  // {reg.name}"
+            f"{reg.min or 0}, {reg.max or 0}, {str(reg.also is not None).lower()}, {reg.also or 0}, INIT_{reg.id:04X}, {size}}},  // {reg.name}"
         )
     lines.append("};")
     lines.append("")

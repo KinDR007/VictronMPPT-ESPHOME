@@ -6,6 +6,7 @@ from esphome.const import CONF_OPTIONS
 from . import CONF_VICTRON_ID, VICTRON_COMPONENT_SCHEMA
 from .common import victron_ns
 from .hex_schema import (
+    CONF_MASK,
     CONF_REGISTER,
     OPTIONS_SCHEMA,
     dispatch,
@@ -14,6 +15,7 @@ from .hex_schema import (
     register_keys,
     resolve_preset,
     setup_binding,
+    validate_mask,
 )
 
 try:
@@ -83,15 +85,18 @@ TEXT_MODE_SCHEMA = VICTRON_COMPONENT_SCHEMA.extend(
 HexTextSensor = victron_ns.class_("HexTextSensor", text_sensor.TextSensor)
 
 REGISTER_SCHEMA = cv.All(
-    resolve_preset(scale=False, options=True, readable=True),
+    resolve_preset(scale=False, options=True, mask=True, readable=True),
     text_sensor.text_sensor_schema(HexTextSensor).extend(
         {
             **register_keys(),
             # Labels of enum values {raw: label}
             cv.Optional(CONF_OPTIONS): OPTIONS_SCHEMA,
+            # Bits of the register that carry the options, the others are ignored
+            cv.Optional(CONF_MASK): cv.hex_uint32_t,
         }
     ),
     raw_in_type,
+    validate_mask,
 )
 
 CONFIG_SCHEMA = dispatch(REGISTER_SCHEMA, TEXT_MODE_SCHEMA)
@@ -103,6 +108,8 @@ async def register_to_code(config):
     var = await text_sensor.new_text_sensor(config)
     for raw, label in config.get(CONF_OPTIONS, {}).items():
         cg.add(var.add_option(raw, label))
+    if CONF_MASK in config:
+        cg.add(var.set_mask(config[CONF_MASK]))
     await setup_binding(var, config)
 
 

@@ -33,6 +33,18 @@ TEST_F(VictronNumberTest, ShowsScaledValue) {
   EXPECT_FLOAT_EQ(this->number_.state, 15.0f);
 }
 
+TEST_F(VictronNumberTest, NotAvailableMarkerIsUnknownByDefault) {
+  answer_poll_(0xEDF0, {0xFF, 0xFF});
+  EXPECT_TRUE(std::isnan(this->number_.state));
+}
+
+TEST_F(VictronNumberTest, NotAvailableMarkerIsAValueWithAvailableAll) {
+  // low_temperature_charge_current: 0xFFFF = use the maximum
+  this->number_.set_available_all(true);
+  answer_poll_(0xEDF0, {0xFF, 0xFF});
+  EXPECT_FLOAT_EQ(this->number_.state, 6553.5f);
+}
+
 TEST_F(VictronNumberTest, WritesRawValueAndShowsEcho) {
   answer_poll_(0xEDF0, {0x96, 0x00});
   this->number_.make_call().set_value(10.0f).perform();

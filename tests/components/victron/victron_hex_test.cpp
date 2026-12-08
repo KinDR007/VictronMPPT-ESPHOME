@@ -585,6 +585,20 @@ TEST(VictronHexBindingTest, TextSensorOptionsAndStrings) {
   EXPECT_EQ(name.state, "BMV");
 }
 
+// The same bits as the select of the preset: load_output_control with the lighting timer bit
+TEST(VictronHexBindingTest, TextSensorMask) {
+  HexTextSensor load;
+  load.set_type(Type::UN8);
+  load.set_mask(0x0F);
+  load.add_option(4, "On");
+  const uint8_t with_timer[1] = {0x84};
+  load.handle_value(with_timer, 1);
+  EXPECT_EQ(load.state, "On");
+  const uint8_t other[1] = {0x87};
+  load.handle_value(other, 1);
+  EXPECT_EQ(load.state, "7");
+}
+
 TEST(VictronHexBindingTest, BinarySensorBitmask) {
   HexBinarySensor no_input;
   no_input.set_type(Type::UN32);
@@ -622,6 +636,18 @@ TEST(VictronHexBindingTest, KelvinSensorWithOffset) {
   const uint8_t not_available[2] = {0xFF, 0xFF};
   temperature.handle_value(not_available, 2);
   EXPECT_TRUE(std::isnan(temperature.state));
+}
+
+TEST(VictronHexBindingTest, SensorShowsNotAvailableMarkerWhenItIsAValue) {
+  HexSensor limit;
+  limit.set_type(Type::UN16);
+  limit.set_scale(0.1f);
+  const uint8_t all_bits[2] = {0xFF, 0xFF};
+  limit.handle_value(all_bits, 2);
+  EXPECT_TRUE(std::isnan(limit.state));
+  limit.set_available_all(true);
+  limit.handle_value(all_bits, 2);
+  EXPECT_FLOAT_EQ(limit.state, 6553.5f);
 }
 
 }  // namespace esphome::victron::testing

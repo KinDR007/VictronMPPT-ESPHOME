@@ -532,9 +532,10 @@ hex:
       scale: 0.01
       unit: K
       nvm: true
-      min: 0
+      min: 17400
       max: 37200
-      doc: "Alarm Low Temperature; BMV-702/712 only; default 0, range 0=disabled; 174..372 (K, unit of range unclear in source; profile min/max cover 0..372 K, the gap 1..173 K is not enforced)"
+      also: 0
+      doc: "Alarm Low Temperature; BMV-702/712 only; default 0, raw 0 = disabled or 17400..37200 (174..372 K, scale 0.01); the device rejects other values with a parameter error"
     - id: 0x032B
       name: alarm_low_temperature_clear
       type: un16
@@ -543,9 +544,10 @@ hex:
       scale: 0.01
       unit: K
       nvm: true
-      min: 0
+      min: 17400
       max: 37200
-      doc: "Alarm Low Temperature Clear; BMV-702/712 only; default 0, range 0=disabled; 174..372 (K, unit of range unclear in source; profile min/max cover 0..372 K, the gap 1..173 K is not enforced)"
+      also: 0
+      doc: "Alarm Low Temperature Clear; BMV-702/712 only; default 0, raw 0 = disabled or 17400..37200 (174..372 K, scale 0.01); the device rejects other values with a parameter error"
     - id: 0x032C
       name: alarm_high_temperature
       type: un16
@@ -554,9 +556,10 @@ hex:
       scale: 0.01
       unit: K
       nvm: true
-      min: 0
+      min: 17400
       max: 37200
-      doc: "Alarm High Temperature; BMV-702/712 only; default 0, range 0=disabled; 174..372 (K, unit of range unclear in source; profile min/max cover 0..372 K, the gap 1..173 K is not enforced)"
+      also: 0
+      doc: "Alarm High Temperature; BMV-702/712 only; default 0, raw 0 = disabled or 17400..37200 (174..372 K, scale 0.01); the device rejects other values with a parameter error"
     - id: 0x032D
       name: alarm_high_temperature_clear
       type: un16
@@ -565,9 +568,10 @@ hex:
       scale: 0.01
       unit: K
       nvm: true
-      min: 0
+      min: 17400
       max: 37200
-      doc: "Alarm High Temperature Clear; BMV-702/712 only; default 0, range 0=disabled; 174..372 (K, unit of range unclear in source; profile min/max cover 0..372 K, the gap 1..173 K is not enforced)"
+      also: 0
+      doc: "Alarm High Temperature Clear; BMV-702/712 only; default 0, raw 0 = disabled or 17400..37200 (174..372 K, scale 0.01); the device rejects other values with a parameter error"
     - id: 0x0331
       name: alarm_mid_voltage
       type: un16
@@ -745,9 +749,10 @@ hex:
       scale: 0.01
       unit: K
       nvm: true
-      min: 0
+      min: 17400
       max: 37200
-      doc: "Relay Low Temperature; BMV-702/712 only; default 0, range 0=disabled; 174..372 (K, unit of range unclear in source; profile min/max cover 0..372 K)"
+      also: 0
+      doc: "Relay Low Temperature; BMV-702/712 only; default 0, raw 0 = disabled or 17400..37200 (174..372 K, scale 0.01); the device rejects other values with a parameter error"
     - id: 0x035B
       name: relay_low_temperature_clear
       type: un16
@@ -756,9 +761,10 @@ hex:
       scale: 0.01
       unit: K
       nvm: true
-      min: 0
+      min: 17400
       max: 37200
-      doc: "Relay Low Temperature Clear; BMV-702/712 only; default 0, range 0=disabled; 174..372 (K, unit of range unclear in source; profile min/max cover 0..372 K)"
+      also: 0
+      doc: "Relay Low Temperature Clear; BMV-702/712 only; default 0, raw 0 = disabled or 17400..37200 (174..372 K, scale 0.01); the device rejects other values with a parameter error"
     - id: 0x035C
       name: relay_high_temperature
       type: un16
@@ -767,9 +773,10 @@ hex:
       scale: 0.01
       unit: K
       nvm: true
-      min: 0
+      min: 17400
       max: 37200
-      doc: "Relay High Temperature; BMV-702/712 only; default 0, range 0=disabled; 174..372 (K, unit of range unclear in source; profile min/max cover 0..372 K)"
+      also: 0
+      doc: "Relay High Temperature; BMV-702/712 only; default 0, raw 0 = disabled or 17400..37200 (174..372 K, scale 0.01); the device rejects other values with a parameter error"
     - id: 0x035D
       name: relay_high_temperature_clear
       type: un16
@@ -778,9 +785,10 @@ hex:
       scale: 0.01
       unit: K
       nvm: true
-      min: 0
+      min: 17400
       max: 37200
-      doc: "Relay High Temperature Clear; BMV-702/712 only; default 0, range 0=disabled; 174..372 (K, unit of range unclear in source; profile min/max cover 0..372 K)"
+      also: 0
+      doc: "Relay High Temperature Clear; BMV-702/712 only; default 0, raw 0 = disabled or 17400..37200 (174..372 K, scale 0.01); the device rejects other values with a parameter error"
     - id: 0x0361
       name: relay_mid_voltage
       type: un16

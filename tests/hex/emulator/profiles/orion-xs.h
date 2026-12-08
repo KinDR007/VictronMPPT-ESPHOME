@@ -115,114 +115,114 @@ static const uint8_t INIT_0150[] = {0x00, 0x00, 0x00, 0x00};
 static const uint8_t INIT_0090[] = {0x01};
 
 static const RegDef REGS[] = {
-    {0x0100, Type::UN32, ACCESS_R, false, false, false, false, 0, 0, INIT_0100, 4},  // product_id
-    {0x0102, Type::UN32, ACCESS_R, false, false, false, false, 0, 0, INIT_0102, 4},  // firmware_version
-    {0x0104, Type::UN8, ACCESS_R, false, false, false, false, 0, 0, INIT_0104, 1},  // group_id
-    {0x010A, Type::STRING, ACCESS_R, false, false, false, false, 0, 0, INIT_010A, 11},  // serial_number
-    {0x010B, Type::STRING, ACCESS_R, false, false, false, false, 0, 0, INIT_010B, 20},  // model_name
-    {0x0140, Type::UN32, ACCESS_R, false, false, false, false, 0, 0, INIT_0140, 4},  // capabilities
-    {0x0200, Type::UN8, ACCESS_RW, false, false, false, false, 0, 0, INIT_0200, 1},  // device_mode
-    {0x0201, Type::UN8, ACCESS_R, false, true, false, false, 0, 0, INIT_0201, 1},  // device_state
-    {0x0207, Type::UN32, ACCESS_R, false, false, false, false, 0, 0, INIT_0207, 4},  // device_off_reason
-    {0xEDFF, Type::UN8, ACCESS_RW, true, false, true, true, 0, 1, INIT_EDFF, 1},  // batterysafe_mode
-    {0xEDFE, Type::UN8, ACCESS_RW, true, false, true, true, 0, 1, INIT_EDFE, 1},  // adaptive_mode
-    {0xEDFD, Type::UN8, ACCESS_RW, true, false, true, true, 0, 250, INIT_EDFD, 1},  // automatic_equalisation_mode
-    {0xEDFC, Type::UN16, ACCESS_RW, true, false, false, false, 0, 0, INIT_EDFC, 2},  // battery_bulk_time_limit
-    {0xEDFB, Type::UN16, ACCESS_RW, true, false, false, false, 0, 0, INIT_EDFB, 2},  // battery_absorption_time_limit
-    {0xEDF7, Type::UN16, ACCESS_RW, true, false, false, false, 0, 0, INIT_EDF7, 2},  // battery_absorption_voltage
-    {0xEDF6, Type::UN16, ACCESS_RW, true, false, false, false, 0, 0, INIT_EDF6, 2},  // battery_float_voltage
-    {0xEDF4, Type::UN16, ACCESS_RW, true, false, false, false, 0, 0, INIT_EDF4, 2},  // battery_equalisation_voltage
-    {0xEDF2, Type::SN16, ACCESS_RW, true, false, false, false, 0, 0, INIT_EDF2, 2},  // battery_temperature_compensation
-    {0xEDF1, Type::UN8, ACCESS_RW, true, false, false, false, 0, 0, INIT_EDF1, 1},  // battery_type
-    {0xEDF0, Type::UN16, ACCESS_RW, true, false, false, false, 0, 0, INIT_EDF0, 2},  // battery_maximum_current
-    {0xEDEF, Type::UN8, ACCESS_RW, true, false, false, false, 0, 0, INIT_EDEF, 1},  // battery_voltage
-    {0xEDEC, Type::UN16, ACCESS_R, false, false, false, false, 0, 0, INIT_EDEC, 2},  // battery_temperature
-    {0xEDEA, Type::UN8, ACCESS_RW, true, false, false, false, 0, 0, INIT_EDEA, 1},  // battery_voltage_setting
-    {0xEDE8, Type::UN8, ACCESS_RW, true, false, true, true, 0, 1, INIT_EDE8, 1},  // bms_present
-    {0xEDE7, Type::UN16, ACCESS_RW, true, false, false, false, 0, 0, INIT_EDE7, 2},  // tail_current
-    {0xEDE6, Type::UN16, ACCESS_RW, true, false, false, false, 0, 0, INIT_EDE6, 2},  // low_temperature_charge_current
-    {0xEDE5, Type::UN8, ACCESS_RW, true, false, true, true, 0, 1, INIT_EDE5, 1},  // auto_equalise_stop_on_voltage
-    {0xEDE4, Type::UN8, ACCESS_RW, true, false, false, false, 0, 0, INIT_EDE4, 1},  // equalisation_current_level
-    {0xEDE3, Type::UN16, ACCESS_RW, true, false, false, false, 0, 0, INIT_EDE3, 2},  // equalisation_duration
-    {0xED2E, Type::UN16, ACCESS_RW, true, false, false, false, 0, 0, INIT_ED2E, 2},  // re_bulk_voltage_offset
-    {0xEDE0, Type::SN16, ACCESS_RW, true, false, false, false, 0, 0, INIT_EDE0, 2},  // battery_low_temperature_level
-    {0xEDCA, Type::UN16, ACCESS_RW, true, false, false, false, 0, 0, INIT_EDCA, 2},  // voltage_compensation
-    {0xEE36, Type::UN16, ACCESS_RW, true, false, false, false, 0, 0, INIT_EE36, 2},  // shutdown_voltage
-    {0xEE37, Type::UN16, ACCESS_RW, true, false, false, false, 0, 0, INIT_EE37, 2},  // start_voltage
-    {0xEE38, Type::UN16, ACCESS_RW, true, false, false, false, 0, 0, INIT_EE38, 2},  // delayed_start_voltage
-    {0xEE39, Type::UN32, ACCESS_RW, true, false, false, false, 0, 0, INIT_EE39, 4},  // start_delay
-    {0x0320, Type::UN16, ACCESS_RW, true, false, false, false, 0, 0, INIT_0320, 2},  // input_voltage_lockout
-    {0x0321, Type::UN16, ACCESS_RW, true, false, false, false, 0, 0, INIT_0321, 2},  // input_voltage_restart
-    {0x0206, Type::UN8, ACCESS_RW, true, false, true, true, 0, 1, INIT_0206, 1},  // device_function
-    {0xEDBB, Type::UN16, ACCESS_R, false, false, false, false, 0, 0, INIT_EDBB, 2},  // input_voltage
-    {0xEDBD, Type::UN16, ACCESS_R, false, false, false, false, 0, 0, INIT_EDBD, 2},  // input_current
-    {0xEDBC, Type::UN32, ACCESS_R, false, false, false, false, 0, 0, INIT_EDBC, 4},  // input_power
-    {0xED8D, Type::UN16, ACCESS_R, false, false, false, false, 0, 0, INIT_ED8D, 2},  // output_voltage
-    {0xED8F, Type::UN16, ACCESS_R, false, false, false, false, 0, 0, INIT_ED8F, 2},  // output_current
-    {0xED8E, Type::UN32, ACCESS_R, false, false, false, false, 0, 0, INIT_ED8E, 4},  // output_power
-    {0xD18D, Type::SN32, ACCESS_R, false, false, false, false, 0, 0, INIT_D18D, 4},  // battery_voltage_sensed
-    {0xEDDB, Type::SN16, ACCESS_R, false, false, false, false, 0, 0, INIT_EDDB, 2},  // charger_temperature
-    {0xEE12, Type::UN16, ACCESS_R, false, false, false, false, 0, 0, INIT_EE12, 2},  // estimated_battery_temperature
-    {0xEDDA, Type::UN8, ACCESS_R, false, false, false, false, 0, 0, INIT_EDDA, 1},  // charger_error_code
-    {0x0004, Type::UN8, ACCESS_W, false, false, false, false, 0, 0, INIT_0004, 1},  // restore_default
-    {0x1030, Type::UN8, ACCESS_W, false, false, false, false, 0, 0, INIT_1030, 1},  // clear_history
-    {0x106F, Type::UN8, ACCESS_R, false, false, false, false, 0, 0, INIT_106F, 1},  // cycle_count
-    {0x1099, Type::UN32, ACCESS_R, false, false, false, false, 0, 0, INIT_1099, 4},  // cycle_sequence_number
-    {0x1043, Type::BYTES, ACCESS_R, false, false, false, false, 0, 0, INIT_1043, 25},  // cumulative_user_history
-    {0x1042, Type::BYTES, ACCESS_R, false, false, false, false, 0, 0, INIT_1042, 25},  // cumulative_service_history
-    {0x1070, Type::BYTES, ACCESS_R, false, false, false, false, 0, 0, INIT_1070, 51},  // cycle_history_0
-    {0x1071, Type::BYTES, ACCESS_R, false, false, false, false, 0, 0, INIT_1071, 51},  // cycle_history_1
-    {0x1072, Type::BYTES, ACCESS_R, false, false, false, false, 0, 0, INIT_1072, 51},  // cycle_history_2
-    {0x1073, Type::BYTES, ACCESS_R, false, false, false, false, 0, 0, INIT_1073, 51},  // cycle_history_3
-    {0x1074, Type::BYTES, ACCESS_R, false, false, false, false, 0, 0, INIT_1074, 51},  // cycle_history_4
-    {0x1075, Type::BYTES, ACCESS_R, false, false, false, false, 0, 0, INIT_1075, 51},  // cycle_history_5
-    {0x1076, Type::BYTES, ACCESS_R, false, false, false, false, 0, 0, INIT_1076, 51},  // cycle_history_6
-    {0x1077, Type::BYTES, ACCESS_R, false, false, false, false, 0, 0, INIT_1077, 51},  // cycle_history_7
-    {0x1078, Type::BYTES, ACCESS_R, false, false, false, false, 0, 0, INIT_1078, 51},  // cycle_history_8
-    {0x1079, Type::BYTES, ACCESS_R, false, false, false, false, 0, 0, INIT_1079, 51},  // cycle_history_9
-    {0x107A, Type::BYTES, ACCESS_R, false, false, false, false, 0, 0, INIT_107A, 51},  // cycle_history_10
-    {0x107B, Type::BYTES, ACCESS_R, false, false, false, false, 0, 0, INIT_107B, 51},  // cycle_history_11
-    {0x107C, Type::BYTES, ACCESS_R, false, false, false, false, 0, 0, INIT_107C, 51},  // cycle_history_12
-    {0x107D, Type::BYTES, ACCESS_R, false, false, false, false, 0, 0, INIT_107D, 51},  // cycle_history_13
-    {0x107E, Type::BYTES, ACCESS_R, false, false, false, false, 0, 0, INIT_107E, 51},  // cycle_history_14
-    {0x107F, Type::BYTES, ACCESS_R, false, false, false, false, 0, 0, INIT_107F, 51},  // cycle_history_15
-    {0x1080, Type::BYTES, ACCESS_R, false, false, false, false, 0, 0, INIT_1080, 51},  // cycle_history_16
-    {0x1081, Type::BYTES, ACCESS_R, false, false, false, false, 0, 0, INIT_1081, 51},  // cycle_history_17
-    {0x1082, Type::BYTES, ACCESS_R, false, false, false, false, 0, 0, INIT_1082, 51},  // cycle_history_18
-    {0x1083, Type::BYTES, ACCESS_R, false, false, false, false, 0, 0, INIT_1083, 51},  // cycle_history_19
-    {0x1084, Type::BYTES, ACCESS_R, false, false, false, false, 0, 0, INIT_1084, 51},  // cycle_history_20
-    {0x1085, Type::BYTES, ACCESS_R, false, false, false, false, 0, 0, INIT_1085, 51},  // cycle_history_21
-    {0x1086, Type::BYTES, ACCESS_R, false, false, false, false, 0, 0, INIT_1086, 51},  // cycle_history_22
-    {0x1087, Type::BYTES, ACCESS_R, false, false, false, false, 0, 0, INIT_1087, 51},  // cycle_history_23
-    {0x1088, Type::BYTES, ACCESS_R, false, false, false, false, 0, 0, INIT_1088, 51},  // cycle_history_24
-    {0x1089, Type::BYTES, ACCESS_R, false, false, false, false, 0, 0, INIT_1089, 51},  // cycle_history_25
-    {0x108A, Type::BYTES, ACCESS_R, false, false, false, false, 0, 0, INIT_108A, 51},  // cycle_history_26
-    {0x108B, Type::BYTES, ACCESS_R, false, false, false, false, 0, 0, INIT_108B, 51},  // cycle_history_27
-    {0x108C, Type::BYTES, ACCESS_R, false, false, false, false, 0, 0, INIT_108C, 51},  // cycle_history_28
-    {0x108D, Type::BYTES, ACCESS_R, false, false, false, false, 0, 0, INIT_108D, 51},  // cycle_history_29
-    {0x108E, Type::BYTES, ACCESS_R, false, false, false, false, 0, 0, INIT_108E, 51},  // cycle_history_30
-    {0x108F, Type::BYTES, ACCESS_R, false, false, false, false, 0, 0, INIT_108F, 51},  // cycle_history_31
-    {0x1090, Type::BYTES, ACCESS_R, false, false, false, false, 0, 0, INIT_1090, 51},  // cycle_history_32
-    {0x1091, Type::BYTES, ACCESS_R, false, false, false, false, 0, 0, INIT_1091, 51},  // cycle_history_33
-    {0x1092, Type::BYTES, ACCESS_R, false, false, false, false, 0, 0, INIT_1092, 51},  // cycle_history_34
-    {0x1093, Type::BYTES, ACCESS_R, false, false, false, false, 0, 0, INIT_1093, 51},  // cycle_history_35
-    {0x1094, Type::BYTES, ACCESS_R, false, false, false, false, 0, 0, INIT_1094, 51},  // cycle_history_36
-    {0x1095, Type::BYTES, ACCESS_R, false, false, false, false, 0, 0, INIT_1095, 51},  // cycle_history_37
-    {0x1096, Type::BYTES, ACCESS_R, false, false, false, false, 0, 0, INIT_1096, 51},  // cycle_history_38
-    {0x1097, Type::BYTES, ACCESS_R, false, false, false, false, 0, 0, INIT_1097, 51},  // cycle_history_39
-    {0x1098, Type::BYTES, ACCESS_R, false, false, false, false, 0, 0, INIT_1098, 51},  // cycle_history_40
-    {0x2000, Type::UN8, ACCESS_R, false, false, false, false, 0, 0, INIT_2000, 1},  // charge_algorithm_version
-    {0x2001, Type::UN16, ACCESS_RW, false, false, false, false, 0, 0, INIT_2001, 2},  // charge_voltage_setpoint
-    {0x2002, Type::UN16, ACCESS_RW, false, false, false, false, 0, 0, INIT_2002, 2},  // battery_voltage_sense
-    {0x2003, Type::SN16, ACCESS_RW, false, false, false, false, 0, 0, INIT_2003, 2},  // battery_temperature_sense
-    {0x200A, Type::SN32, ACCESS_R, false, false, false, false, 0, 0, INIT_200A, 4},  // battery_charge_current
-    {0x200C, Type::UN8, ACCESS_R, false, false, false, false, 0, 0, INIT_200C, 1},  // link_device_state
-    {0x200D, Type::UN8, ACCESS_R, false, false, false, false, 0, 0, INIT_200D, 1},  // network_info
-    {0x200E, Type::UN8, ACCESS_RW, false, false, false, false, 0, 0, INIT_200E, 1},  // network_mode
-    {0x200F, Type::UN8, ACCESS_R, false, false, false, false, 0, 0, INIT_200F, 1},  // network_status
-    {0x2015, Type::UN16, ACCESS_RW, false, false, false, false, 0, 0, INIT_2015, 2},  // charge_current_limit
-    {0x0150, Type::UN32, ACCESS_R, false, false, false, false, 0, 0, INIT_0150, 4},  // ble_capabilities
-    {0x0090, Type::UN8, ACCESS_RW, false, false, true, true, 0, 1, INIT_0090, 1},  // ble_mode
+    {0x0100, Type::UN32, ACCESS_R, false, false, false, false, 0, 0, false, 0, INIT_0100, 4},  // product_id
+    {0x0102, Type::UN32, ACCESS_R, false, false, false, false, 0, 0, false, 0, INIT_0102, 4},  // firmware_version
+    {0x0104, Type::UN8, ACCESS_R, false, false, false, false, 0, 0, false, 0, INIT_0104, 1},  // group_id
+    {0x010A, Type::STRING, ACCESS_R, false, false, false, false, 0, 0, false, 0, INIT_010A, 11},  // serial_number
+    {0x010B, Type::STRING, ACCESS_R, false, false, false, false, 0, 0, false, 0, INIT_010B, 20},  // model_name
+    {0x0140, Type::UN32, ACCESS_R, false, false, false, false, 0, 0, false, 0, INIT_0140, 4},  // capabilities
+    {0x0200, Type::UN8, ACCESS_RW, false, false, false, false, 0, 0, false, 0, INIT_0200, 1},  // device_mode
+    {0x0201, Type::UN8, ACCESS_R, false, true, false, false, 0, 0, false, 0, INIT_0201, 1},  // device_state
+    {0x0207, Type::UN32, ACCESS_R, false, false, false, false, 0, 0, false, 0, INIT_0207, 4},  // device_off_reason
+    {0xEDFF, Type::UN8, ACCESS_RW, true, false, true, true, 0, 1, false, 0, INIT_EDFF, 1},  // batterysafe_mode
+    {0xEDFE, Type::UN8, ACCESS_RW, true, false, true, true, 0, 1, false, 0, INIT_EDFE, 1},  // adaptive_mode
+    {0xEDFD, Type::UN8, ACCESS_RW, true, false, true, true, 0, 250, false, 0, INIT_EDFD, 1},  // automatic_equalisation_mode
+    {0xEDFC, Type::UN16, ACCESS_RW, true, false, false, false, 0, 0, false, 0, INIT_EDFC, 2},  // battery_bulk_time_limit
+    {0xEDFB, Type::UN16, ACCESS_RW, true, false, false, false, 0, 0, false, 0, INIT_EDFB, 2},  // battery_absorption_time_limit
+    {0xEDF7, Type::UN16, ACCESS_RW, true, false, false, false, 0, 0, false, 0, INIT_EDF7, 2},  // battery_absorption_voltage
+    {0xEDF6, Type::UN16, ACCESS_RW, true, false, false, false, 0, 0, false, 0, INIT_EDF6, 2},  // battery_float_voltage
+    {0xEDF4, Type::UN16, ACCESS_RW, true, false, false, false, 0, 0, false, 0, INIT_EDF4, 2},  // battery_equalisation_voltage
+    {0xEDF2, Type::SN16, ACCESS_RW, true, false, false, false, 0, 0, false, 0, INIT_EDF2, 2},  // battery_temperature_compensation
+    {0xEDF1, Type::UN8, ACCESS_RW, true, false, false, false, 0, 0, false, 0, INIT_EDF1, 1},  // battery_type
+    {0xEDF0, Type::UN16, ACCESS_RW, true, false, false, false, 0, 0, false, 0, INIT_EDF0, 2},  // battery_maximum_current
+    {0xEDEF, Type::UN8, ACCESS_RW, true, false, false, false, 0, 0, false, 0, INIT_EDEF, 1},  // battery_voltage
+    {0xEDEC, Type::UN16, ACCESS_R, false, false, false, false, 0, 0, false, 0, INIT_EDEC, 2},  // battery_temperature
+    {0xEDEA, Type::UN8, ACCESS_RW, true, false, false, false, 0, 0, false, 0, INIT_EDEA, 1},  // battery_voltage_setting
+    {0xEDE8, Type::UN8, ACCESS_RW, true, false, true, true, 0, 1, false, 0, INIT_EDE8, 1},  // bms_present
+    {0xEDE7, Type::UN16, ACCESS_RW, true, false, false, false, 0, 0, false, 0, INIT_EDE7, 2},  // tail_current
+    {0xEDE6, Type::UN16, ACCESS_RW, true, false, false, false, 0, 0, false, 0, INIT_EDE6, 2},  // low_temperature_charge_current
+    {0xEDE5, Type::UN8, ACCESS_RW, true, false, true, true, 0, 1, false, 0, INIT_EDE5, 1},  // auto_equalise_stop_on_voltage
+    {0xEDE4, Type::UN8, ACCESS_RW, true, false, false, false, 0, 0, false, 0, INIT_EDE4, 1},  // equalisation_current_level
+    {0xEDE3, Type::UN16, ACCESS_RW, true, false, false, false, 0, 0, false, 0, INIT_EDE3, 2},  // equalisation_duration
+    {0xED2E, Type::UN16, ACCESS_RW, true, false, false, false, 0, 0, false, 0, INIT_ED2E, 2},  // re_bulk_voltage_offset
+    {0xEDE0, Type::SN16, ACCESS_RW, true, false, false, false, 0, 0, false, 0, INIT_EDE0, 2},  // battery_low_temperature_level
+    {0xEDCA, Type::UN16, ACCESS_RW, true, false, false, false, 0, 0, false, 0, INIT_EDCA, 2},  // voltage_compensation
+    {0xEE36, Type::UN16, ACCESS_RW, true, false, false, false, 0, 0, false, 0, INIT_EE36, 2},  // shutdown_voltage
+    {0xEE37, Type::UN16, ACCESS_RW, true, false, false, false, 0, 0, false, 0, INIT_EE37, 2},  // start_voltage
+    {0xEE38, Type::UN16, ACCESS_RW, true, false, false, false, 0, 0, false, 0, INIT_EE38, 2},  // delayed_start_voltage
+    {0xEE39, Type::UN32, ACCESS_RW, true, false, false, false, 0, 0, false, 0, INIT_EE39, 4},  // start_delay
+    {0x0320, Type::UN16, ACCESS_RW, true, false, false, false, 0, 0, false, 0, INIT_0320, 2},  // input_voltage_lockout
+    {0x0321, Type::UN16, ACCESS_RW, true, false, false, false, 0, 0, false, 0, INIT_0321, 2},  // input_voltage_restart
+    {0x0206, Type::UN8, ACCESS_RW, true, false, true, true, 0, 1, false, 0, INIT_0206, 1},  // device_function
+    {0xEDBB, Type::UN16, ACCESS_R, false, false, false, false, 0, 0, false, 0, INIT_EDBB, 2},  // input_voltage
+    {0xEDBD, Type::UN16, ACCESS_R, false, false, false, false, 0, 0, false, 0, INIT_EDBD, 2},  // input_current
+    {0xEDBC, Type::UN32, ACCESS_R, false, false, false, false, 0, 0, false, 0, INIT_EDBC, 4},  // input_power
+    {0xED8D, Type::UN16, ACCESS_R, false, false, false, false, 0, 0, false, 0, INIT_ED8D, 2},  // output_voltage
+    {0xED8F, Type::UN16, ACCESS_R, false, false, false, false, 0, 0, false, 0, INIT_ED8F, 2},  // output_current
+    {0xED8E, Type::UN32, ACCESS_R, false, false, false, false, 0, 0, false, 0, INIT_ED8E, 4},  // output_power
+    {0xD18D, Type::SN32, ACCESS_R, false, false, false, false, 0, 0, false, 0, INIT_D18D, 4},  // battery_voltage_sensed
+    {0xEDDB, Type::SN16, ACCESS_R, false, false, false, false, 0, 0, false, 0, INIT_EDDB, 2},  // charger_temperature
+    {0xEE12, Type::UN16, ACCESS_R, false, false, false, false, 0, 0, false, 0, INIT_EE12, 2},  // estimated_battery_temperature
+    {0xEDDA, Type::UN8, ACCESS_R, false, false, false, false, 0, 0, false, 0, INIT_EDDA, 1},  // charger_error_code
+    {0x0004, Type::UN8, ACCESS_W, false, false, false, false, 0, 0, false, 0, INIT_0004, 1},  // restore_default
+    {0x1030, Type::UN8, ACCESS_W, false, false, false, false, 0, 0, false, 0, INIT_1030, 1},  // clear_history
+    {0x106F, Type::UN8, ACCESS_R, false, false, false, false, 0, 0, false, 0, INIT_106F, 1},  // cycle_count
+    {0x1099, Type::UN32, ACCESS_R, false, false, false, false, 0, 0, false, 0, INIT_1099, 4},  // cycle_sequence_number
+    {0x1043, Type::BYTES, ACCESS_R, false, false, false, false, 0, 0, false, 0, INIT_1043, 25},  // cumulative_user_history
+    {0x1042, Type::BYTES, ACCESS_R, false, false, false, false, 0, 0, false, 0, INIT_1042, 25},  // cumulative_service_history
+    {0x1070, Type::BYTES, ACCESS_R, false, false, false, false, 0, 0, false, 0, INIT_1070, 51},  // cycle_history_0
+    {0x1071, Type::BYTES, ACCESS_R, false, false, false, false, 0, 0, false, 0, INIT_1071, 51},  // cycle_history_1
+    {0x1072, Type::BYTES, ACCESS_R, false, false, false, false, 0, 0, false, 0, INIT_1072, 51},  // cycle_history_2
+    {0x1073, Type::BYTES, ACCESS_R, false, false, false, false, 0, 0, false, 0, INIT_1073, 51},  // cycle_history_3
+    {0x1074, Type::BYTES, ACCESS_R, false, false, false, false, 0, 0, false, 0, INIT_1074, 51},  // cycle_history_4
+    {0x1075, Type::BYTES, ACCESS_R, false, false, false, false, 0, 0, false, 0, INIT_1075, 51},  // cycle_history_5
+    {0x1076, Type::BYTES, ACCESS_R, false, false, false, false, 0, 0, false, 0, INIT_1076, 51},  // cycle_history_6
+    {0x1077, Type::BYTES, ACCESS_R, false, false, false, false, 0, 0, false, 0, INIT_1077, 51},  // cycle_history_7
+    {0x1078, Type::BYTES, ACCESS_R, false, false, false, false, 0, 0, false, 0, INIT_1078, 51},  // cycle_history_8
+    {0x1079, Type::BYTES, ACCESS_R, false, false, false, false, 0, 0, false, 0, INIT_1079, 51},  // cycle_history_9
+    {0x107A, Type::BYTES, ACCESS_R, false, false, false, false, 0, 0, false, 0, INIT_107A, 51},  // cycle_history_10
+    {0x107B, Type::BYTES, ACCESS_R, false, false, false, false, 0, 0, false, 0, INIT_107B, 51},  // cycle_history_11
+    {0x107C, Type::BYTES, ACCESS_R, false, false, false, false, 0, 0, false, 0, INIT_107C, 51},  // cycle_history_12
+    {0x107D, Type::BYTES, ACCESS_R, false, false, false, false, 0, 0, false, 0, INIT_107D, 51},  // cycle_history_13
+    {0x107E, Type::BYTES, ACCESS_R, false, false, false, false, 0, 0, false, 0, INIT_107E, 51},  // cycle_history_14
+    {0x107F, Type::BYTES, ACCESS_R, false, false, false, false, 0, 0, false, 0, INIT_107F, 51},  // cycle_history_15
+    {0x1080, Type::BYTES, ACCESS_R, false, false, false, false, 0, 0, false, 0, INIT_1080, 51},  // cycle_history_16
+    {0x1081, Type::BYTES, ACCESS_R, false, false, false, false, 0, 0, false, 0, INIT_1081, 51},  // cycle_history_17
+    {0x1082, Type::BYTES, ACCESS_R, false, false, false, false, 0, 0, false, 0, INIT_1082, 51},  // cycle_history_18
+    {0x1083, Type::BYTES, ACCESS_R, false, false, false, false, 0, 0, false, 0, INIT_1083, 51},  // cycle_history_19
+    {0x1084, Type::BYTES, ACCESS_R, false, false, false, false, 0, 0, false, 0, INIT_1084, 51},  // cycle_history_20
+    {0x1085, Type::BYTES, ACCESS_R, false, false, false, false, 0, 0, false, 0, INIT_1085, 51},  // cycle_history_21
+    {0x1086, Type::BYTES, ACCESS_R, false, false, false, false, 0, 0, false, 0, INIT_1086, 51},  // cycle_history_22
+    {0x1087, Type::BYTES, ACCESS_R, false, false, false, false, 0, 0, false, 0, INIT_1087, 51},  // cycle_history_23
+    {0x1088, Type::BYTES, ACCESS_R, false, false, false, false, 0, 0, false, 0, INIT_1088, 51},  // cycle_history_24
+    {0x1089, Type::BYTES, ACCESS_R, false, false, false, false, 0, 0, false, 0, INIT_1089, 51},  // cycle_history_25
+    {0x108A, Type::BYTES, ACCESS_R, false, false, false, false, 0, 0, false, 0, INIT_108A, 51},  // cycle_history_26
+    {0x108B, Type::BYTES, ACCESS_R, false, false, false, false, 0, 0, false, 0, INIT_108B, 51},  // cycle_history_27
+    {0x108C, Type::BYTES, ACCESS_R, false, false, false, false, 0, 0, false, 0, INIT_108C, 51},  // cycle_history_28
+    {0x108D, Type::BYTES, ACCESS_R, false, false, false, false, 0, 0, false, 0, INIT_108D, 51},  // cycle_history_29
+    {0x108E, Type::BYTES, ACCESS_R, false, false, false, false, 0, 0, false, 0, INIT_108E, 51},  // cycle_history_30
+    {0x108F, Type::BYTES, ACCESS_R, false, false, false, false, 0, 0, false, 0, INIT_108F, 51},  // cycle_history_31
+    {0x1090, Type::BYTES, ACCESS_R, false, false, false, false, 0, 0, false, 0, INIT_1090, 51},  // cycle_history_32
+    {0x1091, Type::BYTES, ACCESS_R, false, false, false, false, 0, 0, false, 0, INIT_1091, 51},  // cycle_history_33
+    {0x1092, Type::BYTES, ACCESS_R, false, false, false, false, 0, 0, false, 0, INIT_1092, 51},  // cycle_history_34
+    {0x1093, Type::BYTES, ACCESS_R, false, false, false, false, 0, 0, false, 0, INIT_1093, 51},  // cycle_history_35
+    {0x1094, Type::BYTES, ACCESS_R, false, false, false, false, 0, 0, false, 0, INIT_1094, 51},  // cycle_history_36
+    {0x1095, Type::BYTES, ACCESS_R, false, false, false, false, 0, 0, false, 0, INIT_1095, 51},  // cycle_history_37
+    {0x1096, Type::BYTES, ACCESS_R, false, false, false, false, 0, 0, false, 0, INIT_1096, 51},  // cycle_history_38
+    {0x1097, Type::BYTES, ACCESS_R, false, false, false, false, 0, 0, false, 0, INIT_1097, 51},  // cycle_history_39
+    {0x1098, Type::BYTES, ACCESS_R, false, false, false, false, 0, 0, false, 0, INIT_1098, 51},  // cycle_history_40
+    {0x2000, Type::UN8, ACCESS_R, false, false, false, false, 0, 0, false, 0, INIT_2000, 1},  // charge_algorithm_version
+    {0x2001, Type::UN16, ACCESS_RW, false, false, false, false, 0, 0, false, 0, INIT_2001, 2},  // charge_voltage_setpoint
+    {0x2002, Type::UN16, ACCESS_RW, false, false, false, false, 0, 0, false, 0, INIT_2002, 2},  // battery_voltage_sense
+    {0x2003, Type::SN16, ACCESS_RW, false, false, false, false, 0, 0, false, 0, INIT_2003, 2},  // battery_temperature_sense
+    {0x200A, Type::SN32, ACCESS_R, false, false, false, false, 0, 0, false, 0, INIT_200A, 4},  // battery_charge_current
+    {0x200C, Type::UN8, ACCESS_R, false, false, false, false, 0, 0, false, 0, INIT_200C, 1},  // link_device_state
+    {0x200D, Type::UN8, ACCESS_R, false, false, false, false, 0, 0, false, 0, INIT_200D, 1},  // network_info
+    {0x200E, Type::UN8, ACCESS_RW, false, false, false, false, 0, 0, false, 0, INIT_200E, 1},  // network_mode
+    {0x200F, Type::UN8, ACCESS_R, false, false, false, false, 0, 0, false, 0, INIT_200F, 1},  // network_status
+    {0x2015, Type::UN16, ACCESS_RW, false, false, false, false, 0, 0, false, 0, INIT_2015, 2},  // charge_current_limit
+    {0x0150, Type::UN32, ACCESS_R, false, false, false, false, 0, 0, false, 0, INIT_0150, 4},  // ble_capabilities
+    {0x0090, Type::UN8, ACCESS_RW, false, false, true, true, 0, 1, false, 0, INIT_0090, 1},  // ble_mode
 };
 
 static const TextField BLOCK_0[] = {{"PID", "0xA3F0"}, {"FWE", "112FF"}, {"SER#", "HQ2433EWGZZ"}, {"V", "13220"}, {"I", "0"}, {"P", "0"}, {"DC_IN_V", "1262"}, {"DC_IN_I", "0"}, {"DC_IN_P", "0"}, {"CS", "0"}, {"OR", "0x00000009"}, {"ERR", "0"}};
