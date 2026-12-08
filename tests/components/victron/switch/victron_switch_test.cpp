@@ -57,4 +57,65 @@ TEST_F(VictronSwitchTest, BitmaskNeedsValue) {
   EXPECT_EQ(sent_(), "");
 }
 
+// #290: two bitmask switches of one register toggled before the first echo
+TEST_F(VictronSwitchTest, BitmaskSwitchesKeepEachOthersBits) {
+  HexSwitch a, b;
+  a.set_bitmask(0x01);
+  b.set_bitmask(0x02);
+  add_(a, 0x0202, hex::Type::UN32);
+  add_(b, 0x0202, hex::Type::UN32);
+  start_();
+  answer_poll_(0x0202, {0x00, 0x00, 0x00, 0x00});
+  a.turn_on();
+  b.turn_on();
+  run_();
+  const uint8_t first[4] = {0x01, 0x00, 0x00, 0x00};
+  EXPECT_EQ(sent_(), hex::encode_set(0x0202, first, 4));
+  receive_(hex_register_frame(hex::RSP_SET, 0x0202, {0x01, 0x00, 0x00, 0x00}));
+  run_();
+  const uint8_t both[4] = {0x03, 0x00, 0x00, 0x00};
+  EXPECT_EQ(sent_(), hex::encode_set(0x0202, both, 4));
+}
+
+// A failed write of one bitmask switch does not reach the device with the next one
+TEST_F(VictronSwitchTest, FailedBitmaskWriteIsNotCarriedByTheNext) {
+  HexSwitch a, b;
+  a.set_bitmask(0x01);
+  b.set_bitmask(0x02);
+  add_(a, 0x0202, hex::Type::UN32);
+  add_(b, 0x0202, hex::Type::UN32);
+  start_();
+  answer_poll_(0x0202, {0x00, 0x00, 0x00, 0x00});
+  a.turn_on();
+  b.turn_on();
+  run_();
+  const uint8_t first[4] = {0x01, 0x00, 0x00, 0x00};
+  EXPECT_EQ(sent_(), hex::encode_set(0x0202, first, 4));
+  receive_(hex_register_frame(hex::RSP_SET, 0x0202, {}, hex::FLAG_PARAMETER_ERROR));
+  EXPECT_FALSE(a.state);
+  EXPECT_FALSE(b.state);
+  // Not the Set of 0x03: the register is read again
+  run_();
+  EXPECT_EQ(sent_(), hex::encode_get(0x0202));
+}
+
+// #290: off -> on -> off before the echo arrives ends off
+TEST_F(VictronSwitchTest, QuickToggleIsNotLost) {
+  HexSwitch load;
+  load.set_on_value(4);
+  load.set_off_value(0);
+  add_(load, 0xEDAB, hex::Type::UN8);
+  start_();
+  answer_poll_(0xEDAB, {0x00});
+  load.turn_on();
+  load.turn_off();
+  run_();
+  const uint8_t on[1] = {4};
+  EXPECT_EQ(sent_(), hex::encode_set(0xEDAB, on, 1));
+  receive_(hex_register_frame(hex::RSP_SET, 0xEDAB, {0x04}));
+  run_();
+  const uint8_t off[1] = {0};
+  EXPECT_EQ(sent_(), hex::encode_set(0xEDAB, off, 1));
+}
+
 }  // namespace esphome::victron::testing

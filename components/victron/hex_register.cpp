@@ -3,6 +3,7 @@
 #include "esphome/core/version.h"
 
 #include <cinttypes>
+#include <cstring>
 
 namespace esphome::victron {
 
@@ -17,9 +18,10 @@ void HexBinding::handle_value(const uint8_t *data, size_t length) {
   if (!this->supported_)
     return;
   if (this->type_ == hex::Type::STRING) {
-    // Some products pad strings with NUL characters
-    while (length > 0 && data[length - 1] == 0)
-      length--;
+    // Zero ended when shorter than the register: the text ends at the first NUL
+    const void *end = memchr(data, 0, length);
+    if (end != nullptr)
+      length = static_cast<const uint8_t *>(end) - data;
     this->text_.assign(reinterpret_cast<const char *>(data), length);
   } else if (!hex::decode_int(this->type_, data, length, this->raw_)) {
     ESP_LOGW(TAG, "Register 0x%04X: %u bytes do not match the configured type", this->register_,

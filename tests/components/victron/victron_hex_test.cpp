@@ -448,6 +448,102 @@ TEST_F(VictronHexTest, NvmWriteRejectedByFullQueueIsNotRateLimited) {
   EXPECT_TRUE(this->v_.write_register(0xEDF0, Type::UN16, 100, true));
 }
 
+// #290: an update_interval never binding may hold an old value: the same value is written again
+TEST_F(VictronHexTest, NeverBindingWritesTheSameValueAgain) {
+  HexSensor setting;
+  setting.set_register(0x2210);
+  setting.set_type(Type::UN16);
+  setting.set_update_interval(HEX_INTERVAL_NEVER);
+  this->v_.register_hex_binding(&setting);
+  start_();
+  answer_max_current_(150);
+  EXPECT_TRUE(this->v_.write_register(0x2210, Type::UN16, 1050, false));
+  run_();
+  sent_();
+  receive_(reg(hex::RSP_SET, 0x2210, {0x1A, 0x04}));
+  EXPECT_TRUE(this->v_.write_register(0x2210, Type::UN16, 1050, false));
+  run_();
+  EXPECT_NE(sent_().find(":81022"), std::string::npos);  // Set of 0x2210, little endian
+}
+
+// victron.set_register without an entity writes the same value again: the device may have been
+// changed meanwhile (VictronConnect, restart), only min_write_interval protects the flash
+TEST_F(VictronHexTest, UnboundNvmSameValueIsWrittenAgain) {
+  start_();
+  EXPECT_TRUE(this->v_.write_register(0xEDF7, Type::UN16, 1440, true));
+  run_();
+  sent_();
+  receive_(reg(hex::RSP_SET, 0xEDF7, {0xA0, 0x05}));
+  run_(61000);
+  sent_();
+  // The poll of 0xEDF0 that is due now
+  receive_(reg(hex::RSP_GET, 0xEDF0, {0x96, 0x00}));
+  EXPECT_TRUE(this->v_.write_register(0xEDF7, Type::UN16, 1440, true));
+  run_();
+  EXPECT_NE(sent_().find(":8F7ED"), std::string::npos);
+}
+
+// A failed Set drops the later Sets of the register: they started from it
+TEST_F(VictronHexTest, FailedSetDropsTheLaterSets) {
+  start_();
+  answer_max_current_(150);
+  EXPECT_TRUE(this->v_.write_register(0xEDF0, Type::UN16, 100, false));
+  EXPECT_TRUE(this->v_.write_register(0xEDF0, Type::UN16, 120, false));
+  run_();
+  sent_();
+  receive_(reg(hex::RSP_SET, 0xEDF0, {}, hex::FLAG_PARAMETER_ERROR));
+  EXPECT_EQ(this->v_.expected_raw(0xEDF0, 150), 150);
+  EXPECT_FLOAT_EQ(this->max_current_.state, 15.0f);
+  run_();
+  EXPECT_EQ(sent_(), hex::encode_get(0xEDF0));
+}
+
+// The device may apply a Set whose answer is lost: the register is read again
+TEST_F(VictronHexTest, TimedOutSetReadsTheRegisterAgain) {
+  start_();
+  answer_max_current_(150);
+  EXPECT_TRUE(this->v_.write_register(0xEDF0, Type::UN16, 100, false));
+  bool get_sent = false;
+  for (int i = 0; i < 10 && !get_sent; i++) {
+    run_(500);
+    get_sent = sent_().find(hex::encode_get(0xEDF0)) != std::string::npos;
+  }
+  ASSERT_TRUE(get_sent);
+  ASSERT_TRUE(this->v_.is_hex_online());
+  receive_(reg(hex::RSP_GET, 0xEDF0, {0x64, 0x00}));
+  EXPECT_FLOAT_EQ(this->max_current_.state, 10.0f);
+  // The old value can be written back
+  EXPECT_TRUE(this->v_.write_register(0xEDF0, Type::UN16, 150, false));
+  run_();
+  const uint8_t old_value[2] = {0x96, 0x00};
+  EXPECT_EQ(sent_(), hex::encode_set(0xEDF0, old_value, 2));
+}
+
+// An error frame has no register, the Set failed all the same
+TEST_F(VictronHexTest, ErrorFrameToSetIsAFailedWrite) {
+  start_();
+  answer_max_current_(150);
+  EXPECT_TRUE(this->v_.write_register(0xEDF0, Type::UN16, 100, false));
+  run_();
+  sent_();
+  const size_t published = this->max_current_history_.size();
+  receive_(frame(hex::RSP_ERROR, {0x00, 0x00}));
+  ASSERT_EQ(this->max_current_history_.size(), published + 1);
+  EXPECT_FLOAT_EQ(this->max_current_history_.back(), 15.0f);
+  run_();
+  EXPECT_EQ(sent_(), hex::encode_get(0xEDF0));
+}
+
+// Writing the value of a queued Set again keeps the entity waiting for the echo
+TEST_F(VictronHexTest, QueuedValueWrittenAgainIsNotRepublished) {
+  start_();
+  answer_max_current_(150);
+  const size_t published = this->max_current_history_.size();
+  EXPECT_TRUE(this->v_.write_register(0xEDF0, Type::UN16, 100, false));
+  EXPECT_TRUE(this->v_.write_register(0xEDF0, Type::UN16, 100, false));
+  EXPECT_EQ(this->max_current_history_.size(), published);
+}
+
 TEST_F(VictronHexTest, KeepalivePing) {
   start_();
   answer_max_current_(150);
@@ -483,6 +579,10 @@ TEST(VictronHexBindingTest, TextSensorOptionsAndStrings) {
   const uint8_t text[6] = {'M', 'P', 'P', 'T', 0, 0};
   name.handle_value(text, sizeof(text));
   EXPECT_EQ(name.state, "MPPT");
+  // #290: zero ended, anything after the first NUL is not part of the text
+  const uint8_t padded[8] = {'B', 'M', 'V', 0, 'x', 'y', 0, 0};
+  name.handle_value(padded, sizeof(padded));
+  EXPECT_EQ(name.state, "BMV");
 }
 
 TEST(VictronHexBindingTest, BinarySensorBitmask) {

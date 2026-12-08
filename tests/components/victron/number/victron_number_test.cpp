@@ -78,4 +78,16 @@ TEST_F(VictronNumberTest, RejectedWriteShowsOldValue) {
   EXPECT_FLOAT_EQ(this->number_.state, 15.0f);
 }
 
+// #290: a Set without answer shows the device value again
+TEST_F(VictronNumberTest, SetTimeoutShowsOldValue) {
+  answer_poll_(0xEDF0, {0x96, 0x00});
+  int published = 0;
+  this->number_.add_on_state_callback([&published](float) { published++; });
+  this->number_.make_call().set_value(10.0f).perform();
+  for (int i = 0; i < 20; i++)
+    run_(500);
+  EXPECT_GE(published, 1);
+  EXPECT_FLOAT_EQ(this->number_.state, 15.0f);
+}
+
 }  // namespace esphome::victron::testing
