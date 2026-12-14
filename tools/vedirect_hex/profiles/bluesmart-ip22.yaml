@@ -70,13 +70,28 @@ hex:
       type: un8
       access: rw
       value: 1
-      doc: "VE.Can: 1 charger only, 3 on, 4 off. MPPT/Orion: 0 or 4 off, 1 or 3 on. Value set of the IP22 unknown, not observed"
+      doc: "Charger column of the MODE table (VE.Direct protocol): 1 charger on, 4 off"
+      options:
+        1: "On"
+        4: "Off"
     - id: 0x0201
       name: device_state
       type: un8
       access: r
       value: 3
-      doc: "3 bulk, matches CS 3. Not observed as HEX"
+      doc: "3 bulk, matches CS 3. Not observed as HEX. Options: the charger column of the CS table (VE.Direct protocol); 0xFF not available: VE.Can register list"
+      options:
+        0: "Off"
+        2: "Fault"
+        3: "Bulk"
+        4: "Absorption"
+        5: "Float"
+        6: "Storage"
+        11: "Power supply"
+        246: "Repeated absorption"
+        247: "Recondition"
+        248: "Battery safe"
+        255: "Not available"
     - id: 0x2009
       name: error_code
       type: un8

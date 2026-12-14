@@ -341,7 +341,38 @@ hex:
       type: un8
       access: r
       value: 0
-      doc: "Charger error code"
+      doc: "Charger error code (BlueSolar HEX document, 0xEDDA table)"
+      options:
+        0: "No error"
+        2: "Battery voltage too high"
+        3: "Battery temperature sensor issue"
+        4: "Battery temperature sensor issue"
+        5: "Battery temperature sensor issue"
+        6: "Battery voltage sensor issue"
+        7: "Battery voltage sensor issue"
+        8: "Battery voltage sensor issue"
+        14: "Battery temperature too low"
+        17: "Charger temperature too high"
+        18: "Charger excessive output current"
+        19: "Charger current polarity reversed"
+        20: "Bulk time expired"
+        21: "Current sensor issue"
+        22: "Internal temperature sensor issue"
+        23: "Internal temperature sensor issue"
+        26: "Terminals overheated"
+        27: "Charger short circuit"
+        28: "Converter issue"
+        29: "Battery over-charge protection"
+        33: "Input voltage too high"
+        34: "Input excessive current"
+        38: "Input shutdown (excessive battery voltage)"
+        39: "Input shutdown (current while off)"
+        66: "Incompatible device in the network"
+        67: "BMS connection lost"
+        68: "Network misconfigured"
+        116: "Calibration data lost"
+        117: "Incompatible firmware"
+        119: "Settings data invalid"
     - id: 0xEDD7
       name: charger_current
       type: un16
@@ -459,7 +490,12 @@ hex:
       type: un8
       access: r
       value: 0
-      doc: "Tracker mode"
+      doc: "Tracker mode, firmware 1.42+ (BlueSolar HEX document note 3; 0xFF not available: VE.Can register list)"
+      options:
+        0: "Off"
+        1: "Voltage or current limited"
+        2: "MPP tracker"
+        255: "Not available"
     # Load output data/settings registers
     - id: 0xEDAD
       name: load_current
@@ -629,6 +665,7 @@ hex:
     - id: 0x2031
       name: time_of_day
       type: un16
+      unit: min
       access: rw
       value: 65535
       doc: "Time-of-day (min, 0=mid-night)"
@@ -762,7 +799,7 @@ hex:
       type: un8
       access: rw
       value: 0
-      doc: "Device state"
+      doc: "Device state of the network master (BlueSolar HEX document, register 0x200C table)"
       options:
         0: "Not charging"
         2: "Fault"
@@ -771,9 +808,12 @@ hex:
         5: "Float"
         6: "Storage"
         7: "Manual equalise"
+        11: "Power supply"
         245: "Wake-up"
+        246: "Repeated absorption"
         247: "Auto equalise"
-        250: "Blocked"
+        248: "Battery safe"
+        249: "Load detect"
         252: "External control"
         255: "Unavailable"
     - id: 0x200D

@@ -166,6 +166,16 @@ class TestHexPresets:
         assert config["max_value"] == 15
         assert config["step"] == 0.1
 
+    def test_default_number_max_excludes_the_not_available_marker(self):
+        from components.victron.hex_schema import resolve_preset
+
+        number = resolve_preset(writable=True, unit=True, limits=True)
+        # un16 without documented max: 0xFFFF means "not available"
+        assert number({"preset": "mppt/battery_maximum_current"})["max_value"] == 6553.4
+        # 0xFFFF is a real value here ("use the maximum")
+        config = number({"preset": "mppt/low_temperature_charge_current"})
+        assert config["max_value"] == 6553.5
+
     def test_kelvin_preset_shows_celsius(self):
         from components.victron.hex_schema import resolve_preset
 
