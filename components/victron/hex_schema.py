@@ -302,10 +302,10 @@ def dispatch(hex_schema, text_schema):
     return validator
 
 
-def final_validate_register_entity(config):
+def final_validate_register_entity(config) -> None:
     """Register entities need `protocol: hex` on their hub; presets should match its family."""
     if CONF_REGISTER not in config:
-        return config
+        return
     full_config = fv.full_config.get()
     hub_path = full_config.get_path_for_id(config[CONF_VICTRON_ID])[:-1]
     hub = full_config.get_config_for_path(hub_path)
@@ -326,7 +326,6 @@ def final_validate_register_entity(config):
             preset,
             family,
         )
-    return config
 
 
 async def setup_binding(var, config):

@@ -149,7 +149,7 @@ def to_code(config):
         )
 
 
-def _final_validate(config):
+def _final_validate(config) -> None:
     # The host platform uses a serial port instead of pins
     pins = not CORE.is_host
     uart.final_validate_device_schema(
@@ -158,7 +158,6 @@ def _final_validate(config):
         require_rx=pins,
         require_tx=pins and config[CONF_PROTOCOL] == PROTOCOL_HEX,
     )(config)
-    return config
 
 
 FINAL_VALIDATE_SCHEMA = _final_validate
