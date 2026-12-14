@@ -25,6 +25,8 @@ enum Command : uint8_t {
 // Device -> host
 enum Response : uint8_t {
   RSP_DONE = 0x1,
+  // Frame error, the payload is 0xAAAA like a frame error sent with RSP_ERROR
+  RSP_CHECKSUM = 0x2,
   RSP_UNKNOWN = 0x3,
   RSP_ERROR = 0x4,
   RSP_PING = 0x5,
