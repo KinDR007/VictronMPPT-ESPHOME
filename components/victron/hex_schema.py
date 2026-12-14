@@ -35,10 +35,14 @@ from .common import (
 )
 from .hex_registers import PRESETS
 
+try:
+    from esphome.components.const import CONF_SCALE
+except ImportError:  # ESPHome < 2027.1
+    CONF_SCALE = "scale"
+
 _LOGGER = logging.getLogger(__name__)
 
 CONF_REGISTER = "register"
-CONF_SCALE = "scale"
 CONF_NVM = "nvm"
 CONF_BITMASK = "bitmask"
 CONF_AVAILABLE_ALL = "available_all"
